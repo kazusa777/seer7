@@ -1,12 +1,15 @@
 import {typeIconUrl} from "../shared/assets.js";
 import {loadMonsterImage} from "./skin-image.js";
 
-export function createPetResultButton(pet,typeDetailsById,traditional,{showAdvance = false} = {}) {
+export function createPetResultButton(pet,typeDetailsById,traditional,{showAdvance = false, priority = false} = {}) {
     const button = document.createElement("button"); button.className = "seer-lookup-result"; button.type = "button";
     const content = document.createElement("span"); content.className = "seer-lookup-result-content";
     const visual = document.createElement("span"); visual.className = "seer-lookup-result-thumbnail";
     const thumbnail = document.createElement("img");
     thumbnail.alt = `${traditional(pet.name || "精靈")}頭像`; thumbnail.loading = "lazy";
+    thumbnail.decoding = "async"; thumbnail.width = 192; thumbnail.height = 192;
+    thumbnail.fetchPriority = priority ? "high" : "low";
+    if (priority) thumbnail.loading = "eager";
     loadMonsterImage(thumbnail,pet.id);
     visual.append(thumbnail);
     const typeDetails = typeDetailsById.get(String(pet.type?.id || pet.typeId));

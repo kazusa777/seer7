@@ -38,7 +38,8 @@ export function createLookupBrowseController({
 
     let seerPetTypeFilterState = null;
 
-    const SEER_BROWSE_PAGE_SIZE = 216;
+    // Fill the visible grid first; fetch/render more only as the user scrolls.
+    const SEER_BROWSE_PAGE_SIZE = matchMedia('(max-width: 760px)').matches ? 30 : 72;
 
     const seerBrowseObserver = new IntersectionObserver((entries) => {
             entries.forEach((entry) => {

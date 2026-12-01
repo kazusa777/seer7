@@ -865,8 +865,8 @@ export function initSeerLookup(dependencies) {
 
     function renderSeerPetSearchResults(pets, typeDetailsById, append = false) {
         if (!append) seerLookupResults.replaceChildren();
-        pets.forEach((pet) => {
-            const button = createPetResultButton(pet, typeDetailsById, convertToTraditionalChinese);
+        pets.forEach((pet, index) => {
+            const button = createPetResultButton(pet, typeDetailsById, convertToTraditionalChinese, {priority: !append && index < 12});
             const selected = String(pet.id) === petPreviewListId;
             if (selected) petPreviewOpener = button;
             button.setAttribute("aria-pressed", String(selected));

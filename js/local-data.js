@@ -4,7 +4,25 @@ const base = new URL('../data/offline/', import.meta.url);
 const cache = new Map();
 const indexes = new WeakMap();
 const chunks = new Map();
-let manifestPromise;
+let manifestPromise=Promise.resolve({"version":1,"signature":"pet:18399918:1795943892117.9785|skill:26940303:1795943892340.4734|soulmark:2880968:1795943892361.4885","resources":{"pet":{"count":4959,"index":"pet.index.json","chunkSize":100},"skill":{"count":27468,"index":"skill.index.json","chunkSize":100},"soulmark":{"count":2170,"index":"soulmark.index.json","chunkSize":100},"mintmark":{"count":3844,"index":"mintmark.index.json","chunkSize":100}},"petDetails":"details"});
+const detailBundles = new Map();
+const bundledRecords = new Map();
+async function petBundle(id, info) {
+    if (!detailBundles.has(id)) {
+        detailBundles.set(id, fetch(new URL(`${info.petDetails}/${id}.json`, base)).then(async response => {
+            if (!response.ok) throw Object.assign(new Error('本機圖鑑找不到此編號'), {status: response.status});
+            const bundle = await response.json();
+            for (const [resource, records] of Object.entries(bundle.related || {})) {
+                for (const record of records) bundledRecords.set(`${resource}/${record.id}`, record);
+            }
+            // Bounded across long browsing sessions. Ordinary chunk requests remain the fallback.
+            while (bundledRecords.size > 4000) bundledRecords.delete(bundledRecords.keys().next().value);
+            return bundle.pet;
+        }).catch(error => {detailBundles.delete(id); throw error;}));
+        while (detailBundles.size > 48) detailBundles.delete(detailBundles.keys().next().value);
+    }
+    return detailBundles.get(id);
+}
 async function manifest() {
     return manifestPromise ??= fetch(new URL('catalog/manifest.json',base)).then(response=>response.ok?response.json():null).catch(()=>null);
 }
@@ -46,6 +64,13 @@ export async function localJson(url, options={}) {
     if(parsed.origin==='https://api.seerapi.com') {
         const [, , resource, id]=parsed.pathname.split('/');
         const info=await manifest();
+        if (id && /^\d+$/.test(id)) {
+            const bundled = bundledRecords.get(`${resource}/${id}`);
+            if (bundled) return bundled;
+            if (resource === 'pet' && info?.petDetails) {
+                const pet = await petBundle(id, info); options.signal?.throwIfAborted(); return pet;
+            }
+        }
         if(id&&info?.resources[resource]&&/^\d+$/.test(id)) {
             const key=resource+'/'+Math.floor(Number(id)/info.resources[resource].chunkSize);
             if(!chunks.has(key)) {
