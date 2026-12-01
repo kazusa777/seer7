@@ -10,9 +10,9 @@ import { mintmarkSnapshot as snapshot, mintmarkCategories } from "./data/mintmar
 
 const TYPES = { 0: "能力刻印", 1: "技能刻印", 3: "全能刻印" };
 const STATS = [["atk", "攻擊"], ["sp_atk", "特攻"], ["def", "防禦"], ["sp_def", "特防"], ["spd", "速度"], ["hp", "體力"]];
-const PAGE_SIZE = 24;
 
 export function initSeerMintmarks(root, { convertToTraditionalChinese = value => value, getSeerServerSettings }) {
+    const pageSize = matchMedia('(max-width: 760px)').matches ? 30 : 72;
     const content = root.querySelector("#seal-encyclopedia-content");
     content.innerHTML = `<div class="seal-toolbar">
         <label class="seal-search">名稱或 ID<input type="search" placeholder="搜尋刻印…" autocomplete="off"></label>
@@ -216,11 +216,11 @@ export function initSeerMintmarks(root, { convertToTraditionalChinese = value =>
             return;
         }
         const matches = currentMatches();
-        const pages = Math.max(1, Math.ceil(matches.length / PAGE_SIZE));
+        const pages = Math.max(1, Math.ceil(matches.length / pageSize));
         page = Math.min(page, pages);
         unobserveMintmarkImages(grid);
         grid.replaceChildren();
-        matches.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).forEach(record => {
+        matches.slice((page - 1) * pageSize, page * pageSize).forEach(record => {
             const card = document.createElement("button");
             card.type = "button";
             card.className = "seal-card";
