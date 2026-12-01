@@ -1,0 +1,80 @@
+{
+  "checkedAt": "2026-11-30T08:18:25.201658+00:00",
+  "upstreamCommit": "5951245e01796da815f2b3e590ec27c823f83e47",
+  "archiveSha256": "51af67a92c91fcea8b63c2ee1e8092f1f8f5f96894358b70b9bd8a48e74b2c80",
+  "tables": {
+    "pet": {
+      "count": 4959,
+      "missing": [],
+      "different": [],
+      "extra": []
+    },
+    "skill": {
+      "count": 27468,
+      "missing": [],
+      "different": [],
+      "extra": []
+    },
+    "pet_skin_category": {
+      "count": 18,
+      "missing": [],
+      "different": [],
+      "extra": []
+    },
+    "mintmark_class": {
+      "count": 98,
+      "missing": [],
+      "different": [],
+      "extra": []
+    },
+    "mintmark": {
+      "count": 3844,
+      "missing": [],
+      "different": [],
+      "extra": []
+    },
+    "suit": {
+      "count": 481,
+      "missing": [],
+      "different": [],
+      "extra": []
+    },
+    "soulmark": {
+      "count": 2170,
+      "missing": [],
+      "different": [],
+      "extra": []
+    },
+    "element_type_combination": {
+      "count": 139,
+      "missing": [],
+      "different": [],
+      "extra": []
+    },
+    "equip": {
+      "count": 2132,
+      "missing": [],
+      "different": [],
+      "extra": []
+    },
+    "pet_skin": {
+      "count": 893,
+      "missing": [],
+      "different": [],
+      "extra": []
+    },
+    "skill_activation_item": {
+      "count": 142,
+      "missing": [],
+      "different": [],
+      "extra": []
+    },
+    "pet_advance": {
+      "count": 28,
+      "missing": [],
+      "different": [],
+      "extra": []
+    }
+  },
+  "changed": []
+}

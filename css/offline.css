@@ -1,0 +1,7 @@
+#local-settings-dialog { max-width:760px; width:92vw; max-height:88vh; overflow:auto; color:#e6edf8; background:#172238; border:1px solid #415777; border-radius:16px; padding:24px; }
+#local-settings-dialog::backdrop { background:#0009; }
+#local-settings-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+#local-settings-fields fieldset { min-width:0; border:1px solid #415777; border-radius:10px; }
+#local-settings-fields label { display:block; margin:10px 0; font-size:13px; }
+#local-settings-fields input,#local-settings-fields textarea { display:block; width:100%; box-sizing:border-box; margin-top:6px; }
+@media(max-width:600px) { #local-settings-fields { grid-template-columns:1fr; } .header-inner { flex-wrap:wrap; } }

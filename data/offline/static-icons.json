@@ -1,0 +1,25 @@
+{
+  "revision": "1bfad423ef05c28dd464a8e81705b70ce00d3020",
+  "entries": [
+    {
+      "path": "assets/offline/mintmarks/42591.webp",
+      "source": "https://raw.githubusercontent.com/SeerAPI/seer-unity-assets/1bfad423ef05c28dd464a8e81705b70ce00d3020/newseer/assets/art/ui/assets/countermark/icon/42591.png"
+    },
+    {
+      "path": "assets/offline/mintmarks/42635.webp",
+      "source": "https://raw.githubusercontent.com/SeerAPI/seer-unity-assets/1bfad423ef05c28dd464a8e81705b70ce00d3020/newseer/assets/art/ui/assets/countermark/icon/42635.png"
+    },
+    {
+      "path": "assets/offline/mintmarks/42673.webp",
+      "source": "https://raw.githubusercontent.com/SeerAPI/seer-unity-assets/1bfad423ef05c28dd464a8e81705b70ce00d3020/newseer/assets/art/ui/assets/countermark/icon/42673.png"
+    },
+    {
+      "path": "assets/offline/mintmarks/42704.webp",
+      "source": "https://raw.githubusercontent.com/SeerAPI/seer-unity-assets/1bfad423ef05c28dd464a8e81705b70ce00d3020/newseer/assets/art/ui/assets/countermark/icon/42704.png"
+    },
+    {
+      "path": "assets/offline/suits/1301176.png",
+      "source": "https://raw.githubusercontent.com/SeerAPI/seer-unity-assets/1bfad423ef05c28dd464a8e81705b70ce00d3020/newseer/assets/art/ui/assets/item/cloth/prev/1301176.png"
+    }
+  ]
+}

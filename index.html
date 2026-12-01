@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>SEER INFO｜本機星際圖鑑</title>
+<meta content="本機精靈、皮膚、刻印與異常狀態圖鑑。" name="description"/>
+<link href="./favicon.ico?v=20261104" rel="icon" sizes="16x16 32x32 48x48 64x64 128x128" type="image/x-icon"/>
+<link href="./assets/site/favicon-32.png?v=20261104" rel="icon" sizes="32x32" type="image/png"/>
+<link href="./assets/site/apple-touch-icon.png?v=20261104" rel="apple-touch-icon" sizes="180x180"/>
+<link href="./css/style.css?v=20261104_site_icon" rel="stylesheet"/>
+<link href="./css/offline.css" rel="stylesheet"/><meta content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'" http-equiv="Content-Security-Policy"/><link href="./css/atlas.css" rel="stylesheet"/></head>
+<body class="atlas-app"><aside aria-label="圖鑑導覽" class="atlas-sidebar"><a class="atlas-brand" href="./"><img alt="" height="40" src="./assets/site/site-icon.png" width="40"/><span><strong>SEER INFO</strong><small>賽爾號 · 本機圖鑑</small></span></a><p class="atlas-nav-heading">探索圖鑑</p><nav aria-label="圖鑑種類" class="atlas-navigation" id="encyclopedia-sub-tabs" role="tablist">
+<button aria-controls="seer-lookup-section" aria-selected="true" class="main-tab is-active" data-lookup-mode="pet" role="tab" type="button"><span class="atlas-nav-icon"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" viewbox="0 0 24 24"><path d="M12 3 4 8v8l8 5 8-5V8z"></path><path d="m4 8 8 5 8-5M12 13v8"></path></svg></span><span class="atlas-nav-label">精靈圖鑑</span><span class="atlas-nav-count" data-count="pet"></span></button>
+<button aria-controls="seer-lookup-section" aria-selected="false" class="main-tab" data-lookup-mode="skin" role="tab" type="button"><span class="atlas-nav-icon"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" viewbox="0 0 24 24"><path d="m8 3-5 4 3 5 2-1v10h8V11l2 1 3-5-5-4a4 4 0 0 1-8 0Z"></path></svg></span><span class="atlas-nav-label">皮膚圖鑑</span><span class="atlas-nav-count" data-count="skin"></span></button>
+<button aria-controls="seal-encyclopedia-section" aria-selected="false" class="main-tab" data-lookup-mode="seal" role="tab" type="button"><span class="atlas-nav-icon"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" viewbox="0 0 24 24"><path d="m12 2 8 6-3 11H7L4 8Z"></path><path d="m12 6 4 4-4 6-4-6Z"></path></svg></span><span class="atlas-nav-label">刻印圖鑑</span><span class="atlas-nav-count" data-count="seal"></span></button>
+
+<button aria-controls="abnormal-encyclopedia-section" aria-selected="false" class="main-tab" data-lookup-mode="abnormal" role="tab" type="button"><span class="atlas-nav-icon"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" viewbox="0 0 24 24"><path d="m13 2-9 12h7l-1 8 10-13h-8Z"></path></svg></span><span class="atlas-nav-label">異常狀態</span><span class="atlas-nav-count" data-count="abnormal"></span></button>
+</nav><div class="atlas-sidebar-bottom"><p class="atlas-local-label">本機資料庫<span>隨時探索，離線可用</span></p><button class="main-tab" id="local-settings-open" type="button">本機進度設定</button><button id="atlas-info-open" type="button">資料與操作說明</button></div></aside><header class="site-header atlas-topbar"><div class="atlas-title"><span class="atlas-eyebrow">SEER ARCHIVE</span><h1 id="atlas-title">精靈圖鑑</h1></div><div class="atlas-header-actions"><button aria-controls="home-search-dialog" aria-haspopup="dialog" aria-label="全站搜尋" class="main-tab" id="home-search-open" type="button"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-width="1.6" viewbox="0 0 24 24" width="18"><circle cx="10" cy="10" r="6"></circle><path d="m15 15 5 5"></path></svg><span>搜尋全部圖鑑</span><kbd>Ctrl K</kbd></button><button aria-pressed="false" id="atlas-density" title="切換清單疏密" type="button">緊湊模式</button></div></header>
+<!-- ==================== -->
+<!-- Header -->
+<!-- ==================== -->
+<dialog aria-labelledby="home-search-dialog-title" id="home-search-dialog">
+<header class="home-search-dialog-header">
+<div><h2 id="home-search-dialog-title">全站搜尋</h2><p>搜尋本機圖鑑資料。</p></div>
+<button aria-label="關閉全站搜尋" id="home-search-close" type="button">×</button>
+</header>
+<form aria-label="全站搜尋" id="home-search-form" role="search">
+<div class="home-search-scope-picker">
+<select aria-label="搜尋範圍" hidden="" id="home-search-scope" tabindex="-1">
+<option value="all">全部分類</option>
+<option value="pet">精靈</option><option value="skin">皮膚</option>
+<option value="mintmark">刻印</option>
+<option value="abnormal">異常狀態</option>
+</select>
+<button aria-controls="home-search-scope-options" aria-expanded="false" aria-haspopup="listbox" aria-label="搜尋範圍" id="home-search-scope-trigger" role="combobox" type="button"><span>全部分類</span><svg aria-hidden="true" fill="none" height="14" stroke="currentColor" stroke-width="1.8" viewbox="0 0 24 24" width="14"><path d="m6 9 6 6 6-6"></path></svg></button>
+<div aria-label="搜尋範圍" id="home-search-scope-options" popover="manual" role="listbox"></div>
+</div>
+<div class="home-search-field">
+<label class="home-search-sr" for="home-search-input">名稱、ID 或效果</label>
+<input aria-describedby="home-search-status" aria-label="名稱、ID 或效果" autocomplete="off" id="home-search-input" maxlength="80" placeholder="輸入名稱、ID 或效果…" required="" type="search"/>
+<button aria-label="清除搜尋" hidden="" id="home-search-clear" type="button">×</button>
+</div>
+<button class="home-search-submit" type="submit">搜尋 <span aria-hidden="true">↗</span></button>
+</form>
+<p aria-live="polite" id="home-search-status" role="status">支援名稱、精靈外號、ID 與繁簡中文；圖鑑資料包含陸服進度。</p>
+<div aria-busy="false" aria-label="全站搜尋結果" hidden="" id="home-search-results"></div>
+</dialog>
+<main class="atlas-content" id="atlas-content"><div class="atlas-section-intro"><p id="atlas-subtitle">尋找你的精靈，探索每一種可能。</p><span class="atlas-key-hint">按 <kbd>/</kbd> 開始搜尋</span></div><p hidden="" id="atlas-feedback" role="status"></p>
+<!-- ==================== -->
+<!-- 站務登入：一般訪客瀏覽本站與使用公開工具，不需註冊、登入或綁定自己的米米號。 -->
+<!-- ==================== -->
+<!-- ==================== -->
+<!-- ==================== -->
+<div class="panel seer-lookup-layout" data-lookup-mode="pet" data-pet-presentation="browse" data-pet-view="list" hidden="" id="seer-lookup-section">
+<section class="panel seer-lookup-panel">
+<div class="panel-header">
+<div>
+<div class="seer-lookup-title-row">
+<h2 class="panel-title" id="seer-lookup-title">精靈圖鑑</h2>
+<label class="seer-taiwan-progress-filter" title="依管理後台設定的台服最新精靈與皮膚編號篩選，並保留精靈 #5000">
+<input aria-label="只顯示台服進度，保留精靈 #5000" id="seer-taiwan-progress-only" type="checkbox"/>
+<span class="seer-taiwan-progress-filter-copy">
+<span>僅顯示至最新台服進度</span>
+<small>部分合作項目無法完全排除</small>
+</span>
+</label>
+</div>
+<p class="panel-description" id="seer-lookup-description">輸入精靈 ID 或中文名稱即可查找結果。</p>
+</div>
+</div>
+<div aria-label="皮膚查詢方式" class="seer-skin-search-tabs" hidden="" id="seer-skin-search-tabs" role="tablist">
+<button aria-selected="true" class="seer-skin-search-tab is-active" data-skin-search-mode="skin" role="tab" type="button">搜尋皮膚</button>
+<button aria-selected="false" class="seer-skin-search-tab" data-skin-search-mode="pet" role="tab" type="button">綁定精靈查詢</button>
+<button aria-selected="false" class="seer-skin-search-tab" data-skin-search-mode="category" role="tab" type="button">種類查詢</button>
+</div>
+<div id="seer-pet-search-toolbar">
+<section aria-label="依屬性篩選精靈" class="seer-pet-type-filter" hidden="" id="seer-pet-type-filter">
+<div class="seer-pet-attribute-control">
+<button aria-haspopup="dialog" aria-label="選擇精靈屬性" class="secondary-button compact-button seer-pet-filter-button" id="seer-pet-type-open-modal" type="button">
+<img alt="" class="seer-pet-type-current-icon" hidden="" id="seer-pet-type-current-icon"/>
+<span id="seer-pet-type-current-name">全部屬性</span><span aria-hidden="true">▾</span>
+</button>
+<button aria-label="清除屬性篩選" hidden="" id="seer-pet-clear-type" title="清除屬性篩選" type="button">×</button>
+</div>
+</section>
+<form class="seer-lookup-form" id="seer-lookup-form">
+<label class="field-label" for="seer-lookup-id" id="seer-lookup-input-label">精靈 ID／名稱</label>
+<input autocomplete="off" id="seer-lookup-id" placeholder="名稱、外號或 ID，例如：草王" required="" type="search"/>
+<div aria-label="依皮膚種類篩選" class="seer-skin-category-filter" hidden="" id="seer-skin-category-filter">
+<div class="seer-skin-category-options" id="seer-skin-category-options"></div>
+</div>
+<button aria-label="清除搜尋" hidden="" id="atlas-clear-query" title="清除搜尋" type="button">×</button></form>
+</div>
+<div id="seer-lookup-results-toolbar">
+<p aria-live="polite" class="vote-message" id="seer-lookup-message"></p>
+<div hidden="" id="seer-pet-results-controls">
+<label for="seer-pet-sort" id="seer-pet-sort-label"><span class="seer-pet-sort-caption">排序</span>
+<select id="seer-pet-sort"><option value="id-desc">編號新 → 舊</option><option value="id-asc">編號舊 → 新</option><option value="name">名稱排序</option></select>
+</label>
+</div>
+</div>
+<div aria-label="精靈搜尋結果" class="seer-lookup-results" hidden="" id="seer-lookup-results"></div>
+<div class="seer-pet-preview" hidden="" id="seer-lookup-preview">
+<img alt="精靈頭像" id="seer-lookup-avatar" loading="lazy"/>
+<div class="seer-pet-preview-content">
+<span class="seer-preview-label">查詢結果</span>
+<strong id="seer-lookup-name">-</strong>
+<div class="seer-pet-meta">
+<span id="seer-lookup-id-result">#-</span>
+<span hidden="" id="seer-lookup-related-pet"></span>
+<span class="seer-pet-type"><img alt="" aria-hidden="true" class="seer-pet-type-icon" id="seer-lookup-type-icon"/><span id="seer-lookup-type-name">-</span></span>
+<div aria-label="出戰型態" hidden="" id="seer-pet-preview-forms" role="group">
+<button aria-pressed="false" class="seer-pet-stat-tab" data-pet-form="3311" type="button">原型態</button>
+<button aria-label="SP 型態" aria-pressed="false" class="seer-pet-stat-tab" data-pet-form="13311" type="button">SP</button>
+</div>
+<span id="seer-pet-preview-form-status" role="status"></span>
+</div>
+<img alt="皮膚種類" class="seer-lookup-skin-category-icon" hidden="" id="seer-lookup-skin-category-icon"/>
+<div class="seer-lookup-preview-actions">
+<button aria-haspopup="dialog" class="secondary-button compact-button seer-pet-info-toggle" hidden="" id="seer-pet-info-toggle" type="button">精靈資訊</button>
+<button class="secondary-button compact-button seer-lookup-more-info" hidden="" id="seer-lookup-pet-skins" type="button">皮膚</button>
+<button class="secondary-button compact-button" hidden="" id="seer-pet-browse-latest" type="button">瀏覽最新精靈</button>
+<button class="secondary-button compact-button seer-lookup-more-info" hidden="" id="seer-lookup-skin-more-info" type="button">前往百科</button>
+</div>
+</div>
+</div>
+</section>
+<aside aria-label="立繪預覽" class="panel seer-lookup-illustration" id="seer-lookup-illustration">
+<button hidden="" id="seer-pet-back-to-results" type="button">‹ 返回清單</button>
+<div class="seer-lookup-illustration-header">
+<div>
+<h3 class="seer-lookup-illustration-title" id="seer-lookup-illustration-title">立繪預覽</h3>
+<p class="seer-lookup-illustration-description" id="seer-lookup-illustration-description">
+                            先搜尋並選擇精靈，即可在此查看立繪。</p>
+</div>
+<img alt="皮膚種類" class="seer-lookup-illustration-category-icon" hidden="" id="seer-lookup-illustration-category-icon"/>
+</div>
+<div class="seer-lookup-illustration-stage">
+<img alt="精靈立繪" decoding="async" hidden="" id="seer-lookup-illustration-image"/>
+<p class="seer-pet-illustration-empty">從清單選擇精靈<br/><span>查看立繪與完整精靈資訊</span></p>
+</div>
+</aside>
+</div>
+<section aria-labelledby="seal-encyclopedia-title" class="panel seal-encyclopedia-panel" hidden="" id="seal-encyclopedia-section" role="tabpanel">
+<div class="panel-header">
+<div>
+<h2 class="panel-title" id="seal-encyclopedia-title">刻印圖鑑</h2>
+<p class="panel-description">輸入刻印 ID 或名稱即可查找，點擊卡片可查看詳細能力值。</p>
+</div>
+</div>
+<label class="seer-taiwan-progress-filter seal-progress-toggle" title="依後台最新刻印編號與未實裝排除清單篩選。">
+<input aria-description="依後台最新刻印編號與未實裝排除清單篩選。" aria-label="只顯示台服刻印進度" id="seal-taiwan-progress-only" type="checkbox"/>
+<span>僅顯示台服進度</span>
+</label>
+<div id="seal-encyclopedia-content"></div>
+</section>
+
+<section aria-labelledby="abnormal-encyclopedia-title" class="panel" hidden="" id="abnormal-encyclopedia-section" role="tabpanel">
+<div class="panel-header"><div>
+<h2 class="panel-title" id="abnormal-encyclopedia-title">異常狀態圖鑑</h2>
+<p class="panel-description">快速查詢遊戲內所有的異常狀態。</p>
+</div></div>
+<div id="abnormal-encyclopedia-content"></div>
+</section>
+<dialog aria-labelledby="abnormal-detail-title" class="seal-dialog abnormal-dialog" id="abnormal-detail-dialog">
+<div class="abnormal-dialog-toolbar"><button aria-label="關閉異常狀態詳情" class="abnormal-dialog-close" type="button">關閉</button></div>
+<div class="abnormal-detail-content"></div>
+</dialog>
+</main>
+<div class="admin-confirm-modal" hidden="" id="seer-external-link-modal" role="presentation">
+<section aria-describedby="seer-external-link-description" aria-labelledby="seer-external-link-title" aria-modal="true" class="admin-confirm-dialog" role="dialog">
+<h2 id="seer-external-link-title">即將前往站外連結</h2>
+<p id="seer-external-link-description">請留意外部網站內容與個資安全。</p>
+<div class="admin-confirm-actions">
+<button class="secondary-button" id="seer-external-link-cancel" type="button">取消</button>
+<a class="primary-button compact-button" id="seer-external-link-open" rel="noopener noreferrer" target="_blank">繼續</a>
+</div>
+</section>
+</div>
+<div class="admin-confirm-modal seer-pet-info-modal" hidden="" id="seer-pet-info-modal" role="presentation">
+<section aria-labelledby="seer-pet-info-title" aria-modal="true" class="admin-confirm-dialog seer-pet-info-dialog" role="dialog">
+<div class="atlas-pet-art"><img alt="" class="seer-pet-info-avatar" hidden="" id="seer-pet-info-avatar"/></div>
+<div class="atlas-pet-details">
+<header class="seer-pet-info-modal-header">
+<div class="seer-pet-info-identity">
+<div class="seer-pet-info-identity-copy">
+<h2 id="seer-pet-info-title">精靈資訊</h2>
+<div class="seer-pet-info-meta" id="seer-pet-info-meta"></div>
+</div>
+</div>
+<div class="seer-pet-info-header-actions">
+<button class="secondary-button compact-button seer-pet-info-wiki-button" hidden="" id="seer-pet-info-form" type="button">切換型態</button>
+<button class="secondary-button compact-button seer-pet-info-wiki-button" id="seer-pet-info-skins" type="button">皮膚</button>
+<button class="secondary-button compact-button seer-pet-info-wiki-button" id="seer-lookup-more-info" type="button">前往百科</button>
+<button aria-label="關閉精靈資訊" class="seer-pet-info-close" id="seer-pet-info-close" type="button">×</button>
+</div>
+</header>
+<div aria-live="polite" class="seer-pet-info" id="seer-pet-info"></div>
+<div class="seer-pet-info-modal-actions">
+<button class="secondary-button compact-button" hidden="" id="seer-pet-info-retry" type="button">重試載入</button>
+</div>
+</div>
+</section>
+</div>
+<div class="admin-confirm-modal seer-related-skins-modal" hidden="" id="seer-related-skins-modal" role="presentation">
+<section aria-describedby="seer-related-skins-message" aria-labelledby="seer-related-skins-title" aria-modal="true" class="admin-confirm-dialog seer-related-skins-dialog" role="dialog">
+<header class="seer-related-skins-header">
+<div>
+<h2 id="seer-related-skins-title">皮膚</h2>
+<p aria-live="polite" class="seer-pet-info-message" id="seer-related-skins-message">正在載入皮膚…</p>
+</div>
+<button aria-label="關閉皮膚" class="seer-pet-info-close" id="seer-related-skins-close" type="button">×</button>
+</header>
+<div aria-label="皮膚搜尋結果" class="seer-related-skins-results" id="seer-related-skins-results"></div>
+</section>
+</div>
+<div class="admin-confirm-modal seer-pet-type-modal type-related-picker" hidden="" id="seer-pet-type-modal" role="presentation">
+<section aria-labelledby="seer-pet-type-modal-title" aria-modal="true" class="admin-confirm-dialog seer-pet-type-dialog" role="dialog">
+<header class="seer-related-skins-header seer-pet-type-modal-header">
+<div>
+<h2 id="seer-pet-type-modal-title">選擇精靈屬性</h2>
+<p class="seer-pet-info-message">點選單屬性，查看相關組合。</p>
+</div>
+<button aria-label="關閉屬性選擇" class="seer-pet-info-close" id="seer-pet-type-close" type="button">×</button>
+</header>
+<div class="seer-pet-type-modal-body">
+<div class="type-picker-search-row">
+<label class="field-label" for="seer-pet-type-search">搜尋屬性</label>
+<input autocomplete="off" class="type-calc-picker-search-input type-picker-search" id="seer-pet-type-search" placeholder="輸入屬性名稱，例如：聖靈超能" type="search"/>
+</div>
+<div class="type-calc-picker-layout">
+<section aria-labelledby="seer-pet-type-base-title" class="type-calc-picker-column">
+<h3 id="seer-pet-type-base-title">單屬性</h3>
+<div aria-label="全部屬性篩選" class="type-picker-all-options" role="group">
+<button data-pet-type-category="all" type="button">全部屬性</button>
+<button data-pet-type-category="single" type="button">全部單屬性</button>
+<button data-pet-type-category="double" type="button">全部雙屬性</button>
+</div>
+<div aria-label="單屬性分類" class="seer-pet-type-options type-picker-bases" id="seer-pet-type-bases" role="group"></div>
+</section>
+<section class="type-calc-picker-column">
+<h3 id="seer-pet-type-options-title">相關屬性</h3>
+<div aria-label="屬性選項" class="seer-pet-type-options type-picker-options" id="seer-pet-type-options" role="group"></div>
+</section>
+</div>
+</div>
+</section>
+</div>
+<!-- ==================== -->
+<!-- Footer -->
+<!-- ==================== -->
+<!-- Supabase -->
+<!-- Application -->
+<!-- 玩家查詢中的米米號是訪客自行指定的查詢目標；不用此功能的訪客無須輸入，且這不是註冊或帳號綁定。 -->
+<link href="./css/player-lookup.css" rel="stylesheet"/>
+<link href="./css/player-lookup-dialog.css" rel="stylesheet"/>
+<dialog id="local-settings-dialog"><form id="local-settings-form"><h2>本機台服進度設定</h2><p>設定只儲存在這台電腦的瀏覽器，不會寫入線上網站。</p><div id="local-settings-fields"></div><p id="local-settings-message" role="status"></p><button type="submit">儲存</button> <button id="local-settings-close" type="button">關閉</button></form></dialog><script src="./js/main.js" type="module"></script><dialog class="atlas-info-dialog" id="atlas-info-dialog"><header><h2>本機圖鑑</h2><button aria-label="關閉說明" id="atlas-info-close" type="button">關閉</button></header><p id="offline-status" role="status">正在讀取本機資料版本…</p><h3>快速操作</h3><p><kbd>/</kbd> 搜尋目前圖鑑 · <kbd>Ctrl K</kbd> 搜尋全部圖鑑</p><p>卡片可使用方向鍵移動焦點，按 Enter 直接開啟資訊。精靈詳情支援種族值、魂印與技能導覽。</p><h3>資料與素材</h3><p>資料保存在本機。部分來源圖片缺漏不影響文字查詢；外部百科連結仍需網路。</p><p>資料來源：SeerAPI、賽爾號官方素材及社群整理。原版與先前介面均保留於備用功能資料夾。</p></dialog></body>
+</html>

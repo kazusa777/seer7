@@ -1,0 +1,101 @@
+{
+  "checkedAt": "2026-11-29T14:09:01.397Z",
+  "counts": {
+    "pet": 4959,
+    "skill": 27468,
+    "pet_skin_category": 18,
+    "mintmark_class": 98,
+    "mintmark": 3844,
+    "suit": 481,
+    "soulmark": 2170,
+    "element_type_combination": 139,
+    "equip": 2132,
+    "pet_skin": 893,
+    "skill_activation_item": 142,
+    "pet_advance": 28
+  },
+  "media": {
+    "required": 17493,
+    "downloaded": 17247,
+    "missing": 246,
+    "missingByKind": {
+      "monster": 240,
+      "mintmarks": 5,
+      "suits": 1
+    }
+  },
+  "soulmarkImages": {
+    "records": 2170,
+    "covered": 2123,
+    "missing": 47,
+    "missingIds": [
+      220,
+      221,
+      232,
+      725,
+      2130,
+      2131,
+      2132,
+      2133,
+      2134,
+      2135,
+      2136,
+      2137,
+      2138,
+      2139,
+      2140,
+      2141,
+      2142,
+      2143,
+      2144,
+      2145,
+      2146,
+      2147,
+      2148,
+      2149,
+      2150,
+      2151,
+      2152,
+      2153,
+      2154,
+      2155,
+      2156,
+      2157,
+      2158,
+      2159,
+      2160,
+      2161,
+      2163,
+      2164,
+      2165,
+      2166,
+      2167,
+      2168,
+      2169,
+      2170,
+      2171,
+      2172,
+      2173
+    ]
+  },
+  "disk": {
+    "total": {
+      "bytes": 2905823375,
+      "files": 20619
+    },
+    "backup": {
+      "bytes": 46121548,
+      "files": 640
+    },
+    "offlineAssets": {
+      "bytes": 2591918071,
+      "files": 19347
+    }
+  },
+  "validation": {
+    "browserCheckedAt": "2026-11-29T14:08:12.857Z",
+    "report": "tmp/offline-qa/results.json",
+    "errors": [],
+    "externalRequests": 0
+  }
+}
