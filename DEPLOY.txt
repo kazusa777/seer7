@@ -1,41 +1,25 @@
-GitHub Pages 部署說明
+seer7 部署與更新說明
 
-部署資料夾：seer-info/artifacts/github-pages
-只上傳這個資料夾的「內容」，讓 index.html 位於 repository 根目錄。
-不用上傳外層 seer-info、compressed-images、tmp、備用功能或原始 PNG。
+網站 https://kazusa777.github.io/seer7/
+儲存庫 https://github.com/kazusa777/seer7
+GitHub Pages 已設定從 main 分支的根目錄發佈。
 
-這份部署版已換用 WebP 圖片，支援 https://帳號.github.io/儲存庫名稱/。
-它是完整靜態網站，不需要在 GitHub 執行 Node.js 或 Python。
-原始離線圖鑑與原圖不受影響。資料仍是本機快照，不會自動更新。
-進度設定存在各訪客瀏覽器，不會跨裝置同步。
+日常更新
+1. 在 seer-info 修改網站原始檔。若尚未安裝建置工具，先執行 npm ci。
+2. 執行 npm run pages:optimize，將程式、樣式與圖鑑資料更新到 artifacts/github-pages。
+   如果變更了圖片，先更新部署資料夾裡對應的 WebP 再建置。程式建置不會重新轉圖。
+3. 執行 npm run pages:test 和 node tools/test-pages-browser.mjs，檢查資料完整性、部署容量和瀏覽器功能。
+4. 在 artifacts/github-pages 檢查 git status --short，確認這次要發布的變更後執行下列指令。
+   git add -A
+   git commit -m "Update seer7"
+   git push origin main
+5. 等 GitHub Actions 發布成功後，開啟正式網站確認更新。
+   https://github.com/kazusa777/seer7/actions
 
-上傳方式
-1. 在 GitHub 建立空白 repository，不要預先加入 README、授權或 .gitignore。
-2. 使用 GitHub Desktop 建立本機 repository，或在部署資料夾開啟 PowerShell 使用以下命令。
-   git init -b main
-   git add .
-   git commit -m "Publish compressed Seer encyclopedia"
-   git remote add origin https://github.com/你的帳號/你的儲存庫.git
-   git push -u origin main
-   請先替換 remote 的帳號與儲存庫；若已有 Git repository，不要重複設定 origin。
-   請勿在原本 seer-info 目錄執行這些初始化命令。
-3. 到 GitHub repository 的 Settings → Pages。
-4. Source 選 Deploy from a branch，Branch 選 main，資料夾選 /(root)，按 Save。
-5. 等待部署成功，再開啟 Pages 顯示的網站網址。
+部署資料夾已有 Git 儲存庫及 origin。將 index.html 和 .nojekyll 保留在部署儲存庫根目錄。
+完整靜態站透過 Git 推送。原始圖、備份、暫存和私人筆記留在工作區。
+圖鑑使用本機快照。台服進度設定存在各訪客的瀏覽器。
 
-不要用瀏覽器整包拖曳：本包含超過 25 MiB 的 JSON 檔，需用 Git 或 GitHub Desktop 上傳。
-保留 .nojekyll：網站直接提供靜態檔案，不需要 Jekyll。
-沒有複製舊 CNAME、搜尋引擎驗證或 sitemap，避免沿用舊網域。
-沒有更改遠端 repository，尚未上傳或公開發布。
-
-驗證
-已在 /seer-pages-test/ 子路徑下測試搜尋、WebP 頭像與立繪、魂印、刻印、皮膚、異常狀態、手機排版及進度設定。
-原始來源已缺少的圖片仍可能無圖，沿用既有替代顯示。
-本機測試：在 seer-info 執行 node tools/test-pages-browser.mjs。
-產生部署包：python tools/build-pages.py。
-建置工具不覆蓋既有 github-pages 資料夾；重建前請先另存既有部署包。
-更新來源圖片後，需先重新執行 python tools/compress-deployment-images.py。
-
-官方說明
-https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site
-https://docs.github.com/en/repositories/working-with-files/managing-files/adding-a-file-to-a-repository
+重新產生部署包
+python tools/build-pages.py 用於從原始檔與壓縮素材產生部署包，會拒絕覆蓋既有部署資料夾。日常更新使用上方流程。
+python tools/compress-deployment-images.py 可重新產生壓縮圖片副本。
