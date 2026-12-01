@@ -33,7 +33,7 @@ async function choose(mode) {
  current=mode;document.body.dataset.catalog=mode;
  document.getElementById('atlas-title').textContent=labels[mode];
  document.getElementById('atlas-subtitle').textContent=descriptions[mode];
- document.title=`${labels[mode]} · SEER INFO`;
+ document.title=`${labels[mode]} · seer7`;
  document.getElementById('atlas-feedback').hidden=true;
  for(const id of new Set(Object.values(sections)))document.getElementById(id).hidden=id!==sections[mode];
  for(const button of document.querySelectorAll('[data-lookup-mode]')){
