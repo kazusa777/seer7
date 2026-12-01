@@ -1,6 +1,6 @@
 import {initSelectionPickers} from './shared/selection-picker.js';
 import {createChineseConverters} from './shared/chinese.js';
-import {Converter} from '../assets/vendor/opencc.js';
+import {Converter} from '../assets/vendor/opencc-fast.mjs';
 import {localJson} from './local-data.js';
 import {initSeerLookup} from './seer-lookup.js';
 import {initHomeSearch} from './app/home-search.js';
