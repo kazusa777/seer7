@@ -239,7 +239,7 @@ body.atlas-app[data-catalog=skin] main.atlas-content { padding:18px; max-width:n
 .atlas-app #seer-pet-info-modal { padding:20px; }
 .atlas-app #seer-pet-info-modal .seer-pet-info-dialog {
  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); width:min(1320px,calc(100vw - 40px)); max-width:calc(100vw - 40px); height:min(900px,92dvh); max-height:92dvh; padding:0; border-radius:12px; border:1px solid #49729c;
- background:#081e33 url('../assets/site/pet-detail-background.svg') center/cover no-repeat;
+ background:#081e33 url('../assets/site/pet-detail-background.png') center/cover no-repeat;
 }
 .atlas-pet-art { display:flex; align-items:center; justify-content:center; min-width:0; min-height:0; padding:22px; }
 .atlas-app #seer-pet-info-modal .atlas-pet-art .seer-pet-info-avatar { width:100%; height:100%; max-height:100%; flex:initial; object-fit:contain; border:0; background:none; padding:0; }
@@ -275,7 +275,7 @@ body.atlas-app[data-catalog=skin] main.atlas-content { padding:18px; max-width:n
 
 /* Pet detail skin gallery: full artwork cards with a stable caption area. */
 .atlas-app #seer-related-skins-modal { padding:24px; }
-.atlas-app #seer-related-skins-modal .seer-related-skins-dialog { width:min(1240px,100%); max-height:92dvh; padding:0; overflow:hidden; border:1px solid #355775; border-radius:20px; background:#081e33 url('../assets/site/pet-detail-background.svg') center/cover; box-shadow:0 24px 70px #0008; animation:none; }
+.atlas-app #seer-related-skins-modal .seer-related-skins-dialog { width:min(1240px,100%); max-height:92dvh; padding:0; overflow:hidden; border:1px solid #355775; border-radius:20px; background:#081e33 url('../assets/site/pet-detail-background.png') center/cover; box-shadow:0 24px 70px #0008; animation:none; }
 .atlas-app #seer-related-skins-modal .seer-related-skins-header { padding:20px 26px; background:#081a2ce8; border-bottom:1px solid #35577580; }
 .atlas-app #seer-related-skins-title { font-size:23px; letter-spacing:.08em; }
 .atlas-app #seer-related-skins-message { color:#93b2cd; font-size:13px; }
@@ -308,7 +308,7 @@ body.atlas-app[data-catalog=skin] main.atlas-content { padding:18px; max-width:n
 .atlas-app #seer-related-skins-results .seer-related-skin-thumbnail { filter:none; }
 
 /* Spacious skin artwork viewer; mirror only illustrations, never text/icons. */
-.atlas-app #atlas-skin-dialog { width:min(1200px,calc(100vw - 40px)); max-width:calc(100vw - 40px); max-height:94dvh; padding:20px; background:#081e33 url('../assets/site/pet-detail-background.svg') center/cover; }
+.atlas-app #atlas-skin-dialog { width:min(1200px,calc(100vw - 40px)); max-width:calc(100vw - 40px); max-height:94dvh; padding:20px; background:#081e33 url('../assets/site/pet-detail-background.png') center/cover; }
 .atlas-app #atlas-skin-dialog > button { position:absolute; top:16px; right:16px; z-index:2; margin:0; }
 .atlas-app #atlas-skin-dialog #seer-lookup-illustration { padding:0; border:0; background:transparent; box-shadow:none; }
 .atlas-app #atlas-skin-dialog #seer-lookup-preview { margin:0; padding:8px 92px 14px 0; border:0; border-bottom:1px solid #42617c70; border-radius:0; background:transparent; gap:14px; }
@@ -553,7 +553,7 @@ body.atlas-app,
 body.atlas-app[data-catalog=pet] {
     --atlas-sidebar: 0px;
     padding-top: 0;
-    background: linear-gradient(#04132670, #04132670), url('../assets/site/pet-detail-background.svg') center / cover fixed;
+    background: linear-gradient(#04132670, #04132670), url('../assets/site/pet-detail-background.png') center / cover fixed;
 }
 .atlas-app .site-header.atlas-topbar {
     position: sticky; inset: 0 0 auto; height: auto; min-height: 72px;

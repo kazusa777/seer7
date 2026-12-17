@@ -1,7 +1,7 @@
 {
-  "downloadedAt": "2026-12-12T10:42:34.593812+00:00",
+  "downloadedAt": "2026-12-17T07:36:12.825894+00:00",
   "source": "https://github.com/SeerAPI/api-data/releases/tag/latest",
-  "archiveSha256": "68aaecf8307f3dc40758102f6b9c27b7b5dfe2cf7aa8f7990c5a2e8b399136d3",
+  "archiveSha256": "dda7bce7b41f05b2412cde3b6c4fa00e49113fa3a5b6be1724af479ebf08e8ca",
   "counts": {
     "pet": 4961,
     "skill": 27488,
