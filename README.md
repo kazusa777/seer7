@@ -1,4 +1,4 @@
-# seer7 賽爾號圖鑑
+#  賽爾號圖鑑
 
 [開啟圖鑑](https://kazusa777.github.io/seer7/)
 
