@@ -878,3 +878,9 @@ body.atlas-app dialog.matchup-dialog header button.matchup-close{
 .matchup-close::after{transform:translate(-50%,-50%) rotate(-45deg)}
 body.atlas-app dialog.matchup-dialog header button.matchup-close:hover{background:#dceafe;color:#153769}
 @media(max-width:760px){.matchup-tile{flex-basis:37px}.matchup-icons{gap:4px}}
+
+body[data-theme=light] #seer-related-skins-modal .seer-related-skins-header,
+body[data-theme=light] #seer-related-skins-results :is(.seer-related-skin-details,.seer-related-skin-id){background:#fff;border-color:var(--edge)}
+body[data-theme=light] #seer-related-skins-modal :is(#seer-related-skins-title,.seer-related-skin-name){color:#101b33}
+body[data-theme=light] #seer-related-skins-modal :is(#seer-related-skins-message,.seer-related-skin-id){color:#475d79}
+.atlas-app #seer-pet-info-modal #seer-pet-info-avatar{transform:scaleX(-1)}
