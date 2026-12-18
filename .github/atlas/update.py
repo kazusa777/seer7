@@ -78,7 +78,9 @@ if not same:
     shutil.copytree(work/'data/offline/catalog',base/'catalog',dirs_exist_ok=True)
     shutil.copytree(work/'data/mintmarks',site/'data/mintmarks',dirs_exist_ok=True)
     run('node','tools/optimize-pages.mjs')
-summary('素材未取得數量（含既有缺圖） '+str(len(load(base/'media-report.json')['failures'])))
+from soulmarks import repair
+repair(site,summary)
+summary('精靈、皮膚及刻印素材未取得數量（含既有缺圖） '+str(len(load(base/'media-report.json')['failures'])))
 run('node','--test','tests/pages-build.test.mjs')
 run('node','tools/test-pages-browser.mjs')
 summary('✅ 資料完整性、網站大小及瀏覽器測試均通過。')
