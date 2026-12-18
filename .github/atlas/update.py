@@ -24,7 +24,7 @@ with urllib.request.urlopen(url,timeout=40) as response:
     asset = next(a for a in json.load(response)['assets'] if a['name']=='data.tar.gz')
 sha = asset['digest'].removeprefix('sha256:')
 assert len(sha)==64 and int(sha,16)
-same = sha == old['archiveSha256']
+same = sha == old['archiveSha256'] and all((base/f'{k}.json').exists() for k in ('glossary_entry','soulmark_tag'))
 summary('## seer7 ｜'+('已是最新版' if same else '有新版可更新'))
 summary('上游發布時間（UTC） '+asset['updated_at'])
 if sys.argv[1]=='check':
@@ -54,12 +54,12 @@ if not same:
         shutil.copyfileobj(response,f)
     assert hashlib.sha256(archive.read_bytes()).hexdigest()==sha
     run(sys.executable,'tools/import-offline.py')
-labels='精靈 皮膚 皮膚分類 屬性 技能 技能道具 魂印 進階 刻印 刻印系列'.split()
-kinds='pet pet_skin pet_skin_category element_type_combination skill skill_activation_item soulmark pet_advance mintmark mintmark_class'.split()
+labels='精靈 皮膚 皮膚分類 屬性 技能 技能道具 魂印 進階 刻印 刻印系列 魂印詞條 魂印標籤'.split()
+kinds='pet pet_skin pet_skin_category element_type_combination skill skill_activation_item soulmark pet_advance mintmark mintmark_class glossary_entry soulmark_tag'.split()
 summary('|圖鑑|新增|修改|移除|\n|---|---:|---:|---:|')
 for label,kind in zip(labels,kinds):
     p=kind+'.json'
-    before={x['id']:x for x in load(base/p)}
+    before={x['id']:x for x in (load(base/p) if (base/p).exists() or kind not in ('glossary_entry','soulmark_tag') else [])}
     after={x['id']:x for x in load(work/'data/offline'/p)}
     assert all(type(i)==int and i>=0 for i in after)
     assert len(after)>=len(before)*0.9,kind
@@ -73,10 +73,16 @@ if not same:
     run(sys.executable,'tools/sync-pages-media.py')
     run('node','tools/prerender-pages-mintmarks.mjs','--missing-webp')
     run(sys.executable,'tools/sync-pages-media.py')
+    report=work/'tmp/mintmark-prerender/report.json'
+    if report.exists():
+        failed=load(report)['failures']
+        if failed:
+            summary('⚠️ 刻印預覽圖轉換失敗，保留 SWF 備援。編號 '+', '.join(str(int(row['id'])) for row in failed))
     for name in kinds+['catalog-manifest','media-report']:
         copy(work/'data/offline'/(name+'.json'),base/(name+'.json'))
     shutil.copytree(work/'data/offline/catalog',base/'catalog',dirs_exist_ok=True)
     shutil.copytree(work/'data/mintmarks',site/'data/mintmarks',dirs_exist_ok=True)
+    run('node','tools/build-soul-glossary.mjs')
     run('node','tools/optimize-pages.mjs')
 from soulmarks import repair
 repair(site,summary)

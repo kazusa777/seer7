@@ -250,28 +250,6 @@ body.has-admin-confirm-modal {
     background: linear-gradient(135deg, #ff7f8d, #d94f63);
 }
 
-#seer-external-link-description {
-    font-size: 14px;
-    white-space: nowrap;
-}
-
-#seer-external-link-modal .admin-confirm-actions > * {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    box-sizing: border-box;
-    width: 84px;
-    min-width: 84px;
-    height: 36px;
-    min-height: 36px;
-    margin: 0;
-    padding: 0 12px;
-    font-size: 14px;
-    line-height: 1;
-    text-align: center;
-    text-decoration: none;
-}
-
 @media (prefers-reduced-motion: reduce) {
     .admin-confirm-modal:not([hidden]),
     .admin-confirm-modal:not([hidden]) .admin-confirm-dialog,
@@ -471,11 +449,6 @@ body.has-admin-confirm-modal {
         flex: 1;
     }
 
-    #seer-external-link-modal .admin-confirm-actions > * {
-        flex: none;
-        width: 84px;
-        min-width: 84px;
-    }
 }
 
 @media (max-width: 680px) {

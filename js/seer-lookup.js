@@ -86,7 +86,6 @@ export function initSeerLookup(dependencies) {
     const seerPetInfoRetry = document.getElementById("seer-pet-info-retry");
     const seerRelatedSkinsModal = document.getElementById("seer-related-skins-modal");
 
-    const seerExternalLinkModal = document.getElementById("seer-external-link-modal");
 
     let seerLookupDebounceTimer = null;
     let seerLookupRequestId = 0;
@@ -106,7 +105,6 @@ export function initSeerLookup(dependencies) {
     let dialogPetId = null;
     let dialogFromCatalog = false;
     let dialogPetData = null;
-    let dialogInfoUrl = null;
     let petPreviewOpener = null;
     let petPreviewListId = null;
     let petListPageScroll = 0;
@@ -157,7 +155,7 @@ export function initSeerLookup(dependencies) {
         getTaiwanOnlyEnabled: () => seerTaiwanOnlyEnabled
     });
 
-    const { openSeerRelatedSkinsModal, loadSeerRelatedSkins, renderSeerRelatedSkins, openSeerPetInfoModal, closeSeerPetInfoModal, closeSeerRelatedSkinsModal, openSeerExternalLinkModal, closeSeerExternalLinkModal } = createLookupDialogs({
+    const { openSeerRelatedSkinsModal, loadSeerRelatedSkins, renderSeerRelatedSkins, openSeerPetInfoModal, closeSeerPetInfoModal, closeSeerRelatedSkinsModal } = createLookupDialogs({
         seerRelatedSkinsModal,
         updateSeerModalScrollLock: (...args) => updateSeerModalScrollLock(...args),
         getTaiwanProgressSettings: (...args) => getTaiwanProgressSettings(...args),
@@ -171,11 +169,9 @@ export function initSeerLookup(dependencies) {
         openSeerSkinInSearch: (...args) => openSeerSkinInSearch(...args),
         seerPetInfoModal,
         loadSeerPetInfo: (...args) => loadSeerPetInfo(...args),
-        seerExternalLinkModal,
         seerPetInfoRetry,
         getCurrentPetId: () => dialogPetId,
         getCurrentPetData: () => dialogPetData,
-        getCurrentInfoUrl: () => dialogInfoUrl,
         getTaiwanOnlyEnabled: () => seerTaiwanOnlyEnabled
     });
 
@@ -205,7 +201,7 @@ export function initSeerLookup(dependencies) {
         if (!isSkinMode) {
             seerLookupDescription.textContent = "輸入精靈 ID 或中文名稱，即可瀏覽相關結果。";
             seerLookupInputLabel.textContent = "精靈 ID／名稱";
-            seerLookupIdInput.placeholder = "名稱、外號或 ID，例如：草王";
+            seerLookupIdInput.placeholder = "搜尋名稱或序號";
         }
         seerLookupResults.setAttribute("aria-label", isSkinMode ? "皮膚搜尋結果" : "精靈搜尋結果");
         seerLookupIllustrationTitle.textContent = isSkinMode ? "皮膚立繪預覽" : "立繪預覽";
@@ -297,7 +293,7 @@ export function initSeerLookup(dependencies) {
         seerLookupIdInput.required = !isCategoryMode;
         seerSkinCategoryFilter.hidden = !isCategoryMode;
         seerLookupInputLabel.textContent = isPetMode ? "綁定精靈 ID／名稱" : "皮膚 ID／名稱";
-        seerLookupIdInput.placeholder = isPetMode ? "名稱、外號或 ID，例如：草王" : "例如：241 或 火焰萌王";
+        seerLookupIdInput.placeholder = "搜尋名稱或序號";
         seerLookupDescription.textContent = isPetMode
             ? "輸入綁定精靈 ID 或名稱，即可瀏覽遊戲中綁定該精靈的皮膚。"
             : isCategoryMode
@@ -648,7 +644,6 @@ export function initSeerLookup(dependencies) {
     function setDialogPet(pet, form) {
         dialogPetId = String(pet.id);
         dialogPetData = pet;
-        dialogInfoUrl = `https://wiki.biligame.com/seer/${encodeURI(`精灵:${dialogPetId}`)}`;
         seerPetInfoRetry.hidden = true;
         updateDialogPetActions(form);
         renderSeerPetInfoIdentity(pet, null);
@@ -1235,7 +1230,7 @@ export function initSeerLookup(dependencies) {
     function updateSeerModalScrollLock() {
         document.body.classList.toggle(
             "has-admin-confirm-modal",
-            !seerPetInfoModal.hidden || !seerExternalLinkModal.hidden || !seerRelatedSkinsModal.hidden || !seerPetTypeModal.hidden
+            !seerPetInfoModal.hidden || !seerRelatedSkinsModal.hidden || !seerPetTypeModal.hidden
         );
     }
 
@@ -1374,12 +1369,6 @@ export function initSeerLookup(dependencies) {
             }
         });
     }
-    document.querySelectorAll("[data-external-link]").forEach((link) => {
-        link.addEventListener("click", (event) => {
-            event.preventDefault();
-            openSeerExternalLinkModal(link.href);
-        });
-    });
     seerSkinSearchModeTabs.forEach((tab) => {
         tab.addEventListener("click", () => {
             setSeerSkinSearchMode(tab.dataset.skinSearchMode);
@@ -1508,7 +1497,6 @@ export function initSeerLookup(dependencies) {
             const normalizedPetId = String(petId || "").trim();
             showSeerPetInfo({ id: normalizedPetId });
         },
-        openExternalLink: (url) => openSeerExternalLinkModal(url),
         browseLatestIfEmpty: () => {
             if (seerLookupResults.childElementCount || !seerLookupPreview.hidden) return;
             if (!seerLookupIdInput.value.trim()) {

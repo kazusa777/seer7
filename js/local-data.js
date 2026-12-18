@@ -94,7 +94,3 @@ export async function localJson(url, options={}) {
     if(!response.ok) throw Object.assign(new Error(`本機資料讀取失敗（${response.status}）`),{status:response.status});
     return response.json();
 }
-export async function localFetch(url,options={}) {
-    try { return new Response(JSON.stringify(await localJson(url,options)),{headers:{'Content-Type':'application/json'}}); }
-    catch(error) { if(error.status===404) return new Response('{}',{status:404}); throw error; }
-}

@@ -54,15 +54,35 @@ try {
  await page.screenshot({path:'tmp/pages-qa/details.png'});
  await page.locator('#seer-pet-info-close').click();
  await page.locator('#atlas-clear-query').click();
- await page.keyboard.press('Control+k');await page.locator('#home-search-input').fill('雷伊');await page.keyboard.press('Enter');
- await page.waitForFunction(()=>document.querySelector('#home-search-results').textContent.includes('雷伊'));
- await page.locator('#home-search-results a').first().click();
- await page.locator('#seer-pet-info-modal').waitFor({state:'visible'});await page.locator('#seer-pet-info-close').click();
+ await page.locator('#seer-lookup-id').fill('4942');
+ await page.waitForFunction(()=>document.querySelectorAll('#seer-lookup-results .seer-lookup-result').length===1);
+ await page.locator('#seer-lookup-results .seer-lookup-result').click();
+ const cycle=page.locator('.soul-cycle').first();
+ await cycle.waitFor();
+ assert.equal(await cycle.getAttribute('aria-expanded'),'true');
+ for(const term of ['霜域血裝','支援','固定傷害']){
+  assert.ok((await page.locator('.soul-glossary:visible b').allTextContents()).includes(term),term);
+  await cycle.click();
+ }
+ assert.equal(await cycle.getAttribute('aria-expanded'),'false');
+ await page.locator('#seer-pet-info-close').click();
+ await page.locator('#atlas-clear-query').click();
  await page.locator('button[data-lookup-mode=seal]').click();
  await page.waitForFunction(()=>[...document.querySelectorAll('#seal-encyclopedia-content [data-mintmark-image-id] img')].some(x=>x.complete&&x.naturalWidth>0),null,{timeout:45000});
  assert.ok(!requested.some(url=>url.includes('/assets/vendor/ruffle/')),'Static mintmarks must not load the SWF runtime');
+ const markSearch=page.locator('.seal-search input');
+ assert.equal(await markSearch.getAttribute('placeholder'),'搜尋名稱或序號');
+ await markSearch.fill('42357');
+ const mark=page.locator('article.seal-card').filter({hasText:'42357'});
+ await mark.waitFor();
+ assert.deepEqual(await mark.locator('footer span').allTextContents(),['瓏域系列','全能刻印','二角']);
+ assert.equal(await mark.locator('dd').last().textContent(),'175');
+ await mark.click();
+ assert.equal(await page.locator('dialog[open]').count(),0);
+ await markSearch.fill('');
  await page.locator('button[data-lookup-mode=skin]').click();
  await page.waitForFunction(()=>document.querySelectorAll('#seer-lookup-results .seer-lookup-result').length>0);
+ assert.equal(await page.locator('#seer-lookup-id').getAttribute('placeholder'),'搜尋名稱或序號');
  const skin=page.locator('#seer-lookup-results .seer-lookup-result').first();await skin.click();
  await page.locator('#atlas-skin-dialog').waitFor({state:'visible'});
  await page.waitForFunction(()=>{const im=document.querySelector('#seer-lookup-illustration-image');return im.complete&&im.naturalWidth>0&&im.src.includes('.webp');});
@@ -77,11 +97,9 @@ try {
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`overflow ${width}`);
  }
  await page.screenshot({path:'tmp/pages-qa/mobile.png'});
- await page.locator('#atlas-menu-open').click();await page.locator('#local-settings-open').click();
- await page.locator('#local-settings-dialog').waitFor({state:'visible'});await page.locator('#local-settings-close').click();
  const known=new Set(JSON.parse(await readFile('data/offline/media-report.json','utf8')).failures.flatMap(x=>[x.path,x.path.replace(/\.png$/,'.webp')]));
  for(const file of missing)assert.ok(known.has(file),'Unexpected missing asset: '+file);
  assert.deepEqual(errors,[]);assert.deepEqual(escaped,[]);
- const report={errors,escaped,knownMissing:[...new Set(missing)],checks:['repository subpath','WebP portraits','WebP full artwork','WebP soulmarks','search','global search','mintmark rendering','skin artwork','abnormal details','mobile layout','settings']};
+ const report={errors,escaped,knownMissing:[...new Set(missing)],checks:['repository subpath','WebP portraits','WebP full artwork','WebP soulmarks','search','soul glossary','mintmark rendering','skin artwork','abnormal details','mobile layout']};
  await writeFile('tmp/pages-qa/results.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report));
 }finally{await browser.close();await new Promise(r=>server.close(r));}

@@ -1,5 +1,5 @@
 /* Offline game encyclopedia: one navigation, stable reading surfaces and character art. */
-:root { --atlas-sidebar:224px; --atlas-top:94px; --atlas-line:#b0c7ff20; --atlas-surface:#101c35ed; --atlas-muted:#9aacc9; --atlas-accent:#9a8cff; --text:#edf2ff; --text-secondary:#afbed6; --border:#b0c7ff22; }
+:root {  --atlas-top:94px; --atlas-line:#b0c7ff20; --atlas-surface:#101c35ed; --atlas-muted:#9aacc9; --atlas-accent:#9a8cff; --text:#edf2ff; --text-secondary:#afbed6; --border:#b0c7ff22; }
 body.atlas-app { margin:0; background:linear-gradient(90deg,#07101fe8 0%,#07101f60 65%,#07101f90),url('../assets/site/background-scene-1634.png') center/cover fixed; color:var(--text); font-family:"Segoe UI","Microsoft JhengHei",sans-serif; font-size:16px; line-height:1.6; }
 body.atlas-app::before { display:none; }
 .atlas-app *, .atlas-app *::before,.atlas-app *::after { box-sizing:border-box; }
@@ -7,12 +7,7 @@ body.atlas-app::before { display:none; }
 .atlas-app button,.atlas-app input,.atlas-app select { font-family:inherit; }
 .atlas-app button:focus-visible,.atlas-app a:focus-visible,.atlas-app input:focus-visible { outline:2px solid #95ddff; outline-offset:3px; }
 .atlas-app :is(.panel,.site-header,.seer-lookup-illustration,.seal-card,.main-tabs) { backdrop-filter:none; -webkit-backdrop-filter:none; }
-.atlas-sidebar { position:fixed; inset:0 auto 0 0; z-index:50; width:var(--atlas-sidebar); padding:26px 16px 20px; display:flex; flex-direction:column; background:linear-gradient(165deg,#0e1a30f7,#080f20fa); border-right:1px solid var(--atlas-line); }
-.atlas-brand { display:flex; align-items:center; gap:11px; padding:0 7px 30px; color:#edf3ff; text-decoration:none; }
-.atlas-brand img { flex:none; filter:drop-shadow(0 0 14px #b5afff40); }
-.atlas-brand strong { display:block; font-size:19px; letter-spacing:.09em; line-height:1.4; }
-.atlas-brand small { font-size:12px; color:var(--atlas-muted); }
-.atlas-nav-heading { margin:10px 14px 14px; color:#778daa; font-size:12px; letter-spacing:.16em; }
+
 #encyclopedia-sub-tabs.atlas-navigation { display:flex; flex-direction:column; gap:8px; width:100%; margin:0; padding:0; border:0; background:none; box-shadow:none; border-radius:0; overflow:visible; }
 #encyclopedia-sub-tabs .main-tab { display:flex; align-items:center; gap:12px; width:100%; min-height:58px; padding:12px; border:1px solid transparent; border-radius:12px; color:#a5b5cd; background:transparent; box-shadow:none; text-align:left; font-size:15px; font-weight:600; transition:background .15s,color .15s; }
 #encyclopedia-sub-tabs .main-tab:hover { background:#9aabff0c; color:#fff; transform:none; }
@@ -20,18 +15,16 @@ body.atlas-app::before { display:none; }
 .atlas-nav-icon { display:grid; place-items:center; width:26px; height:28px; flex:none; color:#9bace8; }
 .atlas-nav-icon svg { width:23px; height:23px; }
 .is-active .atlas-nav-icon { color:#c7bdff; }
-.atlas-nav-count { margin-left:auto; font-size:11px; color:#879ab9; font-variant-numeric:tabular-nums; }
-.atlas-sidebar-bottom { margin-top:auto; padding:18px 8px 0; border-top:1px solid var(--atlas-line); }
-.atlas-local-label { margin:0 0 20px; font-size:13px; color:#ccd9ef; }.atlas-local-label span { display:block; margin-top:4px; color:#8194b1; font-size:12px; }
-.atlas-sidebar-bottom button { display:block; width:100%; padding:9px 0; text-align:left; background:none; border:0; color:#acbad1; font-size:14px; cursor:pointer; }
-.site-header.atlas-topbar { position:sticky; top:0; z-index:40; display:flex; align-items:center; justify-content:space-between; gap:20px; height:var(--atlas-top); margin-left:var(--atlas-sidebar); padding:14px 34px; background:#0a1427f5; border-bottom:1px solid var(--atlas-line); box-shadow:none; }
-.atlas-eyebrow { color:#9b8bdf; font-size:10px; letter-spacing:.2em; font-weight:700; }.atlas-title h1 { margin:1px 0 0; font-size:24px; line-height:1.3; letter-spacing:.03em; }
+
+.site-header.atlas-topbar { position:sticky; top:0; z-index:40; display:flex; align-items:center; justify-content:space-between; gap:20px; height:var(--atlas-top); margin-left:0; padding:14px 34px; background:#0a1427f5; border-bottom:1px solid var(--atlas-line); box-shadow:none; }
+
+
 .atlas-header-actions { display:flex; gap:12px; align-items:center; }
-#home-search-open { display:flex; align-items:center; gap:10px; min-height:43px; padding:9px 14px; background:#a6bfff09; border:1px solid var(--atlas-line); border-radius:9px; color:#b5c3dc; font-size:14px; cursor:pointer; }
+
 .atlas-app kbd { display:inline-block; background:#ffffff09; color:#9cb0d0; padding:1px 5px; border:1px solid #ffffff12; border-radius:4px; font-size:11px; font-family:inherit; }
-#home-search-open kbd { margin-left:28px; }#atlas-density { min-height:43px; color:#aabbd7; border:1px solid var(--atlas-line); border-radius:9px; background:#a6bfff09; font-size:13px; padding:8px 12px; cursor:pointer; }#atlas-density[aria-pressed=true] { color:#d8d0ff; border-color:#9c8cf080; }
-main.atlas-content { max-width:1800px; width:auto; margin:0 0 0 var(--atlas-sidebar); padding:22px 34px 34px; }
-.atlas-section-intro { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:82px; margin:0 0 20px; padding:18px 24px; border:1px solid #adc1ff22; border-radius:14px; background:linear-gradient(90deg,#111f38e8,#14213b65),url('../assets/site/background-scene-1634.png') 50% 35%/cover; }.atlas-section-intro p { margin:0; font-size:17px; color:#dbe6fa; }.atlas-key-hint { font-size:12px; color:#a6bbd8; }
+#atlas-density { min-height:43px; color:#aabbd7; border:1px solid var(--atlas-line); border-radius:9px; background:#a6bfff09; font-size:13px; padding:8px 12px; cursor:pointer; }#atlas-density[aria-pressed=true] { color:#d8d0ff; border-color:#9c8cf080; }
+main.atlas-content { max-width:1800px; width:auto; margin:0 0 0 0; padding:22px 34px 34px; }
+
 .atlas-app .panel { border:1px solid var(--atlas-line); border-radius:18px; background:var(--atlas-surface); box-shadow:0 15px 50px #00000020; }
 .atlas-app #seer-lookup-section { padding:22px; }
 .atlas-app .panel-title { font-size:22px; color:#eff4ff; }.atlas-app .panel-description { font-size:14px; color:#a3b4cf; line-height:1.65; }
@@ -50,7 +43,7 @@ main.atlas-content { max-width:1800px; width:auto; margin:0 0 0 var(--atlas-side
 #seer-lookup-section #seer-lookup-results .seer-lookup-result-thumbnail img { width:100%;height:100%;object-fit:contain; }
 .atlas-app[data-density=compact] #seer-lookup-section #seer-lookup-results .seer-lookup-result-thumbnail { width:38px;height:38px;flex-basis:38px; }
 .atlas-app[data-density=compact] #seer-lookup-section #seer-lookup-results .seer-lookup-result { padding:6px 10px;margin-bottom:3px; }
-#atlas-menu-open { display:none; }
+
 .atlas-app .seer-lookup-result { min-height:78px; border-radius:11px; border:1px solid transparent; padding:10px 12px; margin-bottom:5px; background:#17253d60; transition:background .12s,border-color .12s; }
 .atlas-app .seer-lookup-result:hover { background:#243450; border-color:#b3bcff25; transform:none; }
 .atlas-app .seer-lookup-result[aria-pressed=true],.atlas-app .seer-lookup-result.is-active { border-color:#b3a0ff70; background:linear-gradient(90deg,#6251a645,#25334f); }
@@ -71,43 +64,47 @@ main.atlas-content { max-width:1800px; width:auto; margin:0 0 0 var(--atlas-side
 .atlas-app .seer-pet-info-dialog { border-radius:18px; border:1px solid #a8bdf044; background:#101c31; box-shadow:0 24px 90px #000a; }
 .atlas-app .seer-pet-info-modal-header { background:#14213a; border-color:var(--atlas-line); }.atlas-app .seer-pet-info-title { font-size:24px; }
 .atlas-app .seer-pet-info-panel { font-size:16px; }.atlas-app .seer-pet-skill-description,.atlas-app .seer-pet-soulmark-description { font-size:15px; line-height:1.8; }
-.atlas-app .seal-dialog,.atlas-app #home-search-dialog,.atlas-info-dialog { border:1px solid #a8bdf044; border-radius:18px; background:#101c31; color:#edf2ff; box-shadow:0 24px 90px #000a; }
-.atlas-info-dialog { width:min(600px,92vw); padding:26px; max-height:85vh; overflow:auto; }.atlas-info-dialog header { display:flex; justify-content:space-between; align-items:center; gap:15px; }.atlas-info-dialog h2 { margin:0; font-size:23px; }.atlas-info-dialog h3 { margin-top:24px; font-size:16px; }.atlas-info-dialog p { color:#afc0da; font-size:14px; }.atlas-info-dialog button { background:#243551; color:#dce6fa; border:1px solid var(--atlas-line); border-radius:8px; padding:7px 12px; cursor:pointer; }
+.atlas-app .seal-dialog{ border:1px solid #a8bdf044; border-radius:18px; background:#101c31; color:#edf2ff; box-shadow:0 24px 90px #000a; }
+
 .atlas-app dialog::backdrop { background:#020816bd; backdrop-filter:none; }
 .atlas-app #offline-status { line-height:1.9; color:#aabbd7; }
 .atlas-app[data-density=compact] .seer-lookup-result { min-height:57px; padding:6px 10px; margin-bottom:2px; }.atlas-app[data-density=compact] .seer-lookup-result .seer-lookup-result-thumbnail { width:38px; height:38px; }
 .atlas-app[data-density=compact] .seal-card { padding:12px; }
 @media(min-width:1100px) { .atlas-app #seer-lookup-section:is([data-lookup-mode=pet],[data-lookup-mode=skin])[data-pet-presentation=browse] { grid-template-columns:minmax(300px,.82fr) minmax(380px,1.18fr); }.atlas-app #seer-lookup-results { max-height:calc(100vh - 340px); min-height:390px; }.atlas-app #seer-lookup-illustration { position:sticky; top:115px; } }
 @media(min-width:1700px) { main.atlas-content { padding:26px 52px; }.site-header.atlas-topbar { padding-left:52px; padding-right:52px; } }
-@media(max-width:1100px) and (min-width:761px) { :root { --atlas-sidebar:180px; }.atlas-sidebar { padding:20px 10px; }.atlas-brand { gap:6px; }.atlas-brand img { width:30px;height:30px; }.atlas-brand strong { font-size:16px; }.atlas-nav-count { display:none; }main.atlas-content { padding:18px; }.site-header.atlas-topbar { padding:14px 20px; }#home-search-open kbd { display:none; }.atlas-header-actions { gap:8px; } }
+@media(max-width:1100px) and (min-width:761px) { :root {  }
+
+main.atlas-content { padding:18px; }.site-header.atlas-topbar { padding:14px 20px; }
+.atlas-header-actions { gap:8px; } }
 @media(max-width:760px) {
- :root { --atlas-sidebar:0px; --atlas-top:74px; }
- .atlas-sidebar { position:sticky; top:74px; width:100%; height:auto; z-index:45; padding:7px 12px; background:#0d1931fa; border-right:0; border-bottom:1px solid var(--atlas-line); }
- .atlas-brand,.atlas-nav-heading,.atlas-sidebar-bottom,.atlas-nav-count { display:none; }
+ :root {  --atlas-top:74px; }
+
+
  #encyclopedia-sub-tabs.atlas-navigation { flex-direction:row; gap:5px; }
  #encyclopedia-sub-tabs .main-tab { flex:1; flex-direction:column; gap:4px; min-height:59px; padding:5px 3px; justify-content:center; font-size:12px; border-radius:8px; white-space:nowrap; }
  #encyclopedia-sub-tabs .main-tab.is-active { box-shadow:inset 0 -2px #b3a5ff; }.atlas-nav-icon { width:20px;height:22px; }.atlas-nav-icon svg { width:20px;height:20px; }
- .site-header.atlas-topbar { position:fixed; top:0; left:0; right:0; height:74px; margin:0; padding:12px 17px; }.atlas-title h1 { font-size:21px; }.atlas-eyebrow { font-size:9px; }
+ .site-header.atlas-topbar { position:fixed; top:0; left:0; right:0; height:74px; margin:0; padding:12px 17px; }
+
+
  body.atlas-app { padding-top:74px; background:linear-gradient(#07101f80,#07101fd9),url('../assets/site/mobile-background-720.webp') center/cover fixed; }
- #atlas-menu-open { display:block; padding:8px; min-height:42px; font-size:12px; color:#afbed8; background:#14223b; border:1px solid var(--atlas-line); border-radius:8px; }
- .atlas-sidebar-bottom.is-open { display:block; position:fixed; top:140px; right:12px; width:230px; padding:18px; border:1px solid #a2b8e540; border-radius:12px; background:#101d34; box-shadow:0 12px 36px #0007; }
- .atlas-header-actions { gap:7px; }#home-search-open { width:42px;height:42px;justify-content:center;padding:8px; }#home-search-open span,#home-search-open kbd { display:none; }#atlas-density { min-height:42px;font-size:12px;padding:8px; }
- main.atlas-content { margin:0; padding:17px 12px 28px; }.atlas-section-intro { padding:14px;min-height:70px;margin-bottom:16px; }.atlas-section-intro p { font-size:14px; }.atlas-key-hint { display:none; }
- .atlas-app #seer-lookup-section,.atlas-app :is(#seal-encyclopedia-section,#suit-encyclopedia-section,#abnormal-encyclopedia-section) { padding:16px 12px; border-radius:14px; }
+
+
+ .atlas-header-actions { gap:7px; }
+
+#atlas-density { min-height:42px;font-size:12px;padding:8px; }
+ main.atlas-content { margin:0; padding:17px 12px 28px; }
+
+.atlas-app #seer-lookup-section,.atlas-app :is(#seal-encyclopedia-section,#suit-encyclopedia-section,#abnormal-encyclopedia-section) { padding:16px 12px; border-radius:14px; }
  .atlas-app .seer-lookup-result { min-height:76px; }.atlas-app .seer-lookup-result strong { font-size:16px; }
  .atlas-app #seer-lookup-results { max-height:none; }.atlas-app .seer-lookup-illustration-stage { min-height:350px; }
  .atlas-app #seer-lookup-illustration { scroll-margin-top:155px; }.atlas-app #seer-pet-info-modal .seer-pet-info-dialog { max-height:94dvh; }
  .atlas-app .seer-lookup-preview-actions { gap:8px; }.atlas-app .seer-lookup-preview-actions button { flex:1; }
  .atlas-app .seal-toolbar { gap:10px; }.atlas-app .seal-card strong { font-size:15px; }
 }
-@media(prefers-reduced-motion:reduce) { .atlas-app * { scroll-behavior:auto!important; animation:none!important; transition:none!important; } }
-/* Portrait catalog: game-style tiles with a single action into full details. */
-body.atlas-app[data-catalog=pet] .atlas-section-intro { display:none; }
-body.atlas-app[data-catalog=pet] { --atlas-sidebar:180px; }
-body.atlas-app[data-catalog=pet] .atlas-sidebar { padding-inline:10px; }
-body.atlas-app[data-catalog=pet] .atlas-brand { gap:6px; }
-body.atlas-app[data-catalog=pet] .atlas-brand strong { font-size:16px; }
-body.atlas-app[data-catalog=pet] .atlas-nav-count { display:none; }
+@media(prefers-reduced-motion:reduce) { .atlas-app * { scroll-behavior:auto!important; animation:none!important; transition:none!important; } }/* Portrait catalog: game-style tiles with a single action into full details. */
+
+body.atlas-app[data-catalog=pet] {  }
+
 body.atlas-app[data-catalog=pet] main.atlas-content { padding:18px; max-width:none; }
 .atlas-app #seer-lookup-section[data-lookup-mode=pet][data-pet-presentation] { display:flex; flex-direction:column; gap:0; padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; }
 .atlas-app #seer-lookup-section[data-lookup-mode=pet] .panel-header { width:100%; margin:0 0 10px; }
@@ -130,7 +127,7 @@ body.atlas-app[data-catalog=pet] main.atlas-content { padding:18px; max-width:no
 .atlas-app #seer-lookup-section[data-lookup-mode=pet] .seer-lookup-browse-sentinel { grid-column:1/-1; min-height:44px; }
 .atlas-app[data-density=compact] #seer-lookup-section[data-lookup-mode=pet] #seer-lookup-results { grid-template-columns:repeat(auto-fill,minmax(90px,1fr)); gap:8px; }
 @media(max-width:760px) {
- body.atlas-app[data-catalog=pet] { --atlas-sidebar:0px; }
+ body.atlas-app[data-catalog=pet] {  }
  body.atlas-app[data-catalog=pet] main.atlas-content { padding:12px; }
  .atlas-app #seer-lookup-section[data-lookup-mode=pet] #seer-lookup-results { grid-template-columns:repeat(auto-fill,minmax(104px,1fr)); gap:10px; }
  .atlas-app #seer-lookup-section[data-lookup-mode=pet] #seer-lookup-results .seer-lookup-result-name { font-size:14px; }
@@ -175,16 +172,10 @@ html { scrollbar-gutter:stable; }
 .atlas-app #seer-pet-info .seer-pet-soulmark-heading { display:flex; align-items:center; gap:12px; min-height:52px; }
 .atlas-app #seer-pet-info .seer-pet-soulmark-heading > span { display:flex; align-items:center; }
 .atlas-app #seer-pet-info .seer-pet-soulmark-heading .seer-pet-soulmark-image { width:52px; height:52px; margin:0; padding:0; border:0; background:transparent; object-fit:contain; }
-.atlas-app #seer-pet-info .seer-pet-soulmark-card { display:block; }
+.atlas-app #seer-pet-info .seer-pet-soulmark-card { display:block; }/* Skin catalog shares portrait grid sizing. *//* Portrait catalog: game-style tiles with a single action into full details. */
 
-/* Skin catalog shares portrait grid sizing. */
-/* Portrait catalog: game-style tiles with a single action into full details. */
-body.atlas-app[data-catalog=skin] .atlas-section-intro { display:none; }
-body.atlas-app[data-catalog=skin] { --atlas-sidebar:180px; }
-body.atlas-app[data-catalog=skin] .atlas-sidebar { padding-inline:10px; }
-body.atlas-app[data-catalog=skin] .atlas-brand { gap:6px; }
-body.atlas-app[data-catalog=skin] .atlas-brand strong { font-size:16px; }
-body.atlas-app[data-catalog=skin] .atlas-nav-count { display:none; }
+body.atlas-app[data-catalog=skin] {  }
+
 body.atlas-app[data-catalog=skin] main.atlas-content { padding:18px; max-width:none; }
 .atlas-app #seer-lookup-section[data-lookup-mode=skin][data-pet-presentation] { display:flex; flex-direction:column; gap:0; padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; }
 .atlas-app #seer-lookup-section[data-lookup-mode=skin] .panel-header { width:100%; margin:0 0 10px; }
@@ -207,7 +198,7 @@ body.atlas-app[data-catalog=skin] main.atlas-content { padding:18px; max-width:n
 .atlas-app #seer-lookup-section[data-lookup-mode=skin] .seer-lookup-browse-sentinel { grid-column:1/-1; min-height:44px; }
 .atlas-app[data-density=compact] #seer-lookup-section[data-lookup-mode=skin] #seer-lookup-results { grid-template-columns:repeat(auto-fill,minmax(90px,1fr)); gap:8px; }
 @media(max-width:760px) {
- body.atlas-app[data-catalog=skin] { --atlas-sidebar:0px; }
+ body.atlas-app[data-catalog=skin] {  }
  body.atlas-app[data-catalog=skin] main.atlas-content { padding:12px; }
  .atlas-app #seer-lookup-section[data-lookup-mode=skin] #seer-lookup-results { grid-template-columns:repeat(auto-fill,minmax(104px,1fr)); gap:10px; }
  .atlas-app #seer-lookup-section[data-lookup-mode=skin] #seer-lookup-results .seer-lookup-result-name { font-size:14px; }
@@ -337,16 +328,7 @@ body.atlas-app {
     background-size: auto, 48px 48px, 48px 48px, auto;
     background-attachment: fixed;
 }
-.atlas-sidebar {
-    background: linear-gradient(170deg, #142a36, #0c1b28 55%, #0a1621);
-    border-right: 1px solid var(--shell-line);
-    box-shadow: 8px 0 30px #00000018;
-}
-.atlas-brand { color: #edf7f6; }
-.atlas-brand img { filter: drop-shadow(0 3px 8px #0005); }
-.atlas-brand strong { letter-spacing: .12em; }
-.atlas-brand small { color: var(--shell-muted); }
-.atlas-nav-heading { color: #8ca7b4; font-size: 11px; letter-spacing: .22em; }
+
 #encyclopedia-sub-tabs.atlas-navigation { gap: 10px; }
 #encyclopedia-sub-tabs .main-tab {
     border-radius: 8px;
@@ -367,41 +349,21 @@ body.atlas-app {
 }
 .atlas-nav-icon { color: #8daab9; }
 .is-active .atlas-nav-icon { color: var(--shell-accent); }
-.atlas-sidebar-bottom { border-color: var(--shell-line); }
-.atlas-local-label { color: #d1e0e4; letter-spacing: .04em; }
-.atlas-local-label::before {
-    content: ''; display: inline-block; width: 6px; height: 6px;
-    margin-right: 8px; border-radius: 50%; background: #7cddd0;
-    box-shadow: 0 0 9px #7cddd035; vertical-align: middle;
-}
-.atlas-local-label span { color: #8ca7b4; letter-spacing: 0; }
-.atlas-sidebar-bottom button {
-    padding: 9px 8px; border: 1px solid transparent; border-radius: 7px;
-    color: #b1c5ce; background: transparent; box-shadow: none;
-}
-.atlas-sidebar-bottom button:hover { color: #e0fff7; background: #7cddd00c; border-color: var(--shell-line); }
+
 .site-header.atlas-topbar {
     background: linear-gradient(100deg, #101f2dfc, #112630fc);
     border-bottom: 1px solid var(--shell-line);
     box-shadow: 0 5px 24px #00000020;
 }
-.atlas-title { padding-left: 14px; border-left: 2px solid #d9bd82; }
-.atlas-eyebrow { color: #d9bd82; letter-spacing: .24em; }
-.atlas-title h1 { color: #eef6f7; letter-spacing: .08em; }
-.atlas-app #home-search-open,
-.atlas-app #atlas-density,
-.atlas-app #atlas-menu-open {
+
+.atlas-app #atlas-density{
     border: 1px solid #a4d8dc2b; border-radius: 8px;
     background: #1b323e; color: #c0d4de; box-shadow: inset 0 1px #ffffff04;
 }
-.atlas-app #home-search-open:hover,
-.atlas-app #atlas-density:hover,
-.atlas-app #atlas-menu-open:hover { background: #25444d; border-color: #7cddd060; color: #edfff9; }
+.atlas-app #atlas-density:hover{ background: #25444d; border-color: #7cddd060; color: #edfff9; }
 .atlas-app #atlas-density[aria-pressed=true] { background: #224a48; border-color: #7cddd080; color: #aeefde; }
 .atlas-header-actions kbd { color: #9cbdc7; background: #0b1c27; border-color: #a4d8dc20; }
-.atlas-section-intro { background: linear-gradient(110deg, #1b383ee6, #142735c9); border-color: var(--shell-line); border-radius: 10px; }
-.atlas-section-intro p { color: #d4e8e9; }
-.atlas-key-hint { color: var(--shell-muted); }
+
 .atlas-app #seer-lookup-section > .seer-lookup-panel::before { display: none; }
 .atlas-app #seer-lookup-section:is([data-lookup-mode="pet"],[data-lookup-mode="skin"]) :is(#seer-lookup-id,.seer-pet-attribute-control,.seer-taiwan-progress-filter,#seer-pet-sort-trigger) {
     border: 1px solid #8db9c43b;
@@ -426,44 +388,15 @@ body.atlas-app {
 .atlas-app #seer-lookup-message { color: #a4bdc8; letter-spacing: .02em; }
 .atlas-app #atlas-clear-query { color: #a8c8d0; }
 .atlas-app #atlas-clear-query:hover { color: #dffff5; }
-.atlas-app :is(.atlas-sidebar,.atlas-topbar) :is(button,a):focus-visible { outline: 2px solid #7cddd0; outline-offset: 3px; }
+.atlas-app :is(.atlas-topbar) :is(button,a):focus-visible { outline: 2px solid #7cddd0; outline-offset: 3px; }
 @media (max-width: 760px) {
-    .atlas-sidebar { background: #102430; border-bottom: 1px solid var(--shell-line); box-shadow: 0 4px 18px #0002; }
+
     #encyclopedia-sub-tabs.atlas-navigation { gap: 5px; }
     #encyclopedia-sub-tabs .main-tab.is-active { box-shadow: inset 0 -2px #7cddd0; }
     .site-header.atlas-topbar { padding-inline: 12px; }
-    .atlas-title { padding-left: 9px; }
-    .atlas-title h1 { font-size: 19px; }
-    .atlas-eyebrow { font-size: 8px; letter-spacing: .16em; }
-    .atlas-sidebar-bottom.is-open { background: #132c38; border-color: #7cddd045; }
-}
 
-/* Warm paper navigation: independent of the dark catalog and portrait artwork. */
-.atlas-app .atlas-sidebar {
-    padding: 30px 14px 20px;
-    background: #f3f0e9;
-    border-right: 1px solid #ded9ce;
-    box-shadow: none;
-    color: #282b2c;
-}
-body.atlas-app[data-catalog=pet] .atlas-sidebar { padding-inline: 14px; }
-.atlas-app .atlas-brand {
-    flex-direction: column; align-items: flex-start; gap: 16px;
-    padding: 0 10px 26px; border-bottom: 1px solid #d6d1c6;
-    color: #272b2c;
-}
-body.atlas-app[data-catalog=pet] .atlas-brand { gap: 16px; }
-.atlas-app .atlas-brand img {
-    width: 48px; height: 48px; padding: 7px; object-fit: contain;
-    background: #e8e1d3; border-radius: 50%; filter: none;
-}
-.atlas-app .atlas-brand strong { font-size: 18px; font-weight: 800; letter-spacing: .06em; }
-body.atlas-app[data-catalog=pet] .atlas-brand strong { font-size: 18px; }
-.atlas-app .atlas-brand small { display: block; margin-top: 5px; font-size: 11px; color: #747369; }
-.atlas-app .atlas-nav-heading {
-    margin: 26px 10px 12px; color: #858174;
-    font-size: 10px; font-weight: 700; letter-spacing: .18em;
-}
+}/* Warm paper navigation: independent of the dark catalog and portrait artwork. */
+
 .atlas-app #encyclopedia-sub-tabs.atlas-navigation { gap: 4px; }
 .atlas-app #encyclopedia-sub-tabs .main-tab {
     position: relative; min-height: 58px; padding: 13px 10px;
@@ -480,44 +413,17 @@ body.atlas-app[data-catalog=pet] .atlas-brand strong { font-size: 18px; }
     width: 5px; height: 5px; margin-top: -2px;
     border-radius: 50%; background: #eeac68;
 }
-.atlas-app .atlas-sidebar .atlas-nav-icon {
-    width: 24px; height: 28px; color: #7e8177;
-}
-.atlas-app .atlas-sidebar .atlas-nav-icon svg { width: 20px; height: 20px; }
-.atlas-app .atlas-sidebar .is-active .atlas-nav-icon { color: #eeac68; }
-.atlas-app .atlas-nav-count { color: #817f72; }
-.atlas-app .atlas-sidebar-bottom { padding: 20px 6px 0; border-top: 1px solid #d6d1c6; }
-.atlas-app .atlas-local-label {
-    margin-bottom: 18px; padding: 12px 10px; border: 1px solid #d9d3c7;
-    border-radius: 4px; color: #4c514a; background: #eae6dc;
-    font-size: 12px; letter-spacing: .02em;
-}
-.atlas-app .atlas-local-label::before { width: 5px; height: 5px; margin-right: 6px; background: #758564; box-shadow: none; }
-.atlas-app .atlas-local-label span { margin-top: 5px; color: #7b796c; font-size: 10px; }
-.atlas-app .atlas-sidebar-bottom button {
-    position: relative; padding: 10px 18px 10px 4px; border: 0;
-    border-radius: 0; background: transparent; color: #696b61;
-    font-size: 12px; font-weight: 500; box-shadow: none;
-}
-.atlas-app .atlas-sidebar-bottom button::after { content: '↗'; position: absolute; right: 3px; color: #979182; }
-.atlas-app .atlas-sidebar-bottom button:hover { color: #9a4e21; background: #e8e2d7; }
-.atlas-app .atlas-sidebar :is(button,a):focus-visible { outline: 2px solid #ba6d35; outline-offset: 3px; }
+
 @media (max-width: 760px) {
-    .atlas-app .atlas-sidebar,
-    body.atlas-app[data-catalog=pet] .atlas-sidebar {
-        padding: 7px 10px; border-right: 0; border-bottom: 1px solid #d6d1c6;
-    }
-    .atlas-app .atlas-brand, .atlas-app .atlas-nav-heading { display: none; }
+
+
     .atlas-app #encyclopedia-sub-tabs.atlas-navigation { gap: 6px; }
     .atlas-app #encyclopedia-sub-tabs .main-tab {
         min-height: 59px; padding: 5px 3px; gap: 3px; font-size: 11px;
     }
     .atlas-app #encyclopedia-sub-tabs .main-tab.is-active::after { display: none; }
-    .atlas-app .atlas-sidebar .atlas-nav-icon { height: 22px; }
-    .atlas-app .atlas-sidebar-bottom.is-open {
-        padding: 16px; border: 1px solid #d6d1c6; border-radius: 6px;
-        background: #f3f0e9; box-shadow: 0 12px 32px #0003;
-    }
+
+
 }
 
 /* Opaque reading surfaces keep skill and soulmark text clear over artwork. */
@@ -551,7 +457,7 @@ body.atlas-app[data-catalog=pet] .atlas-brand strong { font-size: 18px; }
 /* Full-width game catalog: top tabs replace the side rail. */
 body.atlas-app,
 body.atlas-app[data-catalog=pet] {
-    --atlas-sidebar: 0px;
+    
     padding-top: 0;
     background: linear-gradient(#04132670, #04132670), url('../assets/site/pet-detail-background.png') center / cover fixed;
 }
@@ -561,7 +467,7 @@ body.atlas-app[data-catalog=pet] {
     background: #081b30ed; border-bottom: 1px solid #48648b66;
     box-shadow: none; flex-wrap: wrap;
 }
-.atlas-app .atlas-title { display: none; }
+
 .atlas-app #encyclopedia-sub-tabs.atlas-navigation {
     display: flex; flex: 1; flex-direction: row; align-items: center;
     width: auto; min-width: 0; gap: 8px;
@@ -581,24 +487,12 @@ body.atlas-app[data-catalog=pet] {
 .atlas-app #encyclopedia-sub-tabs .main-tab.is-active::after { display: none; }
 .atlas-app #encyclopedia-sub-tabs .atlas-nav-icon { color: #a9c5ea; width: 22px; height: 24px; }
 .atlas-app #encyclopedia-sub-tabs .is-active .atlas-nav-icon { color: #e0efff; }
-.atlas-app .atlas-nav-count { display: none; }
+
 .atlas-app .atlas-header-actions { gap: 8px; margin-left: auto; }
-.atlas-app #atlas-menu-open { display: block; }
-.atlas-app #home-search-open { width: 42px; padding: 8px; justify-content: center; }
-.atlas-app #home-search-open :is(span,kbd) { display: none; }
-.atlas-app .atlas-sidebar-bottom { display: none; }
-.atlas-app .atlas-sidebar-bottom.is-open {
-    display: block; position: absolute; top: calc(100% + 6px); right: 18px;
-    width: 230px; margin: 0; padding: 16px; background: #10253d;
-    border: 1px solid #617fa4; border-radius: 8px; box-shadow: 0 12px 32px #0006;
-}
-.atlas-app .atlas-sidebar-bottom .atlas-local-label { background: #182f49; color: #d9e8fa; border-color: #4a6685; }
-.atlas-app .atlas-sidebar-bottom .atlas-local-label span { color: #b4c5dd; }
-.atlas-app .atlas-sidebar-bottom button { color: #d6e4f7; }
-.atlas-app .atlas-sidebar-bottom button:hover { background: #294866; color: #fff; }
+
 .atlas-app main.atlas-content,
 body.atlas-app[data-catalog=pet] main.atlas-content { margin: 0; max-width: none; padding: 14px 18px 28px; }
-.atlas-app .atlas-section-intro { display: none; }
+
 .atlas-app #seer-lookup-section[data-lookup-mode=pet] #seer-pet-search-toolbar { flex-wrap: wrap; }
 .atlas-app #seer-lookup-section[data-lookup-mode=pet] #seer-lookup-form { flex: 1 1 420px; min-width: 220px; width: auto; max-width: none; }
 .atlas-app #seer-lookup-section[data-lookup-mode=pet] #seer-lookup-id { width: 100%; max-width: none; }
@@ -608,7 +502,7 @@ body.atlas-app[data-catalog=pet] main.atlas-content { margin: 0; max-width: none
     .atlas-app #encyclopedia-sub-tabs .main-tab { flex: 1; min-width: 0; min-height: 42px; padding: 6px 3px; gap: 4px; font-size: 12px; }
     .atlas-app #encyclopedia-sub-tabs .atlas-nav-icon { display: none; }
     .atlas-app .atlas-header-actions { width: 100%; justify-content: flex-end; }
-    .atlas-app .atlas-sidebar-bottom.is-open { top: calc(100% + 6px); right: 12px; }
+
     .atlas-app main.atlas-content,
     body.atlas-app[data-catalog=pet] main.atlas-content { padding: 12px; }
     .atlas-app #seer-lookup-section[data-lookup-mode=pet] #seer-lookup-form { flex-basis: 100%; min-width: 0; width: 100%; }
@@ -683,7 +577,7 @@ body[data-theme=light] #encyclopedia-sub-tabs.atlas-navigation{background:#e7ecf
 body[data-theme=light] #encyclopedia-sub-tabs .main-tab{color:#455877;background:none;border:none;min-height:38px;border-radius:9px;padding:6px 10px}
 body[data-theme=light] #encyclopedia-sub-tabs .main-tab.is-active{background:white;color:var(--text);box-shadow:0 1px 4px #12234a20}
 body[data-theme=light] #encyclopedia-sub-tabs .main-tab .atlas-nav-icon{color:inherit}
-body[data-theme=light] :is(#atlas-menu-open,#atlas-density,#atlas-theme,#home-search-open),
+body[data-theme=light] :is(#atlas-density,#atlas-theme),
 body[data-theme=light] #seer-lookup-section[data-lookup-mode] :is(#seer-lookup-id,.seer-pet-attribute-control,.seer-taiwan-progress-filter,#seer-pet-sort-trigger),
 body[data-theme=light] #seer-pet-info-modal :is(#seer-pet-info-close,#seer-pet-info-form),
 body[data-theme=light] #atlas-mobile-menu,body[data-theme=light] dialog{
@@ -693,7 +587,7 @@ body[data-theme=light] .atlas-header-actions button{min-height:40px;font-size:14
 body[data-theme=light] .atlas-header-actions button:hover{border-color:#96adcc!important}
 body[data-theme=light] #atlas-density,body[data-theme=light] #seer-pet-info-modal #seer-pet-info-skins{background:var(--primary);border-color:var(--primary);color:white;box-shadow:none;border-radius:9px}
 body[data-theme=light] #seer-lookup-section #seer-lookup-id::placeholder{color:#667a98}
-body[data-theme=light] :is(#seer-pet-type-open-modal,#seer-pet-type-current-name,#seer-lookup-results-toolbar,#atlas-mobile-menu button,.atlas-local-label,.atlas-local-label span,#seer-lookup-result-count){color:var(--muted);background:none;text-shadow:none}
+body[data-theme=light] :is(#seer-pet-type-open-modal,#seer-pet-type-current-name,#seer-lookup-results-toolbar,#atlas-mobile-menu button,#seer-lookup-result-count){color:var(--muted);background:none;text-shadow:none}
 body[data-theme=light] #seer-lookup-section[data-lookup-mode] #seer-lookup-results .seer-lookup-result{background:white;border:1px solid var(--edge);border-radius:11px;padding:4px;box-shadow:0 2px 3px #1a315009}
 body[data-theme=light] #seer-lookup-section[data-lookup-mode] #seer-lookup-results .seer-lookup-result:hover{border-color:#759ac5;box-shadow:0 4px 14px #102f5a24}
 body[data-theme=light] #seer-lookup-section[data-lookup-mode] #seer-lookup-results .seer-lookup-result-thumbnail{background:#edf2f8;border-radius:7px;overflow:hidden}
@@ -716,11 +610,11 @@ body[data-theme=light] #seer-lookup-section #seer-lookup-message,
 body[data-theme=light] #seer-lookup-section #seer-lookup-results .seer-lookup-result :is(small,.seer-lookup-result-meta),
 body[data-theme=light] #atlas-clear-query{color:#516784!important}
 body[data-theme=light] #seer-pet-info .seer-pet-skill-badge{background:#fff0cd;color:#824507;border:1px solid #efd696}
-body[data-theme=light] #atlas-mobile-menu .atlas-local-label{background:var(--soft);border-color:var(--edge);color:var(--text)}
-body[data-theme=light] #atlas-mobile-menu .atlas-local-label span{color:var(--muted)}
+
+
 body[data-theme=light] #atlas-mobile-menu button:hover{background:var(--soft)}
 body[data-theme=light] #seer-skin-category-options{background:#e7ecf4;border-color:var(--edge)}
-body[data-theme=light] :is(#seal-encyclopedia-section,#abnormal-encyclopedia-section,#home-search-dialog,#atlas-skin-dialog,#local-settings-dialog,#atlas-info-dialog,#abnormal-detail-dialog,.seal-dialog),
+body[data-theme=light] :is(#seal-encyclopedia-section,#abnormal-encyclopedia-section,#atlas-skin-dialog,#abnormal-detail-dialog,.seal-dialog),
 body[data-theme=light] #seer-related-skins-modal .seer-related-skins-dialog{
  background:white;color:var(--text);border:1px solid var(--edge);box-shadow:0 3px 10px #192a4209
 }
@@ -738,9 +632,9 @@ body[data-theme=light] #seer-pet-info-modal #seer-pet-info-close{width:38px;heig
 body[data-theme=light] #seer-pet-info-modal .seer-pet-info-meta-item span{color:var(--text)}
 @media(max-width:760px){
  body.atlas-app .atlas-header-actions{gap:5px}
- body.atlas-app .atlas-header-actions :is(#atlas-theme,#atlas-density,#atlas-menu-open){font-size:13px;padding:6px 9px;white-space:nowrap}
+ body.atlas-app .atlas-header-actions :is(#atlas-theme,#atlas-density){font-size:13px;padding:6px 9px;white-space:nowrap}
  body.atlas-app .atlas-header-actions #atlas-theme{margin-right:auto}
- body.atlas-app .atlas-header-actions #home-search-open{order:1}
+
  body.atlas-app #seer-pet-info-modal .seer-pet-info-header-actions{width:auto}
 }
 
@@ -884,3 +778,144 @@ body[data-theme=light] #seer-related-skins-results :is(.seer-related-skin-detail
 body[data-theme=light] #seer-related-skins-modal :is(#seer-related-skins-title,.seer-related-skin-name){color:#101b33}
 body[data-theme=light] #seer-related-skins-modal :is(#seer-related-skins-message,.seer-related-skin-id){color:#475d79}
 .atlas-app #seer-pet-info-modal #seer-pet-info-avatar{transform:scaleX(-1)}
+
+/* Soulmark glossary */
+.atlas-app .seer-pet-soulmark-card { --red:#ff8585; --green:#55e4a1; --blue:#78baff }
+body[data-theme=light] .seer-pet-soulmark-card { --red:#ba263c; --green:#00754e; --blue:#155fc2 }
+.tone-0 { --tone:var(--red) }
+.tone-1 { --tone:var(--green) }
+.tone-2 { --tone:var(--blue) }
+.atlas-app #seer-pet-info .soul-tone {color:var(--tone)!important;font-weight:600}
+.soul-tools {display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:6px 0}
+.soul-tag {font-size:14px;color:var(--blue);background:color-mix(in srgb,var(--blue) 9%,transparent);border:1px solid color-mix(in srgb,var(--blue) 38%,transparent);border-radius:6px;padding:2px 7px}
+body.atlas-app #seer-pet-info button.soul-cycle {
+    --accent:var(--tone,var(--blue));
+    position:relative;display:grid;place-items:center;width:42px;height:42px;
+    padding:0;border:none;border-radius:50%;background:transparent;cursor:pointer;box-shadow:none;
+    transition:scale .18s ease,background-color .2s ease;
+}
+.soul-cycle svg {width:36px;height:36px;fill:none;stroke-width:3.6;stroke-linecap:round;transition:transform .42s cubic-bezier(.2,.85,.24,1.18)}
+.soul-cycle path {transition:opacity .25s,stroke-width .25s}
+.soul-cycle[aria-expanded=true] path {opacity:.28}
+.soul-cycle.tone-0 path:first-child,.soul-cycle.tone-1 path:nth-child(2),.soul-cycle.tone-2 path:last-child {opacity:1;stroke-width:4.6}
+.soul-cycle::before,.soul-cycle::after {
+    content:"";position:absolute;inset:13px;border-radius:50%;pointer-events:none;
+    transition:opacity .22s,scale .3s cubic-bezier(.2,.8,.3,1.45),background-color .25s;
+}
+.soul-cycle::before {background:conic-gradient(#16bd82 120deg,#368bff 120deg 240deg,#fa495d 240deg)}
+.soul-cycle::after {background-color:var(--tone);opacity:0;scale:.4;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 15%,transparent)}
+.soul-cycle[aria-expanded=true]::before {opacity:0;scale:.5}
+.soul-cycle[aria-expanded=true]::after {opacity:1;scale:1}
+.soul-cycle:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+@media(hover:hover){body.atlas-app #seer-pet-info button.soul-cycle:hover {scale:1.08;background-color:color-mix(in srgb,var(--accent) 10%,transparent)}}
+body.atlas-app #seer-pet-info button.soul-cycle:active {scale:.92}
+.soul-glossary {box-sizing:border-box}
+@media(prefers-reduced-motion:reduce){
+    body.atlas-app #seer-pet-info button.soul-cycle,.soul-cycle svg,.soul-cycle path,.soul-cycle::before,.soul-cycle::after {transition:none;scale:1}
+}
+.atlas-app #seer-pet-info .seer-pet-info-section:has(.soul-glossary:not([hidden])) {margin-bottom:0;padding-bottom:0}
+.soul-glossary:not([hidden]) {margin:8px 0 0;border:1px solid color-mix(in srgb,var(--tone) 45%,transparent);border-radius:10px;overflow:hidden;padding:0 16px 15px;background:color-mix(in srgb,var(--tone) 6%,transparent);font-size:16px;line-height:1.75;overflow-wrap:anywhere}
+.atlas-app #seer-pet-info .soul-glossary :is(strong,b) {display:block;color:var(--tone)!important;background:color-mix(in srgb,var(--tone) 12%,transparent)}
+.soul-glossary strong {margin:0 -16px;padding:8px 16px}
+.soul-glossary b {width:fit-content;border-radius:5px;margin:12px 0 4px;padding:0 6px}
+
+/* Atlas navigation and display controls */
+body.atlas-app[data-theme] .site-header.atlas-topbar {
+    --rail:#1a324e; --chosen:#c3e2ff; --ink:#09213d; --hover:#284763;
+    display:flex; align-items:center; justify-content:space-between;
+    min-height:0; padding:10px clamp(12px,1.3vw,24px); gap:12px;
+    background:var(--paper); border-bottom:1px solid var(--edge);
+    box-shadow:0 2px 8px #0818330a; backdrop-filter:none;
+}
+body.atlas-app[data-theme=light] .site-header.atlas-topbar {
+    --rail:#eff3f9; --chosen:#142543; --ink:#fff; --hover:#dfe8f6;
+}
+body.atlas-app .atlas-topbar #encyclopedia-sub-tabs.atlas-navigation,
+body.atlas-app .atlas-topbar .atlas-header-actions {
+    display:flex; align-items:center; flex-wrap:nowrap; gap:3px; padding:4px;
+    background:var(--rail); border:0; border-radius:13px; box-shadow:none;
+    width:auto; margin:0; height:auto;
+}
+body.atlas-app .atlas-topbar #encyclopedia-sub-tabs.atlas-navigation {flex:1 1 0;max-width:600px}
+body.atlas-app .atlas-topbar .atlas-header-actions {flex:none}
+body.atlas-app .atlas-topbar :is(#encyclopedia-sub-tabs .main-tab,#atlas-theme,#atlas-density) {
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    min-width:0; min-height:38px;height:38px;padding:0 15px;margin:0;
+    border:0;border-radius:9px;box-shadow:none;background:transparent;color:var(--muted);
+    font:600 14px/1.2 system-ui,"Microsoft JhengHei",sans-serif;
+    letter-spacing:.025em;white-space:nowrap;cursor:pointer;
+    transition:background-color .18s,color .18s,scale .15s;transform:none;
+}
+body.atlas-app .atlas-topbar #encyclopedia-sub-tabs .main-tab {flex:1;padding:0 4px}
+body.atlas-app .atlas-topbar :is(#encyclopedia-sub-tabs .main-tab,#atlas-theme,#atlas-density):hover {background:var(--hover);color:var(--text)}
+body.atlas-app .atlas-topbar :is(#encyclopedia-sub-tabs .main-tab,#atlas-theme,#atlas-density):active {scale:.97}
+body.atlas-app .atlas-topbar #encyclopedia-sub-tabs .main-tab.is-active {
+    background:transparent;color:var(--ink);box-shadow:none;
+}
+body.atlas-app .atlas-topbar #encyclopedia-sub-tabs .main-tab .atlas-nav-icon,
+body.atlas-app .atlas-topbar #atlas-theme svg {display:grid;place-items:center;color:inherit;width:19px;height:19px;flex:none}
+.atlas-topbar .atlas-nav-icon svg {width:100%;height:100%}
+body.atlas-app .atlas-topbar #atlas-density::before {
+    content:"";width:16px;height:16px;flex:none;display:block;
+    background:radial-gradient(circle,currentColor 1.85px,transparent 2.2px) center / 33.333% 33.333%;
+}
+body.atlas-app[data-density=compact] .atlas-topbar #atlas-density::before {background:radial-gradient(circle,currentColor 2.7px,transparent 3.1px) 0 0 / 50% 50%}
+body.atlas-app .atlas-topbar .atlas-header-actions::before {content:"";order:1;width:1px;height:18px;background:var(--muted);opacity:.24}
+body.atlas-app .atlas-topbar #atlas-density {order:2}
+body.atlas-app .atlas-topbar button:focus-visible {outline:2px solid #488bfa;outline-offset:1px}
+@media(max-width:800px){
+    body.atlas-app[data-theme] .site-header.atlas-topbar {padding:8px 10px;gap:6px}
+    body.atlas-app .atlas-topbar #encyclopedia-sub-tabs.atlas-navigation {max-width:none}
+    body.atlas-app .atlas-topbar .atlas-header-actions :is(#atlas-theme,#atlas-density) {width:38px;padding:0;gap:0;font-size:0}
+}
+@media(max-width:600px){
+    body.atlas-app .atlas-topbar #encyclopedia-sub-tabs.atlas-navigation {flex:1 0 100%}
+    body.atlas-app .atlas-topbar #encyclopedia-sub-tabs .main-tab {font-size:13px;gap:4px;padding:0}
+    body.atlas-app .atlas-topbar .atlas-header-actions {width:100%;padding:0;background:none;justify-content:center}
+    body.atlas-app .atlas-topbar .atlas-header-actions :is(#atlas-theme,#atlas-density) {font-size:13px;flex:1;gap:7px;height:32px;min-height:32px}
+}
+@media(max-width:420px){
+    body.atlas-app .atlas-topbar #encyclopedia-sub-tabs .main-tab .atlas-nav-icon {display:none}
+}
+@media(prefers-reduced-motion:reduce){
+    body.atlas-app .atlas-topbar :is(#encyclopedia-sub-tabs .main-tab,#atlas-theme,#atlas-density){transition:none;scale:1}
+}
+
+/* Slide the selection under the four equal-width tabs, including the 3px gaps. */
+body.atlas-app .atlas-topbar #encyclopedia-sub-tabs {
+    position:relative; isolation:isolate;
+}
+#encyclopedia-sub-tabs:has([data-lookup-mode=skin].is-active) { --tab-index:1 }
+#encyclopedia-sub-tabs:has([data-lookup-mode=seal].is-active) { --tab-index:2 }
+#encyclopedia-sub-tabs:has([data-lookup-mode=abnormal].is-active) { --tab-index:3 }
+body.atlas-app .atlas-topbar #encyclopedia-sub-tabs::before {
+    content:""; pointer-events:none; position:absolute; inset:4px auto 4px 4px;
+    width:calc((100% - 17px)/4); border-radius:9px; z-index:-1;
+    background:var(--chosen); box-shadow:0 2px 4px #0b204422;
+    transform:translateX(calc(var(--tab-index,0) * (100% + 3px)));
+    transition:transform .23s cubic-bezier(.22,.78,.24,1);
+}
+@media(prefers-reduced-motion:reduce) {
+    body.atlas-app .atlas-topbar #encyclopedia-sub-tabs::before {transition:none}
+}
+
+/* Inline mintmark cards */
+body.atlas-app #seal-encyclopedia-section #seal-encyclopedia-content .seal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,286px),1fr));gap:14px}
+body.atlas-app #seal-encyclopedia-section #seal-encyclopedia-content article.seal-card{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:13px;padding:15px 16px 12px;background:var(--paper);color:var(--text);border:1px solid var(--edge);border-radius:14px;box-shadow:0 2px 5px #0a213609;cursor:default;transform:none;text-align:left;min-width:0;--mark:#87c5ff;--sum:#69e1c3}
+body.atlas-app[data-theme=light] #seal-encyclopedia-section #seal-encyclopedia-content article.seal-card{--mark:#2057ae;--sum:#007561}
+body.atlas-app #seal-encyclopedia-section #seal-encyclopedia-content .seal-card header,.mark-body,.seal-card footer{display:flex;align-items:center;gap:10px}
+body.atlas-app #seal-encyclopedia-section #seal-encyclopedia-content .seal-card header{justify-content:space-between}
+body.atlas-app #seal-encyclopedia-section #seal-encyclopedia-content .seal-card header strong{color:var(--mark);font-size:18px;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
+body.atlas-app #seal-encyclopedia-section #seal-encyclopedia-content .seal-card header small{background:#235dc3;color:white;padding:4px 10px;border-radius:7px;font:600 14px/1.3 system-ui}
+.mark-body{flex:1;font-size:15px;line-height:1.6;overflow-wrap:anywhere}
+body.atlas-app #seal-encyclopedia-section #seal-encyclopedia-content .mark-body .seal-image-slot{margin-left:auto;flex:none;width:72px;height:76px;background:none;border:none;display:grid;place-items:center}
+body.atlas-app #seal-encyclopedia-section #seal-encyclopedia-content .mark-body img{width:72px;height:72px;object-fit:contain;max-width:none}
+body.atlas-app #seal-encyclopedia-section #seal-encyclopedia-content .seal-stats{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;flex:1;margin:0;font-variant-numeric:tabular-nums}
+body.atlas-app #seal-encyclopedia-section #seal-encyclopedia-content .seal-stats dt{font-size:14px;color:var(--muted)}
+body.atlas-app #seal-encyclopedia-section #seal-encyclopedia-content .seal-stats dd{font-size:16px;font-weight:650;color:var(--text)}
+body.atlas-app #seal-encyclopedia-section #seal-encyclopedia-content .seal-stats .is-zero dd{color:var(--muted);font-weight:400}
+body.atlas-app #seal-encyclopedia-section #seal-encyclopedia-content .seal-stats div:last-child :is(dt,dd){color:var(--sum);font-weight:700}
+body.atlas-app #seal-encyclopedia-section #seal-encyclopedia-content .seal-card footer{border-top:1px solid var(--edge);padding:11px 0 0;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:0;background:none}
+body.atlas-app #seal-encyclopedia-section .seal-card footer span:first-child{margin-right:auto;font-weight:600}
+body.atlas-app #seal-encyclopedia-section .seal-card footer span+span{padding:3px 7px;border-radius:6px;color:var(--mark);background:color-mix(in srgb,var(--mark) 10%,transparent)}
+body.atlas-app #seal-encyclopedia-section .seal-card footer span:nth-child(3){color:var(--sum);background:color-mix(in srgb,var(--sum) 10%,transparent)}

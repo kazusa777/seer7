@@ -240,9 +240,6 @@
     white-space: nowrap;
 }
 
-#seer-external-link-modal {
-    z-index: 1001;
-}
 
 .seer-related-skins-modal {
     z-index: 1002;
@@ -642,7 +639,7 @@
     gap: 8px;
 }
 
-.seer-pet-info-wiki-button {
+.seer-pet-info-action {
     min-height: 34px;
     margin: 0;
     padding: 6px 11px;
@@ -907,7 +904,7 @@
         gap: 7px;
     }
 
-    .seer-pet-info-wiki-button {
+    .seer-pet-info-action {
         flex: 1 1 0;
         min-width: 0;
         min-height: 36px;

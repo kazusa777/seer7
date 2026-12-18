@@ -7,7 +7,7 @@ root = Path(__file__).resolve().parents[1]
 archive = root / 'tmp/offline-source/data.tar.gz'
 destination = root / 'data/offline'
 destination.mkdir(parents=True, exist_ok=True)
-kinds = 'pet pet_skin pet_skin_category element_type_combination skill skill_activation_item soulmark pet_advance mintmark mintmark_class'.split()
+kinds = 'pet pet_skin pet_skin_category element_type_combination skill skill_activation_item soulmark pet_advance mintmark mintmark_class glossary_entry soulmark_tag'.split()
 records = {kind: [] for kind in kinds}
 counts = {}
 expected_ids = {}

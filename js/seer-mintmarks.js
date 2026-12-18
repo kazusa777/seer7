@@ -1,5 +1,4 @@
-import { openDialog, closeDialog } from "./shared/dialog-motion.js";
-import { selectMintmarks } from "./data/mintmark-catalog.js";
+import { mintmarkCornerCount, selectMintmarks } from "./data/mintmark-catalog.js";
 import { isTaiwanExcluded } from "./shared/taiwan-availability.js";
 import { bindTaiwanProgressToggle, setTaiwanProgressOnly } from "./shared/taiwan-progress-toggle.js";
 export { mintmarkCornerCount, selectMintmarks, fetchMintmarkSeries, fetchMintmarkCatalog } from "./data/mintmark-catalog.js";
@@ -15,7 +14,7 @@ export function initSeerMintmarks(root, { convertToTraditionalChinese = value =>
     const pageSize = matchMedia('(max-width: 760px)').matches ? 30 : 72;
     const content = root.querySelector("#seal-encyclopedia-content");
     content.innerHTML = `<div class="seal-toolbar">
-        <label class="seal-search">名稱或 ID<input type="search" placeholder="搜尋刻印…" autocomplete="off"></label>
+        <label class="seal-search">搜尋<input type="search" placeholder="搜尋名稱或序號" autocomplete="off"></label>
         <div class="seal-series-filter"><label for="seal-series-search">系列</label><div class="mint-series-combobox" data-seal-series-combobox><input id="seal-series-search" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" autocomplete="off" value="全部系列" placeholder="搜尋或選擇系列…"><div class="mint-series-options" role="listbox" hidden></div><select data-seal-series hidden aria-hidden="true" tabindex="-1"><option value="all">全部系列</option></select></div></div>
         <label>分類<select data-seal-type><option value="3">全能刻印</option><option value="0">能力刻印</option><option value="1">技能刻印</option><option value="all">全部刻印</option></select></label>
         <label>排序<select data-seal-sort><option value="id">ID 由大到小</option><option value="total">能力總和</option>${STATS.map(([key, label]) => `<option value="${key}">${label}由高到低</option>`).join("")}</select></label>
@@ -39,10 +38,6 @@ export function initSeerMintmarks(root, { convertToTraditionalChinese = value =>
     const retry = content.querySelector("[data-seal-retry]");
     const previous = content.querySelector("[data-seal-prev]");
     const next = content.querySelector("[data-seal-next]");
-    const dialog = document.createElement("dialog");
-    dialog.className = "seal-dialog";
-    dialog.setAttribute("aria-labelledby", "seal-detail-title");
-    document.body.append(dialog);
     let records = [];
     let pending = null;
     let loaded = false;
@@ -54,7 +49,7 @@ export function initSeerMintmarks(root, { convertToTraditionalChinese = value =>
     let seriesNames = new Map();
     let selectedCorners = "all";
     let loadRequest = 0, loadKey = '', pendingKey = '', loadError = false;
-    let detailRequest = 0;
+
     const localizeRecords = catalog => catalog.map(record => ({ ...record, searchName: record.name, name: convertToTraditionalChinese(record.name) }));
 
     function currentMatches() {
@@ -92,113 +87,18 @@ export function initSeerMintmarks(root, { convertToTraditionalChinese = value =>
     function stats(record, values = mintmarkFinalStats(record)) {
         const list = document.createElement("dl");
         list.className = "seal-stats";
-        STATS.forEach(([key, label]) => {
+        [STATS[0], STATS[2], STATS[1], ...STATS.slice(3), ["total", "總和"]].forEach(([key, label]) => {
             const pair = document.createElement("div");
             const term = document.createElement("dt");
             term.textContent = label;
             const value = document.createElement("dd");
             value.textContent = values ? `${values[key] ?? 0}${values.percent ? "%" : ""}` : "—";
+            if (values?.[key] === 0) pair.className = "is-zero";
             pair.append(term, value);
             list.append(pair);
         });
         return list;
     }
-    function detail(record) {
-        unobserveMintmarkImages(dialog);
-        dialog.replaceChildren();
-        const header = document.createElement("div");
-        header.className = "seal-detail-header";
-        const title = document.createElement("h2");
-        title.id = "seal-detail-title";
-        title.textContent = record.name;
-        const close = document.createElement("button");
-        close.type = "button";
-        close.textContent = "×";
-        close.setAttribute("aria-label", "關閉刻印詳情");
-        close.addEventListener("click", () => closeDialog(dialog));
-        const identity = document.createElement("div");
-        identity.className = "seal-detail-identity";
-        const meta = document.createElement("p");
-        meta.className = "seal-meta";
-        meta.textContent = `#${record.id} · ${TYPES[record.type?.id] || "刻印"}`;
-        identity.append(title, meta);
-        header.append(imageSlot(record), identity, close);
-        dialog.append(header);
-        const columns = [["初始", record.base_attr_value], [record.extra_attr_value ? "最大" : "最終", record.max_attr_value], ["隱藏", record.extra_attr_value], ["最終", record.extra_attr_value ? mintmarkFinalStats(record) : null]].filter(([, values]) => values);
-        if (columns.length) {
-            const table = document.createElement("table");
-            table.className = "seal-detail-table";
-            const caption = table.createCaption();
-            caption.textContent = "能力值（最終值已包含隱藏數值）";
-            const head = table.createTHead().insertRow();
-            ["能力", ...columns.map(([label]) => label)].forEach(label => {
-                const cell = document.createElement("th");
-                cell.scope = "col";
-                cell.textContent = label;
-                head.append(cell);
-            });
-            const body = table.createTBody();
-            [...STATS, ["total", "總和"]].forEach(([key, label]) => {
-                const row = body.insertRow();
-                const name = document.createElement("th");
-                name.scope = "row";
-                name.textContent = label;
-                row.append(name);
-                columns.forEach(([columnLabel, values]) => {
-                    const cell = row.insertCell();
-                    cell.textContent = key === "total" && values.percent ? "—" : values[key] == null ? "—" : `${values[key]}${values.percent ? "%" : ""}`;
-                    if (columnLabel === "最終") cell.className = "seal-stat-max";
-                });
-                if (key === "total") row.className = "seal-stat-total";
-            });
-            dialog.append(table);
-        }
-        // Keep effect text, but omit numeric descriptions already covered by the table.
-        const descriptionText = convertToTraditionalChinese(record.desc || "").split(/[,，、;；\n]+/)
-            .filter(part => !columns.length || !/^\s*(攻擊|攻击|防禦|防御|特攻|特防|速度|體力|体力)\s*[+:：]?\s*\d+(?:\.\d+)?%?(?:\s*\/\s*\d+(?:\.\d+)?%?)?\s*$/.test(part)).join("，").trim();
-        if (descriptionText) {
-            const description = document.createElement("p");
-            description.className = "seal-description";
-            description.textContent = descriptionText;
-            dialog.append(description);
-        }
-        if (record.pet?.length || record.skill?.length) {
-            const links = document.createElement("p");
-            links.className = "seal-meta";
-            links.textContent = [record.pet?.length ? `適用精靈 ID：${record.pet.map(item => item.id).join("、")}` : "", record.skill?.length ? `適用技能 ID：${record.skill.map(item => item.id).join("、")}` : ""].filter(Boolean).join("\n");
-            dialog.append(links);
-        }
-        if (!dialog.open) openDialog(dialog);
-    }
-    async function openDetail(record) {
-        const request = ++detailRequest;
-        unobserveMintmarkImages(dialog);
-        dialog.replaceChildren();
-        const title = document.createElement('h2');
-        title.id = 'seal-detail-title'; title.textContent = record.name;
-        const message = document.createElement('p');
-        message.setAttribute('role', 'status'); message.textContent = '正在載入完整刻印資料…';
-        const close = document.createElement('button');
-        close.type = 'button'; close.textContent = '關閉'; close.addEventListener('click', () => closeDialog(dialog));
-        dialog.append(title, message, close);
-        if (!dialog.open) openDialog(dialog);
-        try {
-            const [complete] = await snapshot.complete([record]);
-            if (request === detailRequest && dialog.open) detail(localizeRecords([complete])[0]);
-        } catch (error) {
-            if (request !== detailRequest || !dialog.open) return;
-            console.error('Mintmark detail error:', error);
-            message.textContent = '完整資料載入失敗，請重試。若網站剛更新，請重新整理。';
-            const retryDetail = document.createElement('button');
-            retryDetail.type = 'button'; retryDetail.textContent = '重新載入';
-            retryDetail.addEventListener('click', () => openDetail(record)); dialog.append(retryDetail);
-        }
-    }
-    dialog.addEventListener("click", event => {
-        const rect = dialog.getBoundingClientRect();
-        if (event.target === dialog && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom)) closeDialog(dialog);
-    });
-    dialog.addEventListener("close", () => { detailRequest++; unobserveMintmarkImages(dialog); });
     function render() {
         retry.hidden = !loadError;
         if (!loaded) {
@@ -221,28 +121,34 @@ export function initSeerMintmarks(root, { convertToTraditionalChinese = value =>
         unobserveMintmarkImages(grid);
         grid.replaceChildren();
         matches.slice((page - 1) * pageSize, page * pageSize).forEach(record => {
-            const card = document.createElement("button");
-            card.type = "button";
+            const card = document.createElement("article");
             card.className = "seal-card";
-            const header = document.createElement("span");
-            header.className = "seal-card-header";
-            const text = document.createElement("span");
+            const header = document.createElement("header");
             const name = document.createElement("strong");
             name.textContent = record.name;
-            name.title = record.name;
-            const meta = document.createElement("small");
-            meta.textContent = `#${record.id} · ${TYPES[record.type?.id] || "刻印"}`;
-            text.append(name, meta);
-            header.append(imageSlot(record), text);
-            card.append(header);
-            if (record.max_attr_value) card.append(stats(record));
+            const code = document.createElement("small");
+            code.textContent = String(record.id);
+            header.append(name, code);
+            const body = document.createElement("div");
+            body.className = "mark-body";
+            if (record.max_attr_value) body.append(stats(record));
             else {
                 const desc = document.createElement("span");
-                desc.className = "seal-card-description";
-                desc.textContent = convertToTraditionalChinese(record.desc || "查看刻印詳情");
-                card.append(desc);
+                desc.textContent = convertToTraditionalChinese(record.desc || "暫無效果說明");
+                body.append(desc);
             }
-            card.addEventListener("click", () => openDetail(record));
+            body.append(imageSlot(record));
+            const footer = document.createElement("footer");
+            const id = record.mintmark_class?.id;
+            const corners = mintmarkCornerCount(record);
+            const labels = [seriesNames.get(id) || (id ? '系列 #' + id : '無系列'), TYPES[record.type?.id] || '刻印'];
+            if (corners) labels.push('一二三四五六'[corners-1] + '角');
+            for (const label of labels) {
+                const tag = document.createElement("span");
+                tag.textContent = label;
+                footer.append(tag);
+            }
+            card.append(header, body, footer);
             grid.append(card);
         });
         status.textContent = matches.length ? `${matches.length.toLocaleString()} 個刻印${taiwanOnly?.checked ? ` · 台服進度至 #${latestMintmarkId}` : ""}` : taiwanOnly?.checked ? "找不到符合台服進度及目前條件的刻印。" : "找不到符合條件的刻印。";
@@ -336,8 +242,7 @@ export function initSeerMintmarks(root, { convertToTraditionalChinese = value =>
         populateSeries();
         page = 1; updateCornerButtons(); render();
         const record = records.find(item => String(item.id) === id && !item.is_hidden);
-        if (record) await openDetail(record);
-        else status.textContent = `找不到刻印 #${id}。`;
+        if (!record) status.textContent = `找不到刻印 #${id}。`;
     }
     return { load, searchById };
 }

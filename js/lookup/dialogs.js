@@ -15,19 +15,15 @@ export function createLookupDialogs({
     openSeerSkinInSearch,
     seerPetInfoModal,
     loadSeerPetInfo,
-    seerExternalLinkModal,
     seerPetInfoRetry,
     getCurrentPetId,
     getCurrentPetData,
-    getCurrentInfoUrl,
     getTaiwanOnlyEnabled
 }) {
     const seerPetInfoClose = document.getElementById("seer-pet-info-close");
     const seerRelatedSkinsClose = document.getElementById("seer-related-skins-close");
     const seerRelatedSkinsMessage = document.getElementById("seer-related-skins-message");
     const seerRelatedSkinsResults = document.getElementById("seer-related-skins-results");
-    const seerExternalLinkCancel = document.getElementById("seer-external-link-cancel");
-    const seerExternalLinkOpen = document.getElementById("seer-external-link-open");
 
     let seerPetInfoOpener = null;
 
@@ -39,9 +35,7 @@ export function createLookupDialogs({
 
     let seerRelatedSkinsPointerStartedOnBackdrop = false;
 
-    let externalLinkOpener = null;
 
-    let externalLinkPointerStartedOnBackdrop = false;
 
     function openSeerRelatedSkinsModal() {
             if (!getCurrentPetId()) return;
@@ -178,30 +172,6 @@ export function createLookupDialogs({
             }, 180);
         }
 
-    function openSeerExternalLinkModal(url = getCurrentInfoUrl()) {
-            if (!url) return;
-            externalLinkOpener = document.activeElement;
-            seerExternalLinkOpen.href = url;
-            seerExternalLinkModal.classList.remove("is-closing");
-            seerExternalLinkModal.hidden = false;
-            updateSeerModalScrollLock();
-            seerExternalLinkCancel.focus();
-        }
-
-    function closeSeerExternalLinkModal() {
-            if (seerExternalLinkModal.hidden || seerExternalLinkModal.classList.contains("is-closing")) return;
-            seerExternalLinkModal.classList.add("is-closing");
-            window.setTimeout(() => {
-                seerExternalLinkModal.hidden = true;
-                seerExternalLinkModal.classList.remove("is-closing");
-                updateSeerModalScrollLock();
-                if (externalLinkOpener && typeof externalLinkOpener.focus === "function") {
-                    externalLinkOpener.focus();
-                }
-                externalLinkOpener = null;
-            }, 180);
-        }
-
     seerRelatedSkinsClose.addEventListener("click", event => {
         event.preventDefault();
         event.stopPropagation();
@@ -275,38 +245,5 @@ export function createLookupDialogs({
                 }
             });
 
-    seerExternalLinkCancel.addEventListener("click", closeSeerExternalLinkModal);
-
-    seerExternalLinkOpen.addEventListener("click", closeSeerExternalLinkModal);
-
-    seerExternalLinkModal.addEventListener("pointerdown", (event) => {
-                externalLinkPointerStartedOnBackdrop = event.target === seerExternalLinkModal;
-            });
-
-    seerExternalLinkModal.addEventListener("click", (event) => {
-                if (externalLinkPointerStartedOnBackdrop && event.target === seerExternalLinkModal) {
-                    closeSeerExternalLinkModal();
-                }
-                externalLinkPointerStartedOnBackdrop = false;
-            });
-
-    seerExternalLinkModal.addEventListener("keydown", (event) => {
-                if (event.key === "Escape") {
-                    event.preventDefault();
-                    closeSeerExternalLinkModal();
-                    return;
-                }
-                if (event.key !== "Tab") return;
-                const focusable = seerExternalLinkModal.querySelectorAll("button:not([disabled]), a[href]");
-                const first = focusable[0];
-                const last = focusable[focusable.length - 1];
-                if (event.shiftKey && document.activeElement === first) {
-                    event.preventDefault();
-                    last.focus();
-                } else if (!event.shiftKey && document.activeElement === last) {
-                    event.preventDefault();
-                    first.focus();
-                }
-            });
-    return { openSeerRelatedSkinsModal, loadSeerRelatedSkins, renderSeerRelatedSkins, openSeerPetInfoModal, closeSeerPetInfoModal, closeSeerRelatedSkinsModal, openSeerExternalLinkModal, closeSeerExternalLinkModal };
+    return { openSeerRelatedSkinsModal, loadSeerRelatedSkins, renderSeerRelatedSkins, openSeerPetInfoModal, closeSeerPetInfoModal, closeSeerRelatedSkinsModal };
 }

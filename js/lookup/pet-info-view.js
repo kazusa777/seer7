@@ -145,8 +145,11 @@ export function createPetInfoView({ seerPetInfoPanel, seerPetInfoTitle, seerPetI
             skillList.className = "seer-pet-skill-list";
             categorySkills
                 .slice()
-                .sort((first, second) => Number(first.reference.learning_level) - Number(second.reference.learning_level))
                 .reverse()
+                .sort(({ reference: a }, { reference: b }) =>
+                    Number(Boolean(b.is_fifth)) - Number(Boolean(a.is_fifth)) ||
+                    Number(b.learning_level) - Number(a.learning_level)
+                )
                 .forEach(({ reference, record }) => {
                     const item = document.createElement("article");
                     item.className = "seer-pet-skill";
@@ -360,6 +363,9 @@ export function createPetInfoView({ seerPetInfoPanel, seerPetInfoTitle, seerPetI
                 description.textContent = `魂印 #${soulmarkId || "?"} 描述未提供。`;
             }
             card.append(description);
+            if (record && descriptionText) {
+                import('./soul-glossary.js').then(({decorateSoul}) => decorateSoul(card, description, record, convertToTraditionalChinese)).catch(error => console.warn('無法載入魂印詞庫', error));
+            }
             return {
                 card,
                 iconSlot,

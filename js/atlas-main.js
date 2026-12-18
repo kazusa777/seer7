@@ -7,8 +7,7 @@ import {getSeerServerSettings} from './seer-server-settings.js';
 
 const converters=createChineseConverters(Converter);
 const sections={pet:'seer-lookup-section',skin:'seer-lookup-section',seal:'seal-encyclopedia-section',abnormal:'abnormal-encyclopedia-section'};
-const labels={pet:'精靈圖鑑',skin:'皮膚圖鑑',seal:'刻印圖鑑',abnormal:'異常狀態圖鑑'};
-const descriptions={pet:'尋找你的精靈，探索每一種可能。',skin:'不同的姿態，同樣耀眼的冒險夥伴。',seal:'探索刻印能力，找到適合精靈的搭配。',abnormal:'釐清每一種異常狀態，掌握戰局變化。'};
+const labels={pet:'精靈圖鑑',skin:'皮膚圖鑑',seal:'刻印圖鑑',abnormal:'異常圖鑑'};
 let current='pet';
 const instances=new Map(),pending=new Map();
 const lookup=initSeerLookup({activateTab,...converters,fetchSeerJson:localJson});
@@ -30,8 +29,6 @@ async function activateTab(id) {
 async function choose(mode) {
  if(!sections[mode])mode='pet';
  current=mode;document.body.dataset.catalog=mode;
- document.getElementById('atlas-title').textContent=labels[mode];
- document.getElementById('atlas-subtitle').textContent=descriptions[mode];
  document.title=`${labels[mode]} · seer7`;
  document.getElementById('atlas-feedback').hidden=true;
  for(const id of new Set(Object.values(sections)))document.getElementById(id).hidden=id!==sections[mode];
@@ -55,9 +52,7 @@ function syncClear(){clear.hidden=!query.value;}
 query.addEventListener('input',syncClear);
 clear.addEventListener('click',()=>{query.value='';query.dispatchEvent(new Event('input',{bubbles:true}));query.focus();});
 const density=document.getElementById('atlas-density');
-const themeButton=document.createElement('button');
-themeButton.type='button';themeButton.id='atlas-theme';
-density.before(themeButton);
+const themeButton=document.getElementById('atlas-theme');
 function setTheme(dark){
  document.body.dataset.theme=dark?'dark':'light';
  themeButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">'+(dark?'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>':'<path d="M20 14a9 9 0 0 1-10-11 9 9 0 1 0 10 11Z"/>')+'</svg>'+(dark?'淺色模式':'深色模式');
@@ -67,10 +62,6 @@ let dark=false;
 try{dark=localStorage.getItem('seer-theme')==='dark'}catch{}
 setTheme(dark);
 themeButton.addEventListener('click',()=>setTheme(document.body.dataset.theme!=='dark'));
-const topbar=document.querySelector('.atlas-topbar');
-topbar.prepend(document.getElementById('encyclopedia-sub-tabs'));
-
-document.querySelector('.atlas-sidebar').hidden=true;
 function setDensity(compact){document.body.dataset.density=compact?'compact':'comfortable';density.setAttribute('aria-pressed',String(compact));density.textContent=compact?'舒適模式':'緊湊模式';try{localStorage.setItem('seer-ui-density',compact?'compact':'comfortable');}catch{}}
 try{setDensity(localStorage.getItem('seer-ui-density')==='compact');}catch{setDensity(false);}
 density.addEventListener('click',()=>setDensity(document.body.dataset.density!=='compact'));

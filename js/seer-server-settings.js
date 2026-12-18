@@ -1,1 +1,1 @@
-export { getSeerServerSettings, initLocalSettings } from './local-settings.js';
+export { getSeerServerSettings } from './local-settings.js';
