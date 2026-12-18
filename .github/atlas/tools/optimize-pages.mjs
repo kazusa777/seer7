@@ -1,11 +1,11 @@
 import {build,transform} from 'esbuild';
-import {readFile,writeFile,mkdir,readdir} from 'node:fs/promises';
+import {realpath,readFile,writeFile,mkdir,readdir} from 'node:fs/promises';
 import {resolve,relative,dirname,posix} from 'node:path';
 import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
 
-const root=resolve(import.meta.dirname,'..'),out=resolve(root,'artifacts/github-pages');
+const root=resolve(import.meta.dirname,'..'),out=await realpath(resolve(root,'artifacts/github-pages'));
 const read=p=>readFile(resolve(root,p),'utf8');
 const write=async(p,text)=>{const target=resolve(out,p);await mkdir(dirname(target),{recursive:true});await writeFile(target,text);};
 const json=async p=>JSON.parse(await read(p));
@@ -67,7 +67,7 @@ export function unobserveMintmarkImages(root){if(renderer)void renderer.then(mod
 
 // Bundle modules without breaking module-relative data and image URLs.
 const built=await build({absWorkingDir:out,entryPoints:['js/atlas-main.js'],outdir:resolve(out,'js/runtime'),entryNames:'app-[hash]',chunkNames:'chunk-[hash]',bundle:true,splitting:true,format:'esm',target:'es2022',minify:true,metafile:true,plugins:[{name:'preserve-resource-bases',setup(api){api.onLoad({filter:/\.(js|mjs)$/},async args=>{let contents=await readFile(args.path,'utf8');const logical=relative(out,args.path).split('\\').join('/');contents=contents.replaceAll('import.meta.url',`new URL(${JSON.stringify('./'+logical)},document.baseURI).href`);return {contents,loader:'js'};});}}]});
-const entry=Object.keys(built.metafile.outputs).find(name=>built.metafile.outputs[name].entryPoint==='js/atlas-main.js');assert.ok(entry);
+const entry=Object.keys(built.metafile.outputs).find(name=>built.metafile.outputs[name].entryPoint==='js/atlas-main.js');assert.match(entry,/^js\/runtime\/app-[\w-]+\.js$/);
 
 const html=await read('index.html');
 const previous=html.match(/js\/runtime\/app-[\w-]+\.js/)?.[0];

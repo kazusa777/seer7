@@ -19,7 +19,7 @@ concurrency:
 jobs:
   update:
     if: github.ref == 'refs/heads/main' && github.repository == 'kazusa777/seer7' && github.actor == 'kazusa777' && github.triggering_actor == 'kazusa777'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     permissions:
       contents: write
@@ -39,7 +39,7 @@ jobs:
           cp -r .github/atlas "$RUNNER_TEMP/atlas"
           cd "$RUNNER_TEMP/atlas"
           npm install --no-audit --no-fund --ignore-scripts esbuild@0.28.2 playwright@1.58.2
-          ./node_modules/.bin/playwright install --with-deps chromium
+          echo "ATLAS_CHROME=$(command -v google-chrome)" >> "$GITHUB_ENV"
           python3 -m pip install Pillow
       - name: 匯入、壓縮、建置與瀏覽器測試
         if: inputs.mode != '檢查新版'
