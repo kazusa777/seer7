@@ -1,0 +1,67 @@
+name: seer7 圖鑑更新
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 操作（建立分支後需手動合併才會發布）
+        type: choice
+        required: true
+        default: 檢查新版
+        options:
+          - 檢查新版
+          - 試跑更新與測試
+          - 建立更新分支
+permissions:
+  contents: read
+concurrency:
+  group: atlas-manual
+  cancel-in-progress: false
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main' && github.repository == 'kazusa777/seer7' && github.actor == 'kazusa777' && github.triggering_actor == 'kazusa777'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 比對上游版本
+        id: check
+        run: python3 .github/atlas/update.py check
+      - name: 準備建置環境
+        if: inputs.mode != '檢查新版'
+        run: |
+          cp -r .github/atlas "$RUNNER_TEMP/atlas"
+          cd "$RUNNER_TEMP/atlas"
+          npm install --no-audit --no-fund --ignore-scripts esbuild@0.28.2 playwright@1.58.2
+          ./node_modules/.bin/playwright install --with-deps chromium
+          python3 -m pip install Pillow
+      - name: 匯入、壓縮、建置與瀏覽器測試
+        if: inputs.mode != '檢查新版'
+        env:
+          SHA256: ${{ steps.check.outputs.sha }}
+        run: python3 "$RUNNER_TEMP/atlas/update.py" build
+      - name: 僅推送通過測試的候選版本
+        if: inputs.mode == '建立更新分支'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -- assets/offline assets/vendor/opencc-fast.mjs data/offline data/mintmarks js index.html
+          if git diff --cached --quiet; then
+            echo "沒有待合併的變更。" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          branch="atlas-update-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "更新 seer7 圖鑑資料"
+          gh auth setup-git
+          git push origin "HEAD:refs/heads/$branch"
+          echo "### [檢視並建立合併請求](https://github.com/$GITHUB_REPOSITORY/compare/main...$branch?expand=1)" >> "$GITHUB_STEP_SUMMARY"
+          echo '確認變更後按 Create pull request，再按 Merge pull request 才會發布。' >> "$GITHUB_STEP_SUMMARY"
+

@@ -1,0 +1,85 @@
+"""Run in a disposable checkout. Publish is a separate, manual PR merge."""
+import os, sys, json, hashlib, shutil, subprocess, urllib.request
+from pathlib import Path
+
+site = Path.cwd()
+work = Path(__file__).resolve().parent
+base = site/'data/offline'
+def load(path):
+    return json.loads(path.read_text(encoding='utf8'))
+def summary(line):
+    print(line, flush=True)
+    if os.getenv('GITHUB_STEP_SUMMARY'):
+        with open(os.environ['GITHUB_STEP_SUMMARY'],'a',encoding='utf8') as f:
+            print(line,file=f)
+def run(*cmd):
+    subprocess.run(cmd,cwd=work,check=True)
+def copy(src,dst):
+    dst.parent.mkdir(exist_ok=True,parents=True)
+    shutil.copyfile(src,dst)
+
+old = load(base/'catalog-manifest.json')
+url = 'https://api.github.com/repos/SeerAPI/api-data/releases/tags/latest'
+with urllib.request.urlopen(url,timeout=40) as response:
+    asset = next(a for a in json.load(response)['assets'] if a['name']=='data.tar.gz')
+sha = asset['digest'].removeprefix('sha256:')
+assert len(sha)==64 and int(sha,16)
+same = sha == old['archiveSha256']
+summary('## seer7 ｜'+('已是最新版' if same else '有新版可更新'))
+summary('上游發布時間（UTC） '+asset['updated_at'])
+if sys.argv[1]=='check':
+    if os.getenv('GITHUB_OUTPUT'):
+        with open(os.environ['GITHUB_OUTPUT'],'a') as f: print('sha='+sha,file=f)
+    sys.exit()
+assert sys.argv[1]=='build' and not work.is_relative_to(site)
+assert sha==os.getenv('SHA256',sha), '上游已變更，請重新執行'
+out=work/'artifacts/github-pages'
+out.parent.mkdir(exist_ok=True)
+if os.name=='nt':
+    run('cmd.exe','/d','/c','mklink','/J',str(out),str(site))
+else:
+    out.symlink_to(site,target_is_directory=True)
+(work/'tmp/performance').mkdir(parents=True)
+for p in ['index.html','data/abnormal.json','assets/vendor/opencc.js']:
+    copy(site/p,work/p)
+shutil.copytree(site/'js',work/'js',ignore=shutil.ignore_patterns('runtime'))
+shutil.copytree(site/'data/mintmarks',work/'data/mintmarks')
+for p in base.glob('*.json'):
+    copy(p,work/'data/offline'/p.name)
+if not same:
+    archive=work/'tmp/offline-source/data.tar.gz'
+    archive.parent.mkdir(parents=True)
+    assert asset['browser_download_url'].startswith('https://github.com/SeerAPI/api-data/releases/')
+    with urllib.request.urlopen(asset['browser_download_url'],timeout=180) as response, archive.open('wb') as f:
+        shutil.copyfileobj(response,f)
+    assert hashlib.sha256(archive.read_bytes()).hexdigest()==sha
+    run(sys.executable,'tools/import-offline.py')
+labels='精靈 皮膚 皮膚分類 屬性 技能 技能道具 魂印 進階 刻印 刻印系列'.split()
+kinds='pet pet_skin pet_skin_category element_type_combination skill skill_activation_item soulmark pet_advance mintmark mintmark_class'.split()
+summary('|圖鑑|新增|修改|移除|\n|---|---:|---:|---:|')
+for label,kind in zip(labels,kinds):
+    p=kind+'.json'
+    before={x['id']:x for x in load(base/p)}
+    after={x['id']:x for x in load(work/'data/offline'/p)}
+    assert all(type(i)==int and i>=0 for i in after)
+    assert len(after)>=len(before)*0.9,kind
+    for x in after.values():
+        assert all(x.get(k) is None or str(x[k]).isdigit() for k in ('resource_id',))
+    summary(f'|{label}|{len(after.keys()-before.keys())}|{sum(before[i]!=after[i] for i in before.keys()&after.keys())}|{len(before.keys()-after.keys())}|')
+if not same:
+    run('node','tools/build-catalog-index.mjs')
+    run('node','tools/build-local-mintmarks.mjs')
+    run('node','tools/download-offline.mjs')
+    run(sys.executable,'tools/sync-pages-media.py')
+    run('node','tools/prerender-pages-mintmarks.mjs','--missing-webp')
+    run(sys.executable,'tools/sync-pages-media.py')
+    for name in kinds+['catalog-manifest','media-report']:
+        copy(work/'data/offline'/(name+'.json'),base/(name+'.json'))
+    shutil.copytree(work/'data/offline/catalog',base/'catalog',dirs_exist_ok=True)
+    shutil.copytree(work/'data/mintmarks',site/'data/mintmarks',dirs_exist_ok=True)
+    run('node','tools/optimize-pages.mjs')
+summary('素材未取得數量（含既有缺圖） '+str(len(load(base/'media-report.json')['failures'])))
+run('node','--test','tests/pages-build.test.mjs')
+run('node','tools/test-pages-browser.mjs')
+summary('✅ 資料完整性、網站大小及瀏覽器測試均通過。')
+
