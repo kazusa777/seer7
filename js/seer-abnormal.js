@@ -111,7 +111,7 @@ export function initSeerAbnormal(section, { normalize = value => value, fetchImp
         if (url.searchParams.get("tab") === "abnormal") {
             url.searchParams.delete("abnormal");
             window.history.pushState(null, "", url);
-            (opener?.isConnected ? opener : content.querySelector("input"))?.focus({ preventScroll: true });
+            (opener?.isConnected ? opener : content.querySelector("[data-abnormal-filter]"))?.focus({ preventScroll: true });
         }
     });
     detail.addEventListener("click", event => {
@@ -134,9 +134,7 @@ export function initSeerAbnormal(section, { normalize = value => value, fetchImp
         navigation.querySelector('[data-abnormal-page-step="1"]').disabled = page === pagination.pages;
     }
     function mount() {
-        content.innerHTML = `<div class="abnormal-toolbar"><label for="abnormal-search">搜尋名稱或效果</label><input id="abnormal-search" type="search" placeholder="例如：冰封、真實傷害、無法行動" autocomplete="off"><div class="abnormal-filters" role="group" aria-label="異常狀態分類">${ABNORMAL_FILTERS.map(value => `<button type="button" data-abnormal-filter="${value}" aria-pressed="${value === category}">${value}</button>`).join("")}</div></div><p class="abnormal-count" role="status" aria-live="polite"></p><div class="abnormal-grid"></div><p class="abnormal-empty" hidden>找不到符合條件的狀態，請調整關鍵字或分類。</p><nav class="seal-pagination abnormal-pagination" aria-label="異常狀態分頁" hidden><button type="button" data-abnormal-page-step="-1">上一頁</button><span aria-live="polite"></span><button type="button" data-abnormal-page-step="1">下一頁</button></nav><p class="abnormal-catalog-note">持續回合依技能或來源效果而定。</p>`;
-        content.querySelector("input").value = query;
-        content.querySelector("input").addEventListener("input", event => { query = event.target.value; page = 1; renderCards(); });
+        content.innerHTML = `<div class="abnormal-toolbar"><div class="abnormal-filters" role="group" aria-label="異常狀態分類">${ABNORMAL_FILTERS.map(value => `<button type="button" data-abnormal-filter="${value}" aria-pressed="${value === category}">${value}</button>`).join("")}</div></div><p class="abnormal-count" role="status" aria-live="polite"></p><div class="abnormal-grid"></div><p class="abnormal-empty" hidden>找不到符合條件的狀態，請調整分類。</p><nav class="seal-pagination abnormal-pagination" aria-label="異常狀態分頁" hidden><button type="button" data-abnormal-page-step="-1">上一頁</button><span aria-live="polite"></span><button type="button" data-abnormal-page-step="1">下一頁</button></nav><p class="abnormal-catalog-note">持續回合依技能或來源效果而定。</p>`;
         content.addEventListener("click", event => {
             const filter = event.target.closest("[data-abnormal-filter]");
             if (filter) {

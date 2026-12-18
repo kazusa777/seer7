@@ -1,3 +1,4 @@
+import {appendMatchups} from './matchups.js';
 import { typeIconUrl, genderIconUrl, ASSETS } from "../shared/assets.js";
 import { SEER_TYPE_DATA } from "../seer-type-data.js";
 import { cancelSkinImage, loadMonsterImage, monsterImageUrl } from "./skin-image.js";
@@ -113,7 +114,8 @@ export function createPetInfoView({ seerPetInfoPanel, seerPetInfoTitle, seerPetI
                 statsSection.append(advanceMessage);
             }
         }
-        seerPetInfoPanel.append(statsSection);
+        appendMatchups(statsSection, Number(typeDetails?.id ?? pet.type?.id));
+        document.getElementById('atlas-stats').replaceChildren(statsSection);
 
         const skillsSection = document.createElement("section");
         skillsSection.className = "seer-pet-info-section";
