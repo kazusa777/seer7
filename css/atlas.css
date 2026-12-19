@@ -919,3 +919,23 @@ body.atlas-app #seal-encyclopedia-section #seal-encyclopedia-content .seal-card 
 body.atlas-app #seal-encyclopedia-section .seal-card footer span:first-child{margin-right:auto;font-weight:600}
 body.atlas-app #seal-encyclopedia-section .seal-card footer span+span{padding:3px 7px;border-radius:6px;color:var(--mark);background:color-mix(in srgb,var(--mark) 10%,transparent)}
 body.atlas-app #seal-encyclopedia-section .seal-card footer span:nth-child(3){color:var(--sum);background:color-mix(in srgb,var(--sum) 10%,transparent)}
+
+/* Shared picker palettes, including menus attached directly to body. */
+body.atlas-app[data-theme=light]{color-scheme:light;--menu-hover:#e2edff;--menu-active:#174a91;--menu-ink:#fff}
+body.atlas-app[data-theme=dark]{color-scheme:dark;--menu-hover:#27496c;--menu-active:#b4d7ff;--menu-ink:#10233b}
+body.atlas-app[data-theme] :is(.site-picker-options,.mint-series-options,#seer-pet-sort-options,#seer-skin-category-options,.site-picker-trigger,.mint-series-toggle,select,select option,.mint-series-loading){
+ background-color:var(--paper)!important;color:var(--text)!important;border-color:var(--edge)!important
+}
+body.atlas-app[data-theme] :is(.site-picker-options,.mint-series-options,#seer-pet-sort-options,#seer-skin-category-options) :is(button,[role=option]){
+ background:var(--paper)!important;color:var(--text)!important;text-shadow:none
+}
+body.atlas-app[data-theme] :is(.site-picker-options,.mint-series-options,#seer-pet-sort-options,#seer-skin-category-options) :is(button,[role=option]):is(:hover,:focus-visible,.is-active){
+ background:var(--menu-hover)!important;color:var(--text)!important;outline:2px solid var(--muted);outline-offset:-2px
+}
+body.atlas-app[data-theme] :is(.site-picker-options,.mint-series-options,#seer-pet-sort-options,#seer-skin-category-options) :is(button,[role=option]):is([aria-selected=true],[aria-pressed=true]){
+ background:var(--menu-active)!important;color:var(--menu-ink)!important
+}
+body.atlas-app[data-theme] :is(.site-picker-options,.mint-series-options,#seer-pet-sort-options,#seer-skin-category-options,.site-picker-trigger,.mint-series-toggle) :is(span,svg,small){color:inherit!important}
+
+body.atlas-app[data-theme=light] #seer-lookup-section :is(.seer-pet-sort-caption,.seer-lookup-browse-sentinel){color:#405778!important;background-color:#f1f5f9!important}
+body.atlas-app[data-theme=light] #seer-lookup-section .seer-lookup-result-id{background:#10213d!important;color:white!important}
