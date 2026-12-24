@@ -1,14 +1,16 @@
 {
-  "downloadedAt": "2026-12-18T13:57:02.617674+00:00",
+  "downloadedAt": "2026-12-24T13:53:12.395821+00:00",
   "source": "https://github.com/SeerAPI/api-data/releases/tag/latest",
   "archiveSha256": "9bd12aaa5e7ef79938744633395297b63e87b54d156b4c1a8172f46106325080",
   "counts": {
     "skill": 27505,
     "element_type_combination": 139,
     "pet_advance": 29,
+    "soulmark_tag": 20,
     "mintmark_class": 98,
     "skill_activation_item": 147,
     "mintmark": 3845,
+    "glossary_entry": 608,
     "pet_skin": 898,
     "pet_skin_category": 18,
     "soulmark": 2177,
