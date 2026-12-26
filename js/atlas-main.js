@@ -1,3 +1,4 @@
+import {initLanguage} from './atlas-language.js';
 import {initSelectionPickers} from './shared/selection-picker.js';
 import {createChineseConverters} from './shared/chinese.js';
 import {Converter} from '../assets/vendor/opencc-fast.mjs';
@@ -6,8 +7,8 @@ import {initSeerLookup} from './seer-lookup.js';
 import {getSeerServerSettings} from './seer-server-settings.js';
 
 const converters=createChineseConverters(Converter);
-const sections={pet:'seer-lookup-section',skin:'seer-lookup-section',seal:'seal-encyclopedia-section',abnormal:'abnormal-encyclopedia-section'};
-const labels={pet:'精靈圖鑑',skin:'皮膚圖鑑',seal:'刻印圖鑑',abnormal:'異常圖鑑'};
+const sections={pet:'seer-lookup-section',skin:'seer-lookup-section',seal:'seal-encyclopedia-section',abnormal:'abnormal-encyclopedia-section',peak:'atlas-peak'};
+const labels={pet:'精靈圖鑑',skin:'皮膚圖鑑',seal:'刻印圖鑑',abnormal:'異常圖鑑',peak:'巔峰圖鑑'};
 let current='pet';
 const instances=new Map(),pending=new Map();
 const lookup=initSeerLookup({activateTab,...converters,fetchSeerJson:localJson});
@@ -15,6 +16,16 @@ async function feature(mode) {
  if(instances.has(mode))return instances.get(mode);
  if(!pending.has(mode))pending.set(mode,(async()=>{
   const root=document.getElementById(sections[mode]);let instance;
+  if(mode==='peak'){
+   const frame=document.createElement('iframe');
+   frame.title='巔峰圖鑑與配隊工作臺';
+   syncLanguage(frame);
+   frame.src='./assets/peak/index.html';
+   const size=()=>{if(!root.hidden)root.style.height=Math.max(360,innerHeight-root.getBoundingClientRect().top)+'px'};
+   window.addEventListener('resize',size);
+   root.replaceChildren(frame);
+   instance={load(){requestAnimationFrame(size)}};
+  }
   if(mode==='seal'){const {initSeerMintmarks}=await import('./seer-mintmarks.js');instance=initSeerMintmarks(root,{...converters,getSeerServerSettings});}
 
   if(mode==='abnormal'){const {initSeerAbnormal}=await import('./seer-abnormal.js');instance=initSeerAbnormal(root,{normalize:converters.convertToSimplifiedChinese});}
@@ -27,8 +38,11 @@ async function activateTab(id) {
  if(mode)return choose(mode);
 }
 async function choose(mode) {
- if(!sections[mode])mode='pet';
+ if(!Object.hasOwn(sections,mode))mode='pet';
+ try{localStorage.setItem('seer7.lastCatalog',mode)}catch{}
  current=mode;document.body.dataset.catalog=mode;
+ density.disabled=mode!=='pet' && mode!=='skin';
+ density.title=density.disabled?'僅精靈與皮膚圖鑑可切換疏密':'切換清單疏密';
  document.title=`${labels[mode]} · seer7`;
  document.getElementById('atlas-feedback').hidden=true;
  for(const id of new Set(Object.values(sections)))document.getElementById(id).hidden=id!==sections[mode];
@@ -81,4 +95,7 @@ document.getElementById('seer-lookup-results').addEventListener('keydown',event=
  buttons[next]?.focus();
 });
 initSelectionPickers();
-void choose('pet');
+let initialCatalog='pet';
+try{initialCatalog=localStorage.getItem('seer7.lastCatalog')||'pet'}catch{}
+const syncLanguage=initLanguage(converters);
+void choose(initialCatalog);

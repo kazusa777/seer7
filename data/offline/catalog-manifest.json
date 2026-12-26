@@ -1,19 +1,19 @@
 {
-  "downloadedAt": "2026-12-24T13:53:12.395821+00:00",
+  "downloadedAt": "2026-12-26T09:07:39.682767+00:00",
   "source": "https://github.com/SeerAPI/api-data/releases/tag/latest",
-  "archiveSha256": "9bd12aaa5e7ef79938744633395297b63e87b54d156b4c1a8172f46106325080",
+  "archiveSha256": "dfcdb0baae58cfc1bc927aa688bcd845465137dc15a6e4591d4f587c86c93c87",
   "counts": {
-    "skill": 27505,
+    "glossary_entry": 608,
+    "mintmark_class": 98,
+    "soulmark": 2178,
+    "skill": 27516,
+    "pet": 4967,
+    "skill_activation_item": 147,
+    "soulmark_tag": 20,
+    "pet_skin": 899,
     "element_type_combination": 139,
     "pet_advance": 29,
-    "soulmark_tag": 20,
-    "mintmark_class": 98,
-    "skill_activation_item": 147,
     "mintmark": 3845,
-    "glossary_entry": 608,
-    "pet_skin": 898,
-    "pet_skin_category": 18,
-    "soulmark": 2177,
-    "pet": 4965
+    "pet_skin_category": 18
   }
 }

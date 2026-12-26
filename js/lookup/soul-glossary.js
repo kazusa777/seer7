@@ -68,46 +68,39 @@ export function decorateSoul(card, description, record, convert) {
     panel.id = card.id+'-glossary';
     button.setAttribute('aria-controls',panel.id);
     panel.setAttribute('aria-live','polite');
+    button.setAttribute('aria-expanded','true');
     function show(index) {
         const group = available[index];
-        const open = group !== undefined;
-        const next = available[index+1];
-        const label = next === undefined ? '收合名詞解釋' : '顯示'+headings[next];
+        const next = (index + 1) % available.length;
+        const label = available.length === 1 ? headings[group] : '切換至' + headings[available[next]];
         button.title = label;
         button.setAttribute('aria-label',label);
-        button.setAttribute('aria-expanded',String(open));
-        button.className = 'soul-cycle'+(open ? ' tone-'+group : '');
-        const from = panel.getBoundingClientRect().height;
-        slide?.cancel();
+        button.className = 'soul-cycle tone-'+group;
         const animate = button.isConnected && !motion.matches;
-        if (button.isConnected) {
-            turn -= ((turn - (open ? 60 - 120*group : 0)) % 360 + 360) % 360;
-            ring.style.transform = 'rotate('+turn+'deg)';
+        const from = animate ? panel.getBoundingClientRect().height : 0;
+        slide?.cancel();
+        turn -= ((turn - (60 - 120 * group)) % 360 + 360) % 360;
+        ring.style.transform = 'rotate('+turn+'deg)';
+        const content = document.createDocumentFragment();
+        content.append(element('strong','',headings[group]));
+        for (const [name, definitions] of groups[group]) {
+            content.append(element('b','',name));
+            for (const definition of definitions) content.append(element('div','',definition));
         }
-        function hide() {
-            panel.hidden = true;
-            panel.replaceChildren();
-        }
-        if (open) {
-            panel.hidden = false;
-            panel.replaceChildren();
-            panel.className = 'soul-glossary tone-'+group;
-            panel.append(element('strong','',headings[group]));
-            for (const [name, definitions] of groups[group]) {
-                panel.append(element('b','',name));
-                for (const definition of definitions) panel.append(element('div','',definition));
+        panel.className = 'soul-glossary tone-'+group;
+        panel.replaceChildren(content);
+        if (animate) {
+            const to = panel.getBoundingClientRect().height;
+            slide = panel.animate({height:[from+'px',to+'px']},
+                {duration:320,easing:'cubic-bezier(.22,.75,.24,1)'});
+            for (const child of panel.children) {
+                child.animate({opacity:[.45,1],transform:['translateY(4px)','translateY(0)']},
+                    {duration:220,easing:'cubic-bezier(.2,.7,.25,1)'});
             }
         }
-        if (animate) {
-            const to = open ? panel.getBoundingClientRect().height : 0;
-            slide = panel.animate([
-                {height:from+'px', opacity:open ? (from ? .65 : 0) : 1, transform:'translateY('+(open ? -5 : 0)+'px)'},
-                {height:to+'px', opacity:open ? 1 : 0, transform:'translateY('+(open ? 0 : -5)+'px)'}
-            ], {duration:open ? 260 : 175, easing:'cubic-bezier(.22,.8,.3,1)'});
-            if (!open) slide.onfinish = hide;
-        } else if (!open) hide();
-        button.onclick = () => show(next === undefined ? -1 : index+1);
+        button.onclick = next === index ? null : () => show(next);
     }
+    if (available.length === 1) button.setAttribute('aria-disabled','true');
     show(0);
     bar.append(button);
     card.append(bar,panel);

@@ -1,3 +1,4 @@
+import {mediaId} from '../media-map.js';
 const loads = new WeakMap();
 
 export function cancelSkinImage(image) {
@@ -5,7 +6,7 @@ export function cancelSkinImage(image) {
 }
 
 export function monsterImageUrl(id, kind = 'head') {
-    return new URL(`../../assets/offline/monster/${kind}/${encodeURIComponent(id)}.webp`, import.meta.url).href;
+    return new URL(`../../assets/offline/monster/${kind}/${encodeURIComponent(mediaId(kind,id))}.webp`, import.meta.url).href;
 }
 
 export function skinThumbnailPetId(skin) {

@@ -64,7 +64,8 @@ try {
   assert.ok((await page.locator('.soul-glossary:visible b').allTextContents()).includes(term),term);
   await cycle.click();
  }
- assert.equal(await cycle.getAttribute('aria-expanded'),'false');
+ assert.equal(await cycle.getAttribute('aria-expanded'),'true');
+ assert.ok((await page.locator('.soul-glossary:visible b').allTextContents()).includes('霜域血裝'));
  await page.locator('#seer-pet-info-close').click();
  await page.locator('#atlas-clear-query').click();
  await page.locator('button[data-lookup-mode=seal]').click();
@@ -89,8 +90,9 @@ try {
  await page.locator('#atlas-skin-dialog > button').click();
  await page.locator('button[data-lookup-mode=abnormal]').click();
  await page.waitForFunction(()=>document.querySelectorAll('.abnormal-card').length===45);
- await page.locator('.abnormal-card').first().click();await page.locator('#abnormal-detail-dialog').waitFor({state:'visible'});
- await page.locator('.abnormal-dialog-close').click();
+ await page.locator('.abnormal-card').first().click();
+ assert.equal(await page.locator('#abnormal-detail-dialog,dialog[open]').count(),0);
+ assert.ok(await page.locator('.abnormal-card .seal-card-description').first().isVisible());
  await page.locator('button[data-lookup-mode=pet]').click();
  for(const width of [900,390,320]){
   await page.setViewportSize({width,height:900});
@@ -100,6 +102,6 @@ try {
  const known=new Set(JSON.parse(await readFile('data/offline/media-report.json','utf8')).failures.flatMap(x=>[x.path,x.path.replace(/\.png$/,'.webp')]));
  for(const file of missing)assert.ok(known.has(file),'Unexpected missing asset: '+file);
  assert.deepEqual(errors,[]);assert.deepEqual(escaped,[]);
- const report={errors,escaped,knownMissing:[...new Set(missing)],checks:['repository subpath','WebP portraits','WebP full artwork','WebP soulmarks','search','soul glossary','mintmark rendering','skin artwork','abnormal details','mobile layout']};
+ const report={errors,escaped,knownMissing:[...new Set(missing)],checks:['repository subpath','WebP portraits','WebP full artwork','WebP soulmarks','search','soul glossary','mintmark rendering','skin artwork','abnormal summary cards','mobile layout']};
  await writeFile('tmp/pages-qa/results.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report));
 }finally{await browser.close();await new Promise(r=>server.close(r));}

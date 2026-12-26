@@ -4,6 +4,7 @@ export function hasPetTypeFilter({ category, typeId }) {
 
 export function matchesPetTypeFilter(pet, { category, typeId }, combinations) {
     const petTypeId = Number(pet?.type?.id ?? pet?.typeId);
+    if (category instanceof Set) return category.has(petTypeId);
     if (typeId !== null) return petTypeId === typeId;
     if (category === "all") return true;
     const combination = combinations.find(type => type.id === petTypeId);
@@ -17,12 +18,6 @@ export function matchesPetSearchQuery(pet, query, normalize) {
         || (pet.searchAliases || []).some(alias => normalize(alias).toLowerCase().includes(text));
 }
 
-export function sortPetResults(pets, order, traditional = value => value) {
-    if (order === "name") {
-        const collator = new Intl.Collator("zh-Hant", { numeric: true, sensitivity: "base" });
-        return pets.map(pet => ({ pet, name: traditional(String(pet.name || "")) }))
-            .sort((a, b) => collator.compare(a.name, b.name) || a.pet.id - b.pet.id)
-            .map(item => item.pet);
-    }
+export function sortPetResults(pets, order) {
     return pets.slice().sort((a, b) => order === "id-asc" ? a.id - b.id : b.id - a.id);
 }

@@ -10,7 +10,7 @@
 .abnormal-catalog-note, .abnormal-count, .abnormal-empty, .abnormal-route-message { color: var(--text-secondary); font-size: 13px; line-height: 1.8; margin: 16px 0; }
 .abnormal-count { font-variant-numeric: tabular-nums; }
 .abnormal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 235px), 1fr)); gap: 14px; }
-.abnormal-card { cursor: pointer; width: 100%; min-width: 0; font: inherit; gap: 14px; }
+.abnormal-card { cursor: default; width: 100%; min-width: 0; font: inherit; gap: 14px; }
 .abnormal-card .seal-card-description { flex: 1; line-height: 1.75; }
 .abnormal-card .abnormal-verification { font-size: 12px; color: var(--text-secondary); }
 .abnormal-icon { display: grid; place-items: center; width: 52px; height: 52px; flex: 0 0 52px; }

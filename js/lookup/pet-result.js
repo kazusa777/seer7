@@ -14,7 +14,7 @@ export function createPetResultButton(pet,typeDetailsById,traditional,{showAdvan
     visual.append(thumbnail);
     const typeDetails = typeDetailsById.get(String(pet.type?.id || pet.typeId));
     const type = document.createElement("span"); type.className = "seer-lookup-result-type";
-    if (typeDetails) {const icon = document.createElement("img"); icon.src = typeIconUrl(typeDetails.id); icon.alt = typeDetails.name || "屬性"; type.append(icon);} else type.textContent = "-";
+    if (typeDetails) {type.dataset.quickType=typeDetails.id; type.title="篩選相同屬性"; const icon = document.createElement("img"); icon.src = typeIconUrl(typeDetails.id); icon.alt = typeDetails.name || "屬性"; type.append(icon);} else type.textContent = "-";
     const name = document.createElement("strong"); name.className = "seer-lookup-result-name"; name.textContent = traditional(pet.name || "未命名精靈");
     content.append(visual,type,name);
     if (showAdvance && pet.advance?.id != null) {const badge = document.createElement("span"); badge.className = "training-advance-badge"; badge.textContent = "可覺醒"; badge.title = "此精靈可神諭覺醒"; content.append(badge);}

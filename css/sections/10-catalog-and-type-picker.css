@@ -56,7 +56,7 @@
 .seal-export-feedback { margin: -6px 0 18px; color: var(--text-secondary); font-size: 13px; }
 .seal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(245px, 1fr)); gap: 16px; }
 .seal-card { display: flex; flex-direction: column; gap: 18px; min-height: 166px; padding: 18px; text-align: left; color: var(--text); background: rgba(12, 16, 29, .8); border: 1px solid var(--border); border-radius: 16px; box-shadow: none; }
-.seal-card:hover { border-color: var(--border-hover); background: rgba(24, 29, 48, .9); transform: none; box-shadow: none; }
+.seal-card:not(.abnormal-card):hover { border-color: var(--border-hover); background: rgba(24, 29, 48, .9); transform: none; box-shadow: none; }
 .seal-card:focus-visible, .seal-toolbar input:focus-visible, .seal-toolbar select:focus-visible { outline: 2px solid var(--primary-light); outline-offset: 3px; }
 .seal-card-header { display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; }
 .seal-card-header > span:last-child { flex: 1; min-width: 0; }

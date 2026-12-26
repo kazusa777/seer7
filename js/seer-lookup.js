@@ -1,3 +1,4 @@
+import {mediaId} from './media-map.js';
 import { loadSkinImage, cancelSkinImage, loadMonsterImage, skinThumbnailPetId } from "./lookup/skin-image.js";
 import { createPetResultButton } from "./lookup/pet-result.js";
 import { createLookupBrowseController } from "./lookup/browse-controller.js";
@@ -39,8 +40,10 @@ export function initSeerLookup(dependencies) {
     const seerPetResultsControls = document.getElementById("seer-pet-results-controls");
     const seerPetSearchToolbar = document.getElementById("seer-pet-search-toolbar");
     const seerPetSortLabel = document.getElementById("seer-pet-sort-label");
-    const seerPetSort = document.getElementById("seer-pet-sort");
-    initSortPicker(seerPetSort);
+    const seerPetSort = document.getElementById("seer-pet-sort-trigger");
+    initSortPicker(seerPetSort, () => {
+        if (!sortSeerPetResults(seerLookupRequestId)) refreshCurrentSeerLookup();
+    });
     const seerTaiwanFilterLabel = document.querySelector(".seer-taiwan-progress-filter");
     const seerPetTypeFilter = document.getElementById("seer-pet-type-filter");
     const seerPetTypeCategoryButtons = Array.from(document.querySelectorAll("[data-pet-type-category]"));
@@ -81,7 +84,7 @@ export function initSeerLookup(dependencies) {
     const seerPetInfoAvatar = document.getElementById("seer-pet-info-avatar");
     const seerPetInfoMeta = document.getElementById("seer-pet-info-meta");
     const seerPetInfoSkinsButton = document.getElementById("seer-pet-info-skins");
-    const seerPetInfoFormButton = document.getElementById("seer-pet-info-form");
+    const seerPetInfoFormButton = document.getElementById("atlas-forms");
 
     const seerPetInfoRetry = document.getElementById("seer-pet-info-retry");
     const seerRelatedSkinsModal = document.getElementById("seer-related-skins-modal");
@@ -96,6 +99,17 @@ export function initSeerLookup(dependencies) {
     let seerPetTypeCategory = "all";
     let selectedSeerPetTypeId = null;
     let selectedSeerSkinCategoryId = null;
+    const multiFormLabel = document.createElement("label");
+    multiFormLabel.className = "seer-taiwan-progress-filter";
+    multiFormLabel.innerHTML = '<input type="checkbox" id="seer-multi-form-only"><span>多型態</span>';
+    multiFormLabel.title = "只顯示圖鑑可切換型態的精靈";
+    const multiFormOnly = multiFormLabel.firstChild;
+    multiFormOnly.addEventListener("change", refreshCurrentSeerLookup);
+    function matchesMultiForm(pet, settings) {
+        if (!multiFormOnly.checked) return true;
+        const other = relatedPetForms[pet.id];
+        return Boolean(other && matchesTaiwanPetProgress(other, settings));
+    }
     let seerTaiwanOnlyEnabled = false;
     let seerTaiwanSettingsPromise = null;
     let currentSeerPetId = null;
@@ -140,7 +154,7 @@ export function initSeerLookup(dependencies) {
         fetchSeerPetCatalog,
         fetchSeerSkinEntries: (...args) => fetchSeerSkinEntries(...args),
         getPetTypeCategory: () => seerPetTypeCategory,
-        matchesTaiwanPetProgress: (...args) => matchesTaiwanPetProgress(...args),
+        matchesTaiwanPetProgress: (pet, settings) => matchesTaiwanPetProgress(pet, settings) && matchesMultiForm(pet, settings),
         renderSeerPetSearchResults: (...args) => renderSeerPetSearchResults(...args),
         matchesSelectedSkinCategory: (...args) => matchesSelectedSkinCategory(...args),
         loadSeerSkinEntry: (...args) => loadSeerSkinEntry(...args),
@@ -231,7 +245,7 @@ export function initSeerLookup(dependencies) {
         seerPetSearchToolbar.append(seerPetSortLabel);
         seerLookupForm.hidden = false;
         seerPetTypeFilter.hidden = !isPetMode;
-        if (isPetMode) seerPetTypeFilter.append(seerTaiwanFilterLabel);
+        if (isPetMode) seerPetTypeFilter.append(seerTaiwanFilterLabel, multiFormLabel);
         else seerPetSearchToolbar.append(seerTaiwanFilterLabel);
         seerTaiwanFilterLabel.querySelector(".seer-taiwan-progress-filter-copy > span").textContent = "台服";
         const emptyArt = seerLookupIllustration.querySelector(".seer-pet-illustration-empty");
@@ -547,10 +561,20 @@ export function initSeerLookup(dependencies) {
         b.append(img,t.name);
         return b;
     }
+    const exactMode = document.createElement("label");
+    exactMode.innerHTML = '<input type="checkbox"> 指定單一或雙屬性組合';
+    seerPetTypeModal.querySelector(".element-quick").append(exactMode);
     seerPetTypeBases.addEventListener("click", event => {
         const b = event.target.closest("[data-base-type]");
         if (!b) return;
         seerPetPickerBase = b.dataset.baseType;
+        if (!exactMode.firstChild.checked) {
+            const base = typeCatalog.find(t => !t.isDouble && t.name === seerPetPickerBase);
+            const ids = new Set(typeCatalog.filter(t => t.id === base.id || t.types.includes(base.types[0])).map(t => t.id));
+            seerPetPickerQuery = seerPetTypeSearch.value = "";
+            applyPetType(base.id, ids);
+            return;
+        }
         seerPetPickerQuery = seerPetTypeSearch.value = "";
         renderSeerPetTypeOptions();
     });
@@ -583,6 +607,10 @@ export function initSeerLookup(dependencies) {
                 const combinations = petTypeFilterActive() ? await fetchSeerElementTypeCombinations() : [];
                 if (requestId !== seerLookupRequestId) return;
                 const typeMatches = matchesPetTypeFilter(pet, { category: seerPetTypeCategory, typeId: selectedSeerPetTypeId }, combinations);
+                if (!matchesMultiForm(pet, settings)) {
+                    seerLookupMessage.textContent = "此精靈不符合目前的多型態篩選。";
+                    return;
+                }
                 if (!matchesTaiwanPetProgress(pet, settings) || !typeMatches) {
                     seerLookupMessage.textContent = !typeMatches
                         ? "此編號精靈不符合目前的屬性篩選，可按屬性旁的 × 清除條件。"
@@ -652,8 +680,10 @@ export function initSeerLookup(dependencies) {
     function updateDialogPetActions(form) {
         seerPetInfoFormButton.hidden = !form;
         if (form) {
-            seerPetInfoFormButton.textContent = form.label;
-            seerPetInfoFormButton.setAttribute("aria-label", `查看${form.label} #${form.id}`);
+            for (const card of seerPetInfoFormButton.querySelectorAll("button")) {
+                card.setAttribute("aria-pressed", String(card.dataset.form === dialogPetId));
+                if (!card.firstElementChild.src) loadMonsterImage(card.firstElementChild, Number(card.dataset.form));
+            }
         }
     }
 
@@ -866,10 +896,10 @@ export function initSeerLookup(dependencies) {
             const resourceId = getSeerSkinImageResourceId(skin);
             thumbnail.alt = `${convertToTraditionalChinese(skin.name || "皮膚")}縮圖`;
             thumbnail.loading = "lazy";
-            loadSkinImage(thumbnail, new URL(`../assets/offline/monster/head/${encodeURIComponent(resourceId)}.webp`, import.meta.url).href, {
+            loadSkinImage(thumbnail, new URL(`../assets/offline/monster/head/${encodeURIComponent(mediaId('head',resourceId))}.webp`, import.meta.url).href, {
                 fallback: async () => {
                     const fallbackPet = await findSeerPetForSkinThumbnailFallback(skin, pet);
-                    return fallbackPet?.id ? new URL(`../assets/offline/monster/head/${encodeURIComponent(fallbackPet.id)}.webp`, import.meta.url).href : null;
+                    return fallbackPet?.id ? new URL(`../assets/offline/monster/head/${encodeURIComponent(mediaId('head',fallbackPet.id))}.webp`, import.meta.url).href : null;
                 }
             });
             visual.append(thumbnail);
@@ -1165,13 +1195,13 @@ export function initSeerLookup(dependencies) {
 
     function loadSeerSkinPreviewImage(image, part, resourceId) {
         const context = currentSeerSkinImageFallback;
-        loadSkinImage(image, new URL(`../assets/offline/monster/${part}/${encodeURIComponent(resourceId)}.webp`, import.meta.url).href, {
+        loadSkinImage(image, new URL(`../assets/offline/monster/${part}/${encodeURIComponent(mediaId(part,resourceId))}.webp`, import.meta.url).href, {
             isCurrent: () => context === currentSeerSkinImageFallback && context.requestId === seerLookupRequestId,
             fallback: async () => {
                 const pet = await findSeerPetForSkinThumbnailFallback(
                     { name: context.skinName }, { id: context.linkedPetId }
                 );
-                return pet?.id ? new URL(`../assets/offline/monster/${part}/${encodeURIComponent(pet.id)}.webp`, import.meta.url).href : null;
+                return pet?.id ? new URL(`../assets/offline/monster/${part}/${encodeURIComponent(mediaId(part,pet.id))}.webp`, import.meta.url).href : null;
             }
         });
     }
@@ -1274,7 +1304,7 @@ export function initSeerLookup(dependencies) {
         }
         const match = getElementTypeCombinations().find((item) => item.id === selectedSeerPetTypeId);
         if (match) {
-            seerPetTypeCurrentName.textContent = convertToTraditionalChinese(match.name);
+            seerPetTypeCurrentName.textContent = (seerPetTypeCategory instanceof Set ? "含" : "") + convertToTraditionalChinese(match.name);
         } else {
             const cached = getCachedElementTypeDetails(selectedSeerPetTypeId);
             if (cached && cached.name) {
@@ -1307,7 +1337,6 @@ export function initSeerLookup(dependencies) {
     seerPetTypeCategoryButtons.forEach((button) => {
         button.addEventListener("click", () => {
             setSeerPetTypeCategory(button.dataset.petTypeCategory);
-            closeSeerPetTypeModal();
         });
     });
     seerPetTypeSearch.addEventListener("input", () => {
@@ -1320,16 +1349,24 @@ export function initSeerLookup(dependencies) {
         const nextTypeId = button.dataset.petTypeId === "all"
             ? null
             : Number(button.dataset.petTypeId);
-        closeSeerPetTypeModal();
-        if (selectedSeerPetTypeId === nextTypeId) return;
+        applyPetType(nextTypeId);
+    });
+    document.getElementById("seer-lookup-results").addEventListener("click", event => {
+        const icon = event.target.closest("[data-quick-type]");
+        if (!icon || seerLookupMode !== "pet") return;
+        event.stopPropagation();
+        applyPetType(Number(icon.dataset.quickType));
+    }, true);
+    function applyPetType(nextTypeId, included = null) {
+        if (!included && !(seerPetTypeCategory instanceof Set) && selectedSeerPetTypeId === nextTypeId) return;
         selectedSeerPetTypeId = nextTypeId;
         const selectedType = getElementTypeCombinations().find(type => type.id === nextTypeId);
-        if (selectedType) seerPetTypeCategory = selectedType.isDouble ? "double" : "single";
+        seerPetTypeCategory = included ?? (selectedType?.isDouble ? "double" : "single");
         updateSeerPetFilterUi();
         renderSeerPetTypeOptions();
         updateSeerPetTypeCurrentDisplay();
         refreshCurrentSeerLookup();
-    });
+    }
     updateSeerPetTypeCurrentDisplay();
     if (seerPetTypeOpenModalButton) {
         seerPetTypeOpenModalButton.addEventListener("click", () => {
@@ -1416,12 +1453,11 @@ export function initSeerLookup(dependencies) {
         refreshCurrentSeerLookup();
         seerPetTypeOpenModalButton.focus({ preventScroll: true });
     });
-    seerPetSort.addEventListener("change", () => {
-        if (!sortSeerPetResults(seerLookupRequestId)) refreshCurrentSeerLookup();
-    });
+
     seerLookupPetSkinsButton.addEventListener("click", openSeerSkinSearchForCurrentPet);
     seerPetInfoSkinsButton.addEventListener("click", openSeerRelatedSkinsModal);
-    seerPetInfoFormButton.addEventListener("click", () => {
+    seerPetInfoFormButton.addEventListener("click", event => {
+        if (event.target.closest("button")?.dataset.form !== String(relatedPetForms[dialogPetId]?.id)) return;
         const form = relatedPetForms[dialogPetId];
         if (!form || seerPetInfoFormButton.hidden || seerPetInfoModal.classList.contains("is-closing")) return;
         const pet = { id: form.id };

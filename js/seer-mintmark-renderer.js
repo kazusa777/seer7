@@ -1,3 +1,4 @@
+import {mediaId} from './media-map.js';
 import { loadRuffleRuntime } from "./shared/ruffle-runtime.js";
 import { readPreview, savePreview } from "./shared/preview-cache.js";
 export { loadRuffleRuntime } from "./shared/ruffle-runtime.js";
@@ -9,7 +10,7 @@ const OUTPUT_SIZE = 150; // Render vectors at 3x, then display in the existing 5
 
 export function mintmarkSourceUrl(id) {
     if (!Number.isSafeInteger(Number(id)) || Number(id) <= 0 || !/^\d+$/.test(String(id))) throw new Error("無效刻印 ID");
-    return `${SOURCE}${Number(id)}.swf`;
+    return `${SOURCE}${mediaId('swf',Number(id))}.swf`;
 }
 
 export class MintmarkImageQueue {

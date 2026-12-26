@@ -27,12 +27,15 @@ assert len(sha)==64 and int(sha,16)
 same = sha == old['archiveSha256'] and all((base/f'{k}.json').exists() for k in ('glossary_entry','soulmark_tag'))
 summary('## seer7 ｜'+('已是最新版' if same else '有新版可更新'))
 summary('上游發布時間（UTC） '+asset['updated_at'])
+from taiwan import sync
 if sys.argv[1]=='check':
+    sync(site,summary,False)
     if os.getenv('GITHUB_OUTPUT'):
         with open(os.environ['GITHUB_OUTPUT'],'a') as f: print('sha='+sha,file=f)
     sys.exit()
 assert sys.argv[1]=='build' and not work.is_relative_to(site)
 assert sha==os.getenv('SHA256',sha), '上游已變更，請重新執行'
+sync(site,summary,True)
 out=work/'artifacts/github-pages'
 out.parent.mkdir(exist_ok=True)
 if os.name=='nt':
@@ -44,6 +47,7 @@ for p in ['index.html','data/abnormal.json','assets/vendor/opencc.js']:
     copy(site/p,work/p)
 shutil.copytree(site/'js',work/'js',ignore=shutil.ignore_patterns('runtime'))
 shutil.copytree(site/'data/mintmarks',work/'data/mintmarks')
+run('node','tools/compact.mjs',str(site),'expand')
 for p in base.glob('*.json'):
     copy(p,work/'data/offline'/p.name)
 if not same:
@@ -84,9 +88,36 @@ if not same:
     shutil.copytree(work/'data/mintmarks',site/'data/mintmarks',dirs_exist_ok=True)
     run('node','tools/build-soul-glossary.mjs')
     run('node','tools/optimize-pages.mjs')
+def prune():
+    import re
+    marks=site/'data/mintmarks'
+    manifest=(marks/'manifest.json').read_text(encoding='utf8')
+    pattern=r'(?:ability|general|exclusive|skill)-(?:list|full)\.[a-f0-9]{64}\.json'
+    live=set(re.findall(pattern,manifest))
+    assert len(live)>=8
+    for name in live:
+        assert hashlib.sha256((marks/name).read_bytes()).hexdigest()==name.split('.')[1]
+    stale=[p for p in marks.iterdir() if re.fullmatch(pattern,p.name) and p.name not in live]
+    html=(site/'index.html').read_text(encoding='utf8')
+    if re.search(r'site-[0-9a-f]{12}\.css',html):
+        stale.extend(p for p in (site/'css').glob('site-*.css') if re.fullmatch(r'site-[0-9a-f]{12}\.css',p.name) and p.name not in html)
+    for kind in ('pet','skill','mintmark','soulmark'):
+        ids={row['id'] for row in load(work/'data/offline'/(kind+'.json'))}
+        for folder,expected in [(base/'catalog'/kind,{i//100 for i in ids})]+([(base/'details',ids)] if kind=='pet' else []):
+            assert expected and all((folder/f'{i}.json').is_file() for i in expected)
+            stale.extend(p for p in folder.iterdir() if re.fullmatch(r'\d+\.json(?:\.bin)?',p.name) and int(p.name.split('.')[0]) not in expected)
+    for p in stale:
+        assert p.resolve().is_relative_to(site) and not p.is_symlink()
+        p.unlink()
+    summary('清除過期生成檔 '+str(len(stale))+' 份')
+prune()
 from soulmarks import repair
 repair(site,summary)
+run('node','tools/compact.mjs',str(site))
 summary('精靈、皮膚及刻印素材未取得數量（含既有缺圖） '+str(len(load(base/'media-report.json')['failures'])))
+size=sum(p.stat().st_size for p in site.rglob('*') if '.git' not in p.parts and p.is_file())
+summary(('⚠️ ' if size>=900_000_000 else '')+f'部署容量 {size/1e6:.2f} MB / 1000 MB')
+if size>=1_000_000_000: raise RuntimeError('部署容量超限')
 run('node','--test','tests/pages-build.test.mjs')
 run('node','tools/test-pages-browser.mjs')
 summary('✅ 資料完整性、網站大小及瀏覽器測試均通過。')

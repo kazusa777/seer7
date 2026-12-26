@@ -162,11 +162,17 @@ export function createLookupBrowseController({
                 });
                 if (requestId !== getLookupRequestId()) return;
 
+                const matchesQuery = pet => /^\d+$/.test(query)
+                    ? String(pet.id).startsWith(query)
+                    : matchesPetSearchQuery(pet, query, convertToSimplifiedChinese);
+                // Keep both records for the detail dialog, but list SP under its base form.
+                const sp = catalog.find(pet => Number(pet.id) === 13311);
+                const combine = sp && catalog.some(pet => Number(pet.id) === 3311);
+                const matchesSp = combine && matchesTaiwanPetProgress(sp, settings) && matchesQuery(sp);
                 state.pets = sortPetResults(catalog.filter((pet) =>
-                    matchesPetTypeFilter(pet, { category: getPetTypeCategory(), typeId: getSelectedPetTypeId() }, combinations)
-                    && (/^\d+$/.test(query)
-                        ? String(pet.id).startsWith(query)
-                        : matchesPetSearchQuery(pet, query, convertToSimplifiedChinese))
+                    !(combine && Number(pet.id) === 13311)
+                    && matchesPetTypeFilter(pet, { category: getPetTypeCategory(), typeId: getSelectedPetTypeId() }, combinations)
+                    && (matchesQuery(pet) || (matchesSp && Number(pet.id) === 3311))
                     && matchesTaiwanPetProgress(pet, settings)
                 ), getPetSortOrder(), convertToTraditionalChinese);
                 state.loading = false;

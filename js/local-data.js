@@ -1,17 +1,18 @@
+import {unpack} from './unpack.js';
 import { matchesPetAlias } from './data/pet-aliases.js';
 
 const base = new URL('../data/offline/', import.meta.url);
 const cache = new Map();
 const indexes = new WeakMap();
 const chunks = new Map();
-let manifestPromise=Promise.resolve({"version":1,"signature":"pet:18423698:1798120391990.9978|skill:27005928:1798120392320.9978|soulmark:2892334:1798120392356.9978","resources":{"pet":{"count":4965,"index":"pet.index.json","chunkSize":100},"skill":{"count":27505,"index":"skill.index.json","chunkSize":100},"soulmark":{"count":2177,"index":"soulmark.index.json","chunkSize":100},"mintmark":{"count":3845,"index":"mintmark.index.json","chunkSize":100}},"petDetails":"details"});
+let manifestPromise=Promise.resolve({"version":1,"signature":"pet:18431821:1798276059228.8804|skill:27018871:1798276059626.5579|soulmark:2894527:1798276059649.6533","resources":{"pet":{"count":4967,"index":"pet.index.json","chunkSize":100},"skill":{"count":27516,"index":"skill.index.json","chunkSize":100},"soulmark":{"count":2178,"index":"soulmark.index.json","chunkSize":100},"mintmark":{"count":3845,"index":"mintmark.index.json","chunkSize":100}},"petDetails":"details"});
 const detailBundles = new Map();
 const bundledRecords = new Map();
 async function petBundle(id, info) {
     if (!detailBundles.has(id)) {
-        detailBundles.set(id, fetch(new URL(`${info.petDetails}/${id}.json`, base)).then(async response => {
+        detailBundles.set(id, fetch(new URL(`${info.petDetails}/${id}.json.bin`, base)).then(async response => {
             if (!response.ok) throw Object.assign(new Error('本機圖鑑找不到此編號'), {status: response.status});
-            const bundle = await response.json();
+            const bundle = await unpack(response);
             for (const [resource, records] of Object.entries(bundle.related || {})) {
                 for (const record of records) bundledRecords.set(`${resource}/${record.id}`, record);
             }
@@ -74,9 +75,9 @@ export async function localJson(url, options={}) {
         if(id&&info?.resources[resource]&&/^\d+$/.test(id)) {
             const key=resource+'/'+Math.floor(Number(id)/info.resources[resource].chunkSize);
             if(!chunks.has(key)) {
-                chunks.set(key,fetch(new URL('catalog/'+key+'.json',base)).then(async response=>{
+                chunks.set(key,fetch(new URL('catalog/'+key+'.json.bin',base)).then(async response=>{
                     if(!response.ok) throw Object.assign(new Error('本機圖鑑找不到此編號'),{status:response.status});
-                    return response.json();
+                    return unpack(response);
                 }).catch(error=>{chunks.delete(key);throw error;}));
                 while(chunks.size>48)chunks.delete(chunks.keys().next().value);
             }
