@@ -722,6 +722,30 @@ function avatarOf(n){
   const im = (mediaRow(n).images)||{}, lib = libOf(n);
   return imgChain([imageMemo("head", n && n.id), im.avatar, lib.avatar], "head", n && n.id);
 }
+// Warm only the intended portrait, keeping decoded images bounded.
+const warmPortraits = new Map();
+let portraitTimer;
+function warmPeakPortrait(event){
+  const item = event.target.closest('#list li[data-k], .ld-slot[data-k]');
+  if(!item || item.contains(event.relatedTarget) || navigator.connection?.saveData) return;
+  clearTimeout(portraitTimer);
+  const warm = () => {
+    const n = effective(item.dataset.k);
+    if(!n || (event.type === 'pointerover' && !item.matches(':hover'))) return;
+    const {src} = portraitOf(n);
+    if(!src || warmPortraits.has(src)) return;
+    const img = new Image();
+    img.decoding = 'async';
+    img.onerror = () => warmPortraits.delete(src);
+    img.src = src;
+    img.decode?.().catch(()=>{});
+    warmPortraits.set(src,img);
+    if(warmPortraits.size > 6) warmPortraits.delete(warmPortraits.keys().next().value);
+  };
+  if(event.type === 'pointerover') portraitTimer = setTimeout(warm, 55);
+  else warm();
+}
+for(const type of ['pointerover','pointerdown','focusin']) document.addEventListener(type,warmPeakPortrait);
 function portraitOf(n){
   const im = (mediaRow(n).images)||{}, lib = libOf(n);
   return imgChain([imageMemo("body", n && n.id), im.portrait, n.portrait, lib.portrait], "body", n && n.id);
@@ -1756,7 +1780,7 @@ function renderHero(){
   const noteText = displayNoteOf(n);
   box.innerHTML = `<div class="hero">
       <div class="portrait">
-        <div class="pframe">${po.src?`<img src="${esc(po.src)}" data-fb="${esc(po.fb)}" data-name="${esc(n.name)}" onerror="imgFallback(this)">`:`<div class="none">暫無立繪</div>`}
+        <div class="pframe">${po.src?`<img fetchpriority="high" decoding="async" src="${esc(po.src)}" data-fb="${esc(po.fb)}" data-name="${esc(n.name)}" onerror="imgFallback(this)">`:`<div class="none">暫無立繪</div>`}
           <div class="povl"><h2>${esc(n.name)}</h2>${attrChipHtml(n.attr, {onDark:true})}<span class="rt-big">${esc(ratingOf(n))}</span>${peakFormsHtml(n.id)}${peakStatusHtml(n.id)}</div>
         </div>
         <div class="stats-column">
@@ -7549,6 +7573,7 @@ async function bootPage(){
   const resume = !first && last?.sel && inListOf(last.sel);
   if(first && nodeOf(first)) select(first, false);
   else if(resume) select(last.sel, false);
+  else if(inListOf("4942")) select("4942", false);
   else if(DATA.default && nodeOf(DATA.default)) select(DATA.default, false);
   else renderAll();                     // 空資料也要渲染一次空態提示
   phoneBooting = false;

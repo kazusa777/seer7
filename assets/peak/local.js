@@ -242,24 +242,15 @@ async function start(){
        .atlas-topbar #peak-tools button.primary{background:var(--chosen);color:var(--ink);border-color:transparent}
        .atlas-topbar #peak-tools button:hover{background:var(--hover);color:var(--text)}
        @media(max-width:1190px){
-         body[data-catalog=peak] .atlas-topbar .atlas-header-actions :is(#atlas-theme,#atlas-density){width:38px;font-size:0;padding:0;gap:0}
-         .atlas-topbar #peak-tools button{padding:0 8px;font-size:13px}
-       }
-       @media(max-width:970px){
-         body[data-catalog=peak] .atlas-topbar #encyclopedia-sub-tabs .atlas-nav-icon{display:none}
-         body[data-catalog=peak] .atlas-topbar #encyclopedia-sub-tabs .main-tab{font-size:13px;padding:0}
-       }
-       @media(max-width:820px){
-         body.atlas-app[data-catalog=peak] .site-header.atlas-topbar{flex-wrap:wrap;gap:6px}
-         body.atlas-app[data-catalog=peak] .atlas-topbar #encyclopedia-sub-tabs.atlas-navigation{flex:1 0 100%;max-width:none}
-         body.atlas-app[data-catalog=peak] .atlas-topbar .atlas-header-actions{width:auto}
-         body.atlas-app[data-catalog=peak] .atlas-topbar #peak-tools{flex:1;overflow-x:auto}
+         body.atlas-app[data-catalog=peak] .site-header.atlas-topbar{flex-wrap:wrap}
+         body.atlas-app[data-catalog=peak] .atlas-topbar #peak-tools{order:3;flex:1 0 100%;min-width:0;overflow-x:auto}
          .atlas-topbar #peak-tools button{flex:none;padding:0 6px;height:34px}
        }
      `;
      host.head.append(style);
    }
-   actions.before(tools);
+   actions.closest('.contact-actions').before(tools);
+
    installBackupGuard(host,tools.querySelector('#peakBackup'));
    const guideKey='seer7.peak.backupGuideSeen';
    try {
