@@ -30,6 +30,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: python3 -m pip install lz4==4.4.5
+      - run: python3 .github/atlas/test_peak.py
       - name: 比對上游版本
         id: check
         run: python3 .github/atlas/update.py check
@@ -44,6 +46,7 @@ jobs:
       - name: 匯入、壓縮、建置與瀏覽器測試
         if: inputs.mode != '檢查新版'
         env:
+          PEAK_SHA: ${{ steps.check.outputs.peak_sha }}
           SHA256: ${{ steps.check.outputs.sha }}
         run: python3 "$RUNNER_TEMP/atlas/update.py" build
       - name: 僅推送通過測試的候選版本

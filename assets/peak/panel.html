@@ -1,0 +1,315 @@
+<div class="peak-page"><div class="peak-body" data-mview="list">
+
+<div id="pageScale">
+<button class="mback" id="mBackFloat" type="button" aria-label="返回列表">‹ 列表</button>
+<div class="wrap">
+
+<div class="toast" id="toast" hidden></div>
+<div class="sktip" id="skTip" hidden><div class="sktip-h" id="skTipH"></div><div class="sktip-e" id="skTipE"></div></div>
+
+<div class="layout">
+  <aside class="card picker">
+    <div class="searchrow">
+      <div class="searchwrap">
+        <svg class="sicon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="4.4"/><path d="M10.4 10.4 14 14" stroke-linecap="round"/></svg>
+        <input type="search" id="q" placeholder="搜尋名稱或序號" autocomplete="off">
+        <button class="sclear" id="qClear" type="button" aria-label="清空搜尋" title="清空" hidden>×</button>
+      </div>
+      <button class="fbtn" id="btnFilter" type="button" title="篩選"><svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M1.5 3.1h13a.72.72 0 0 1 .55 1.18l-4.9 5.55v3.5a.72.72 0 0 1-1.1.6l-2.1-1.2a.72.72 0 0 1-.36-.62V9.83L.95 4.28A.72.72 0 0 1 1.5 3.1z"/></svg>篩選<span class="fcount" id="fCount" hidden></span></button>
+    </div>
+    <div class="filterbar" id="filterRow" hidden>
+      <div class="fchips" id="fChips"></div>
+      <button class="fclear" id="fClear" type="button" hidden>清空</button>
+    </div>
+    <div id="peak-switches"><span id="count"></span><div class="peak-controls">
+      <div class="peak-toggle" id="peak-region" role="group" aria-label="巔峰圖鑑伺服器">
+        <button type="button" data-server="tw" aria-pressed="true">台服</button>
+        <button type="button" data-server="cn" aria-pressed="false">陸服</button>
+      </div>
+      <div class="peak-toggle" id="peak-mode" role="group" aria-label="對戰模式">
+        <button type="button" data-mode="competitive" aria-pressed="true">競技模式</button>
+        <button type="button" data-mode="expert" aria-pressed="false">專家模式</button>
+        <button type="button" data-mode="master" aria-pressed="false">大師模式</button>
+      </div></div>
+    </div>
+    <div id="peak-quick" role="group" aria-label="模式篩選，可多選"></div>
+    <ul id="list"></ul>
+  </aside>
+
+  <main>
+<header hidden>
+  <span class="sp"></span>
+  <div class="hgroup">
+    <button class="btn" id="btnEdit">編輯精靈</button>
+    <button class="btn" id="btnSys">管理體系</button>
+  </div>
+  <span class="hsep" aria-hidden="true"></span>
+  <div class="hgroup">
+    <button class="btn" hidden id="btnSysSync" type="button"
+      title="從 GitHub 拉取體系文件並寫入 references/systems：首次點會彈一次目錄選擇（選程序旁邊的 systems 文件夾），之後自動複用；同名的保留本機文件">更新體系</button>
+    <button class="btn" id="peakBackup" type="button">備份</button>
+    <button class="btn" id="peakRestore" type="button">還原</button>
+    <button class="btn primary" id="btnNote" type="button" aria-pressed="true"
+      title="顯示 / 隱藏圖鑑裏的備註">備註</button>
+  </div>
+
+</header>
+    <section class="card" id="hero"></section>
+    <section class="card" id="systemsView"></section>
+    <section class="card" id="roles"></section>
+    <section class="card" id="counters"></section>
+    <section class="card" id="advantages"></section>
+  </main>
+<aside class="lineup-drawer" id="lineupDrawer" aria-label="陣容">
+  <div class="ld-panel" id="ldPanel" role="region" aria-labelledby="ldTitle">
+    <div class="ld-head">
+      <h3 id="ldTitle">陣容</h3>
+      <div class="ld-actions" role="group" aria-label="陣容管理">
+        <button type="button" id="ldRename" title="修改目前陣容名稱">改名</button>
+        <button type="button" id="ldExport" title="匯出目前陣容">匯出</button>
+        <button type="button" id="ldImport" title="匯入陣容檔案">匯入</button>
+        <button type="button" id="ldDelete" title="刪除目前陣容">刪除</button>
+      </div>
+      <button class="ld-close" id="ldClose" type="button" aria-label="收起陣容">×</button>
+      <div class="peak-controls" id="ld-switches">
+        <div class="peak-toggle" id="ld-region" role="group" aria-label="陣容伺服器"></div>
+        <div class="peak-toggle" id="ld-mode" role="group" aria-label="陣容對戰模式"></div>
+      </div>
+    </div>
+    <div class="ld-stats" id="ldStats"></div>
+    <div class="ld-rows" id="ldRows"></div>
+  </div>
+  <button class="ld-handle" id="ldHandle" type="button" aria-expanded="false" aria-controls="ldPanel" title="展開陣容">
+    <span class="ld-hg" aria-hidden="true">▥</span>
+    <span class="ld-hlabel">陣容</span>
+  </button>
+</aside>
+</div>
+</div>
+
+
+<div class="ld-menu" id="ldMenu" hidden role="menu"></div>
+<div class="ld-trash" id="ldTrash" hidden aria-hidden="true">
+  <div class="ld-trashbox"><span class="ld-trashicon" aria-hidden="true">🗑</span><b>鬆開移出陣容</b></div>
+</div>
+
+<div class="modal" id="libModal" role="dialog" aria-modal="true" aria-labelledby="libTitle">
+  <div class="box libbox">
+    <button class="xclose" id="libX" type="button" aria-label="關閉">×</button>
+    <h3 id="libTitle">從精靈庫添加</h3>
+    <div class="libsearch">
+      <input type="search" id="libQ" aria-label="搜尋精靈" placeholder="搜尋名稱、序號或屬性">
+      <button class="fbtn" id="libFilterBtn" type="button" title="篩選精靈庫"><svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M1.5 3.1h13a.7.7 0 0 1 .53 1.18L10.1 9.6v3.9a.7.7 0 0 1-1.02.63l-2.4-1.2a.7.7 0 0 1-.39-.63V9.6L1.0 4.28A.7.7 0 0 1 1.5 3.1z"/></svg>篩選<span class="fcount" id="libFCount" hidden></span></button>
+    </div>
+    <div class="fchips libchips" id="libChips"></div>
+    <div class="libbar">
+      <span class="libcount" id="libCount" role="status">—</span>
+      <span class="libopts">
+        <label class="libonly"><input type="checkbox" id="libOnly"> <span id="libOnlyText">只看未添加</span></label>
+        <button class="libonly libsort" id="libSort" type="button"
+          title="點一下切換正序／倒序（預設倒序，序號大的在前）">序號 ↓</button>
+      </span>
+    </div>
+    <div class="libresults" id="libResults"></div>
+  </div>
+</div>
+
+<div class="modal" id="editModal" role="dialog" aria-modal="true">
+  <div class="box editbox">
+    <button class="xclose" id="editX" type="button" aria-label="關閉並儲存" title="關閉並自動儲存">×</button>
+    <h3 id="editTitle">編輯精靈</h3>
+    <div class="editsub">改動自動儲存，點右上角 × 關閉</div>
+    <div id="fields"></div>
+    <div class="err" id="editErr"></div>
+    <div class="actions"><button class="btn" id="btnDelSpirit" type="button">刪除精靈</button></div>
+  </div>
+</div>
+
+<div class="modal" id="sysModal" role="dialog" aria-modal="true">
+  <div class="box sysbox">
+    <button class="xclose" id="sysX" type="button" aria-label="關閉">×</button>
+    <h3>體系管理<span class="dircount" id="dirCount" role="button" tabindex="0"
+      title="references/systems 目錄裏的實際文件數（不是頁面內聯數）；未授權時點一下授權並讀取">目錄未授權</span> <button class="btn" id="sysHelp" type="button" aria-haspopup="dialog">說明</button></h3>
+    <div class="sysmeta">
+      <div><label class="fl">體系名稱</label><input type="text" id="sysName" maxlength="60" placeholder="名稱"></div>
+      <div><label class="fl">載體 / 一句話定位</label><input type="text" id="sysCarrier" maxlength="200" placeholder=""></div>
+    </div>
+    <div class="syswork">
+      <div class="sysside">
+        <div class="searchrow">
+          <input type="search" id="sysQ" placeholder="搜尋精靈">
+          <button class="fbtn" id="sysFilterBtn" type="button" title="按屬性篩選精靈"><svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M1.5 3.1h13a.72.72 0 0 1 .55 1.18l-4.9 5.55v3.5a.72.72 0 0 1-1.1.6l-2.1-1.2a.72.72 0 0 1-.36-.62V9.83L.95 4.28A.72.72 0 0 1 1.5 3.1z"/></svg>屬性<span class="fcount" id="sysFCount" hidden></span></button>
+        </div>
+        <div class="sysresults" id="sysResults"></div>
+        <label class="fl" style="margin-top:10px">已登記體系</label>
+        <input type="search" id="sysFilter" placeholder="篩選體系">
+        <div class="syslist" id="sysList"></div>
+      </div>
+      <div class="cvwrap">
+        <div class="syscanvas" id="sysCanvas">
+          <div id="sysStage">
+            <svg id="sysLinks" xmlns="http://www.w3.org/2000/svg"></svg>
+            <div id="sysNodes"></div>
+            <div id="sysSkills"></div>
+            <div id="sysEdgeLabels"></div>
+            <div id="sysNotes"></div>
+            <div id="sysTerms"></div>
+          </div>
+          <div class="linkhint" id="linkHint" hidden>點另一張卡完成連線</div>
+          <div class="canvashint" id="sysHint">＋</div>
+        </div>
+        <div class="gzoom" id="sysZoomBar" role="group" aria-label="畫布縮放">
+          <button class="zbtn" type="button" data-z="out" title="縮小" aria-label="縮小畫布">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="6.9" cy="6.9" r="4.3"/><path d="M10.1 10.1 13.6 13.6" stroke-linecap="round"/><path d="M4.9 6.9h4" stroke-linecap="round"/></svg>
+          </button>
+          <button class="zbtn zv" type="button" data-z="reset" title="恢復 100%">100%</button>
+          <button class="zbtn" type="button" data-z="in" title="放大" aria-label="放大畫布">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="6.9" cy="6.9" r="4.3"/><path d="M10.1 10.1 13.6 13.6" stroke-linecap="round"/><path d="M4.9 6.9h4M6.9 4.9v4" stroke-linecap="round"/></svg>
+          </button>
+          <button class="zbtn zfit" type="button" data-z="fit" title="縮放到適合畫布">適應</button>
+          <button class="zbtn zterm" id="sysAddTerm" type="button" title="把專屬名詞放成卡片">＋名詞</button>
+        </div>
+      </div>
+    </div>
+    <div class="sysfoot">
+      <div class="err" id="sysErr"></div>
+    </div>
+    <div class="foot">
+      <div class="sysfile">
+        <button class="btn" id="sysOpenDir" type="button" hidden>打開體系文件夾</button>
+        <button class="btn" id="sysExport" type="button" title="僅匯出目前畫布的單一體系 JSON 檔">匯出目前體系</button>
+        <button class="btn" id="sysExportAll" type="button" title="將全部已儲存的體系備份成一個 JSON 檔，不含未儲存的修改">匯出全部體系</button>
+        <button class="btn" id="sysImport" type="button">匯入體系檔案</button>
+        <button class="btn" id="sysImportDir" type="button">匯入資料夾</button>
+        <input type="file" id="sysFile" accept=".json,application/json" multiple hidden>
+        <input type="file" id="sysDir" webkitdirectory multiple hidden>
+      </div>
+      <button class="btn" id="sysDelete" type="button" hidden style="color:var(--red)">刪除這個體系</button>
+      <button class="btn" id="sysClose" type="button">關閉</button>
+      <button class="btn primary" id="sysSave" type="button">創建體系</button>
+    </div>
+    <div class="edgemenu" id="edgeMenu" hidden>
+      <button type="button" data-act="edit">備註</button>
+      <button type="button" data-act="color">顏色</button>
+      <button type="button" data-act="del" class="danger">刪除</button>
+    </div>
+    <div class="edgemenu colormenu" id="edgeColor" hidden>
+      <div class="cmhead">這條連線的顏色</div>
+      <div class="cmgrid" id="edgeColorGrid"></div>
+      <label class="cmcustom">自定義<input type="color" id="edgeColorInput" aria-label="自定義連線顏色"></label>
+    </div>
+    <div class="edgemenu" id="noteMenu" hidden>
+      <button type="button" data-act="edit">編輯</button>
+      <button type="button" data-act="link">連線</button>
+      <button type="button" data-act="del" class="danger">刪除</button>
+    </div>
+    <div class="edgemenu" id="termMenu" hidden>
+      <button type="button" data-act="link">連線</button>
+      <button type="button" data-act="del" class="danger">刪除</button>
+    </div>
+    <div class="edgemenu" id="nodeMenu" hidden>
+      <button type="button" data-act="link">連線</button>
+      <button type="button" data-act="skill">技能</button>
+      <button type="button" data-act="term">專屬名詞</button>
+      <button type="button" data-act="del" class="danger">刪除</button>
+    </div>
+    <div class="edgemenu" id="skMenu" hidden>
+      <button type="button" data-act="link">連線</button>
+      <button type="button" data-act="del" class="danger">刪除</button>
+    </div>
+    <div class="edgeedit" id="edgeEdit" hidden>
+      <label class="fl">連線備註（可留空，最多 800 字）</label>
+      <textarea id="edgeNote" maxlength="800"></textarea>
+      <div class="foot">
+        <button class="btn" id="edgeCancel" type="button">取消</button>
+        <button class="btn primary" id="edgeOk" type="button">儲存備註</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="skillModal" role="dialog" aria-modal="true" aria-labelledby="skillTitle">
+  <div class="box skillbox">
+    <button class="xclose" id="skillX" type="button" aria-label="關閉">×</button>
+    <h3 id="skillTitle">添加技能</h3>
+    <label class="skonly"><input type="checkbox" id="skillOnlyKey"> 只看重點技能
+      <span class="muted" id="skillOnlyHint"></span></label>
+    <div class="skillpick" id="skillList"></div>
+    <div class="foot"><button class="btn" id="skillCloseBtn" type="button">關閉</button></div>
+  </div>
+</div>
+
+<!-- 圖鑑裏右鍵某個體系區塊：編輯它，或以當前精靈起手新建一個體系 -->
+<div class="edgemenu" id="sysCtxMenu" hidden>
+  <button type="button" data-act="edit">編輯</button>
+  <button type="button" data-act="add">添加體系</button>
+</div>
+<!-- 相似定位 / 被剋制的成員卡右鍵菜單：右鍵只彈菜單，「編輯備註」直接把備註框打開並聚焦，「移出」才真的刪 -->
+<div class="edgemenu" id="pickMenu" hidden>
+  <button type="button" data-act="note">編輯備註</button>
+  <button type="button" data-act="remove" class="danger">移出本組</button>
+</div>
+
+<div class="fpanel" id="filterPanel" hidden>
+  <div class="fhead"><b>篩選</b><span class="sp"></span><button class="xbtn" id="fClose" type="button" aria-label="關閉">×</button></div>
+  <div class="fbody" id="fBody"></div>
+  <div class="ffoot"><span id="fStat"></span><span class="sp"></span><button class="fclear" id="fReset" type="button">重置全部</button></div>
+</div>
+
+<div class="fpanel" id="libFilterPanel" hidden>
+  <div class="fhead"><b>篩選精靈庫</b><span class="sp"></span><button class="xbtn" id="libFClose" type="button" aria-label="關閉">×</button></div>
+  <div class="fbody" id="libFBody"></div>
+  <div class="ffoot"><span id="libFStat"></span><span class="sp"></span><button class="fclear" id="libFReset" type="button">重置全部</button></div>
+</div>
+
+<div class="fpanel sysfpanel" id="sysFilterPanel" hidden>
+  <div class="fhead"><b>按屬性篩選精靈</b><span class="sp"></span><button class="xbtn" id="sysFClose" type="button" aria-label="關閉">×</button></div>
+  <div class="fbody" id="sysFBody"></div>
+  <div class="ffoot"><span id="sysFStat"></span><span class="sp"></span><button class="fclear" id="sysFReset" type="button">重置</button></div>
+</div>
+
+<div class="tpeek" id="tagPeek" hidden>
+  <div class="tp-head"><b id="tpTitle">魂印標籤</b><span class="sp"></span><button class="xbtn" id="tpClose" type="button" aria-label="關閉">×</button></div>
+  <div class="tp-sub"><span id="tpSub"></span><span class="sp"></span>
+    <label class="tpsw"><input type="checkbox" id="tpAdd"> 左側只顯示列表內同標籤精靈</label></div>
+  <ul class="tplist" id="tpList"></ul>
+</div>
+
+<div class="noteedit" id="canvasNoteEdit" hidden>
+  <div class="ne-head" id="canvasNoteHead"><label class="fl">備註文本</label><span class="ne-grip">⠿</span></div>
+  <textarea id="canvasNoteText" maxlength="300" placeholder="寫一段不屬於任何連線的備註"></textarea>
+  <div class="foot"><button class="btn" id="canvasNoteCancel" type="button">取消</button>
+    <button class="btn primary" id="canvasNoteOk" type="button">儲存</button></div>
+</div>
+
+</div>
+
+
+<dialog id="sysGuide" class="pick-note" aria-labelledby="sysGuideTitle">
+  <form method="dialog">
+    <h3 id="sysGuideTitle">體系管理使用說明</h3>
+    <div class="guide-body" tabindex="0">
+      <h4>先把精靈放到畫布上</h4>
+      <p>輸入新體系的名稱，或從左下方「已登記體系」選擇舊體系。左鍵點一下左側的精靈頭像，就能加入右側畫布。也可以直接拖到指定位置。</p>
+      <h4>在右側畫布的精靈頭像上按右鍵</h4>
+      <p>左側頭像用來選精靈。加入畫布後，對著畫布上的頭像按右鍵，會看到四個選項。</p>
+      <dl>
+        <dt>連線</dt><dd>再用左鍵點另一隻精靈或一張卡片，就能連起來。按 Esc 可取消連線。</dd>
+        <dt>技能</dt><dd>開啟這隻精靈的技能清單，選擇要放到畫布上的技能。</dd>
+        <dt>專屬名詞</dt><dd>選擇這隻精靈的專屬名詞，把效果說明放到畫布上。</dd>
+        <dt>刪除</dt><dd>從這個體系移除該精靈、它的技能卡和直接連線。圖鑑裡的精靈仍會保留。</dd>
+      </dl>
+      <h4>畫布上其他位置的右鍵功能</h4>
+      <dl>
+        <dt>空白處</dt><dd>新增文字備註，例如「先手開盾，再換主力」。</dd>
+        <dt>備註文字</dt><dd>編輯內容、連線或刪除備註。</dd>
+        <dt>技能卡、名詞卡</dt><dd>連線或刪除該卡片。</dd>
+        <dt>連線</dt><dd>加上備註、更改顏色或刪除這條線。</dd>
+      </dl>
+      <h4>離開前記得儲存</h4>
+      <p>新體系按右下角「創建體系」，編輯舊體系按「儲存體系改動」。換裝置前，先儲存再按「匯出全部體系」，未儲存的改動不會匯出。</p>
+    </div>
+    <button class="btn primary" style="justify-self:end" autofocus>知道了</button>
+  </form>
+</dialog>
+</div></div>

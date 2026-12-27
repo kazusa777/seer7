@@ -99,9 +99,39 @@ try {
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`overflow ${width}`);
  }
  await page.screenshot({path:'tmp/pages-qa/mobile.png'});
+ await page.setViewportSize({width:1440,height:1000});
+ await page.click('button[data-lookup-mode=peak]');
+ await page.click('#peakBackupGuide button');
+ assert.equal(await page.locator('#atlas-peak iframe').count(),0);
+ const peak=page.locator('#atlas-peak');
+ await peak.locator('.ld-name').first().waitFor();
+ const rules=JSON.parse(await readFile('artifacts/github-pages/data/offline/peak-rules.json','utf8'));
+ for(const code of ['tw','cn']){
+  await peak.locator('#peak-region button[data-server='+code+']').click();
+  for(const mode of ['competitive','expert','master']){
+   await peak.locator('#peak-mode button[data-mode='+mode+']').click();
+   assert.equal(await peak.locator('#ld-mode [aria-pressed=true]').getAttribute('data-mode'),mode);
+   const badges=await peak.locator('#list li[data-k]').evaluateAll(cards=>Object.fromEntries(
+    cards.map(card=>[card.dataset.k,card.querySelector('.corner-rule,.master-score')?.getAttribute('aria-label')])));
+   for(const [key,ids] of Object.entries(rules[code][mode].groups)){
+    const label=({ban:'禁止',ban2:'限2',ban3:'限3'})[key]||key+'點';
+    for(const id of ids)assert.equal(badges[id],label,code+' '+mode+' #'+id);
+   }
+   if(mode==='master'){
+    const total=await peak.locator('#ldRows [data-area=main] .master-score').evaluateAll(xs=>xs.reduce((a,b)=>a+parseInt(b.getAttribute('aria-label')),0));
+    assert.equal(Number(await peak.locator('#ldStats b').first().textContent()),total);
+   }
+  }
+ }
+ await peak.locator('#peak-skills').getByText(/爆擊率/).first().waitFor({state:'attached'});
+ await page.click('#btnEdit');await peak.locator('#editModal').waitFor();
+ await page.keyboard.press('Escape');
+ await page.click('button[data-lookup-mode=pet]');
+ await page.click('button[data-lookup-mode=peak]');
+ assert.equal(await peak.locator('.peak-page').count(),1);
  const known=new Set(JSON.parse(await readFile('data/offline/media-report.json','utf8')).failures.flatMap(x=>[x.path,x.path.replace(/\.png$/,'.webp')]));
  for(const file of missing)assert.ok(known.has(file),'Unexpected missing asset: '+file);
  assert.deepEqual(errors,[]);assert.deepEqual(escaped,[]);
- const report={errors,escaped,knownMissing:[...new Set(missing)],checks:['repository subpath','WebP portraits','WebP full artwork','WebP soulmarks','search','soul glossary','mintmark rendering','skin artwork','abnormal summary cards','mobile layout']};
+ const report={errors,escaped,knownMissing:[...new Set(missing)],checks:['repository subpath','WebP portraits','WebP full artwork','WebP soulmarks','search','soul glossary','mintmark rendering','skin artwork','abnormal summary cards','mobile layout','peak rules and totals']};
  await writeFile('tmp/pages-qa/results.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report));
 }finally{await browser.close();await new Promise(r=>server.close(r));}

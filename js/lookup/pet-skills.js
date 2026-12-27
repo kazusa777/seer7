@@ -71,12 +71,14 @@ export function createSkillSection(pet, skills, activationItemsById, convertToTr
                 const statsText = document.createElement("p");
                 const power = record && record.power !== null && record.power !== undefined ? record.power : "—";
                 const pp = record && record.max_pp !== null && record.max_pp !== undefined ? record.max_pp : "—";
-                const accuracy = record && record.accuracy !== null && record.accuracy !== undefined ? `${record.accuracy}%` : "—";
+                const accuracy = record?.accuracy == null ? "—" : `${record.accuracy}%`;
+                const hitText = record?.must_hit ? "必中" : `命中 ${accuracy}`;
+                const critText = record?.crit_rate == null ? "" : ` · 爆擊率 ${record.crit_rate}%`;
                 const priority = Number(record?.priority);
                 const priorityText = Number.isFinite(priority) && priority !== 0
                     ? ` · 先制 ${priority > 0 ? "+" : ""}${priority}`
                     : "";
-                statsText.textContent = `威力 ${power}${priorityText} · 命中 ${accuracy} · PP ${pp} · ${learningLevelText}`;
+                statsText.textContent = `威力 ${power}${priorityText} · ${hitText}${critText} · PP ${pp} · ${learningLevelText}`;
                 item.append(heading, statsText);
                 const activationItemId = reference.skill_activation_item
                     && reference.skill_activation_item.id;

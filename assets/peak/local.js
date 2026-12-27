@@ -8,14 +8,47 @@ import {appendMatchups} from '../../js/lookup/matchups.js';
 import {entries as glossary} from '../../js/lookup/soul-dictionary.js';
 // Local adapter for the supplied SeerPeak web view. All edits stay in this browser.
 import {catalog,localJson} from '../../js/local-data.js';
-import {createChineseConverters} from '../../js/shared/chinese.js';
+
 const read=async path=>{const r=await fetch(path);if(!r.ok)throw Error(path);return r.json()};
 const key='seer7.peak.workspace.v1';
-async function start(){
- const [data,seed,index,types,converter,icons]=await Promise.all([fetch('catalog.json.bin').then(unpack),read('defaults.json'),catalog('pet'),catalog('element_type_combination'),import('../vendor/opencc.js'),read('../../data/offline/soulmark-images.json').catch(()=>({}))]);
- const tw=createChineseConverters(converter.Converter).convertToTraditionalChinese;
+import {mountView} from './view.js';
+let resources;
+export function preparePeak(){
+ return resources??=Promise.all([fetch('./assets/peak/catalog.json.bin').then(unpack),read('./assets/peak/defaults.json'),catalog('pet'),catalog('element_type_combination'),read('./data/offline/soulmark-images.json').catch(()=>({})),read('./data/offline/peak-rules.json'),
+  fetch('./assets/peak/panel.html').then(r=>{if(!r.ok)throw Error('巔峰版面');return r.text()}),
+  fetch('./assets/peak/peak.css').then(r=>{if(!r.ok)throw Error('巔峰樣式');return r.text()})
+ ]).catch(error=>{resources=null;throw error});
+}
+export async function mountPeak(panel,converters,syncLanguage){
+ const [data,seed,index,types,icons,rules,markup,css]=await preparePeak();
+ const peakContext={peakRuleSnapshot:rules};
+ const tw=converters.convertToTraditionalChinese;
+ const hostElement=document.createElement('div');
+ const root=hostElement.attachShadow({mode:'open'});
+ root.innerHTML=markup;
+ const page=root.querySelector('.peak-page'),surface=root.querySelector('.peak-body');
+ const style=document.createElement('style');
+ style.textContent=css.replace(/url\((['"]?)(?!data:)([^)'"]+)\1\)/g,(_,q,file)=>'url("'+new URL(file,new URL('./assets/peak/',document.baseURI)).href+'")');
+ root.prepend(style);
+ function size(){
+   if(panel.hidden)return;
+   const height=Math.max(360,innerHeight-panel.getBoundingClientRect().top);
+   panel.style.height=height+'px';
+   page.style.setProperty('--peak-height',height+'px');
+ }
+ function theme(){
+   const body=document.body,styles=getComputedStyle(body);
+   page.dataset.theme=body.dataset.theme||'light';
+   for(const key of ['paper','soft','edge','text','primary','muted'])
+     page.style.setProperty('--host-'+key,styles.getPropertyValue('--'+key));
+   page.style.setProperty('--host-bg',styles.backgroundColor);
+ }
+ theme();
+ size();
+ hostElement.style.visibility='hidden';
+ panel.replaceChildren(hostElement);
  const storage=JSON.parse(localStorage.getItem(key)||'{}');
- window.peakSnapshot=()=>({
+ peakContext.peakSnapshot=()=>({
    ...storage,
    state:{...seed.state,...storage.state},
    edits:{...data.editor.persisted,...seed.edits,...storage.edits}
@@ -26,7 +59,7 @@ async function start(){
  storage.index??=seed.index||{order:[]};
  const persist=()=>localStorage.setItem(key,JSON.stringify(storage));
  // Commit the entire lineup and its order in a single synchronous storage write.
- window.storePeakTeams=(next,index)=>{
+ peakContext.storePeakTeams=(next,index)=>{
    localStorage.setItem(key,JSON.stringify({...storage,teams:next,index}));
    for(const name of Object.keys(teams))delete teams[name];
    Object.assign(teams,next);
@@ -38,7 +71,11 @@ async function start(){
  if(Array.isArray(presets['view_edges.json']))data.edges=presets['view_edges.json'];
  data.systems=Object.values(systems).map(x=>x.system||x);
  for(const x of data.systems)x.key||=x.name;
- for(const name of ['role_adds','counter_adds'])if(presets['view_'+name+'.json'])data[name]=presets['view_'+name+'.json'];
+ for(const name of ['role_adds','counter_adds']){
+   const file='view_'+name+'.json';
+   const base=seed.state?.[file] || data[name];
+   data[name]={...base,savedGroups:state[file]?.groups};
+ }
  data.library.adds=[...new Set([...data.library.adds,...(presets['view_library_adds.json']?.ids||[])])];
  if(presets['view_deletions.json'])data.deletions=Object.fromEntries(presets['view_deletions.json'].deleted.map(i=>[i,true]));
  if(presets['role_presets.json'])data.editor.role_presets=presets['role_presets.json'].role_presets;
@@ -69,24 +106,24 @@ async function start(){
  }
  data.library.total=data.library.spirits.length;
  const rawNames = new Map(index.map(row=>[Number(row.id),row.name.toLowerCase()]));
- window.peakMatchesAlias=(id,q)=>matchesPetAlias(id,q)||Boolean(rawNames.get(Number(id))?.includes(q));
- window.peakData=data;
- window.peakFormat=parent.document.querySelector('script[src*="js/runtime/"]')?'webp':'png';
- window.peakLocal=url=>localJson(url);
+ peakContext.peakMatchesAlias=(id,q)=>matchesPetAlias(id,q)||Boolean(rawNames.get(Number(id))?.includes(q));
+ peakContext.peakData=data;
+ peakContext.peakFormat=document.querySelector('script[src*="js/runtime/"]')?'webp':'png';
+ peakContext.peakLocal=url=>localJson(url);
  data.sealImages=icons;
  const local=path=>localJson('https://api.seerapi.com/v1/'+path);
  // Use the same glossary, category order and animations as the atlas.
- window.stylePeakSoul=(text,record)=>{
-   if(text && record)decorateSoul(document.getElementById('peak-soul'),text,record,tw);
+ peakContext.stylePeakSoul=(text,record)=>{
+   if(text && record)decorateSoul(root.getElementById('peak-soul'),text,record,tw);
  };
  const profiles=new Map();
- window.renderPeakSkills=(id,fallback)=>{
+ peakContext.renderPeakSkills=(id,fallback)=>{
    const profile=profiles.get(Number(id));
    const rows=profile?.skills||fallback.map(sk=>({
      reference:{is_fifth:sk.f,is_advanced:sk.a,is_special:sk.sp,learning_level:sk.lv},
      record:{name:sk.n,power:sk.p,max_pp:sk.pp,priority:sk.pr,info:sk.d,skill_effect:[{info:sk.e}]}
    }));
-   const target=document.getElementById('peak-skills');
+   const target=root.getElementById('peak-skills');
    target.replaceChildren(createSkillSection({id},rows,profile?.items||new Map(),profile?.skills?tw:String));
    for(const list of target.querySelectorAll('.seer-pet-skill-list')){
      const cards=[...list.querySelectorAll(':scope > .seer-pet-skill')];
@@ -108,12 +145,12 @@ async function start(){
      list.append(toggle);
    }
  };
- window.renderPeakStats=(id, linked)=>{
+ peakContext.renderPeakStats=(id, linked)=>{
    const profile=profiles.get(Number(id));
-   if(profile)renderStats(profile.pet,profile.advanceStats,profile.advanceLoadError,linked);
+   if(profile)renderStats(root,profile.pet,profile.advanceStats,profile.advanceLoadError,linked);
  };
  const loaded=new Set();
- window.readPeakPet=async id=>{
+ peakContext.readPeakPet=async id=>{
    id=Number(id);if(loaded.has(id))return;
    loaded.add(id);
    try{
@@ -148,7 +185,7 @@ async function start(){
     return {skills,soulmarks:souls.filter(x=>x.text)};
    }catch(e){loaded.delete(id);console.warn('保留巔峰快照',id,e)}
  };
- window.peakRequest=async(url,opt={})=>{
+ peakContext.peakRequest=async(url,opt={})=>{
    const u=new URL(url,location.href);
    if(!u.pathname.startsWith('/api/')||u.origin!==location.origin)return fetch(url,opt);
    const [route,...rest]=u.pathname.slice(5).split('/'),name=decodeURIComponent(rest.join('/'));
@@ -169,37 +206,33 @@ async function start(){
    }
    persist();return reply({file:name});
  };
- const script=document.createElement('script');script.src='view.js';
- const viewLoaded=new Promise((resolve,reject)=>{
-   script.onload=resolve;
-   script.onerror=()=>reject(new Error('無法載入巔峰圖鑑程式'));
- });
- document.body.append(script);
- await viewLoaded;
- if(!window.peakReady)throw new Error('巔峰圖鑑初始化失敗');
- await window.peakReady;
- document.getElementById('peak-loading').remove();
+ await mountView(root,page,surface,panel,peakContext);
+ hostElement.style.visibility='';
+ syncLanguage(page);
+ new MutationObserver(theme).observe(document.body,{attributes:true,attributeFilter:['data-theme']});
+ window.addEventListener('resize',size);
+ new ResizeObserver(size).observe(document.querySelector('.atlas-topbar'));
  {
-   const host=parent.document;
+   const host=document;
    const viewport=host.getElementById('atlas-peak');
    if(viewport){
-     const modal=document.getElementById('libModal');
+     const modal=root.getElementById('libModal');
      const fitLibrary=()=>{
        modal.style.width=viewport.clientWidth+'px';
-       modal.style.left=viewport.scrollLeft+'px';
+       modal.style.left=viewport.getBoundingClientRect().left+'px';
      };
      new ResizeObserver(fitLibrary).observe(viewport);
      viewport.addEventListener('scroll',fitLibrary,{passive:true});
      fitLibrary();
    }
    const actions=host.querySelector('.atlas-topbar .atlas-header-actions');
-   if(!actions)return;
+   if(!actions)return {load:size};
    host.getElementById('peak-tools')?.remove();
    const tools=host.createElement('div');
    tools.id='peak-tools';
    tools.setAttribute('role','group');
    tools.setAttribute('aria-label','巔峰圖鑑操作');
-   const source=document.querySelector('main > header');
+   const source=root.querySelector('main > header');
    tools.append(...source.querySelectorAll('button:not([hidden])'));
    source.remove();
    const help=host.createElement('button');
@@ -251,7 +284,7 @@ async function start(){
    }
    actions.closest('.contact-actions').before(tools);
 
-   installBackupGuard(host,tools.querySelector('#peakBackup'));
+   installBackupGuard(peakContext,host,tools.querySelector('#peakBackup'));
    const guideKey='seer7.peak.backupGuideSeen';
    try {
      if (!localStorage.getItem(guideKey)) {
@@ -266,14 +299,13 @@ async function start(){
        showOnce();
      }
    } catch { /* Keep manual help available when storage is blocked. */ }
-   parent.dispatchEvent(new Event('resize'));
+   window.dispatchEvent(new Event('resize'));
    window.addEventListener('pagehide',()=>tools.remove(),{once:true});
  }
+ return {load(){size();requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')))}};
 }
-start().catch(e=>{document.body.textContent='巔峰圖鑑載入失敗，請重新整理。'+e.message;console.error(e)});
-
 // Mirror the atlas stats panel and reuse its matchup calculations and dialogs.
-function renderStats(pet,advanceStats,advanceLoadError,linked){
+function renderStats(root,pet,advanceStats,advanceLoadError,linked){
   const statsSection = document.createElement("section");
   statsSection.className = "seer-pet-info-section";
   const statNames = [
@@ -355,7 +387,7 @@ function renderStats(pet,advanceStats,advanceLoadError,linked){
           if (!linked || linked.advanced === advanced) return activateStatsTab(advanced, moveFocus);
           linked.change(advanced);
           // 切換魂印會重建詳情，將焦點交給新分頁。
-          document.getElementById(advanced ? advancedTab.id : normalTab.id)?.focus({preventScroll:true});
+          root.getElementById(advanced ? advancedTab.id : normalTab.id)?.focus({preventScroll:true});
       };
       [[normalTab, false], [advancedTab, true]].forEach(([tab, isAdvanced]) => {
           tab.addEventListener("click", () => chooseTab(isAdvanced));
@@ -386,11 +418,11 @@ function renderStats(pet,advanceStats,advanceLoadError,linked){
       }
   }
   appendMatchups(statsSection, Number(pet.type?.id));
-  document.getElementById('atlas-stats').replaceChildren(statsSection);
+  root.getElementById('atlas-stats').replaceChildren(statsSection);
 }
 
 // Only saved content changes count. Navigation preferences never set this flag.
-function installBackupGuard(host,button){
+function installBackupGuard(peakContext,host,button){
  const key='seer7.peak.unbacked.v1';
  const read=()=>{try{return localStorage.getItem(key)==='1'}catch{return false}};
  let draft=false,dirty=read(),target=null,skip=false;
@@ -433,7 +465,7 @@ function installBackupGuard(host,button){
    const tab=e.target.closest?.('button[data-lookup-mode]');
    if(skip||(!dirty&&!draft)||!tab||tab.dataset.lookupMode==='peak'||host.body.dataset.catalog!=='peak')return;
    e.preventDefault();e.stopImmediatePropagation();
-   if(draft&&!window.commitPeakEditor())return;
+   if(draft&&!peakContext.commitPeakEditor())return;
    target=tab;dialog.querySelector('[role=alert]').hidden=true;
    if(!dialog.open)dialog.showModal();
  }
@@ -446,7 +478,7 @@ function installBackupGuard(host,button){
  backup.onclick=async()=>{
    backup.disabled=leave.disabled=true;
    try{
-     if(await window.exportPeakBackup()){if(dialog.open)proceed()}
+     if(await peakContext.exportPeakBackup()){if(dialog.open)proceed()}
      else dialog.querySelector('[role=alert]').hidden=false;
    }finally{backup.disabled=leave.disabled=false}
  };
@@ -456,7 +488,7 @@ function installBackupGuard(host,button){
    win.removeEventListener('beforeunload',warn);
    dialog.remove();style.remove();
  },{once:true});
- window.peakGuard={
+ peakContext.peakGuard={
    changed:()=>set(true),
    draft:value=>{if(draft!==value){draft=value;render()}},
    exported:()=>{draft=false;set(false)}

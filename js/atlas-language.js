@@ -14,7 +14,7 @@ export function initLanguage({convertToSimplifiedChinese: simplify, convertToTra
     const skip = 'script,style,textarea,[contenteditable=true],[translate=no],.dnote,.cnote,.ld-name,.ld-title,option:not([value]),#atlas-language';
     let simplified = false;
     let dictionary;
-    let frameDocument;
+    let peakPage;
 
     function convert(node, field) {
         const current = field ? node.getAttribute(field) : node.data;
@@ -45,14 +45,12 @@ export function initLanguage({convertToSimplifiedChinese: simplify, convertToTra
     });
     function refresh() {
         observer.disconnect();
-        for (const doc of [document,frameDocument]) {
-            if (!doc?.body) continue;
-            doc.documentElement.lang = simplified ? 'zh-Hans' : 'zh-Hant';
-            for (const root of [doc.body,doc.querySelector('title')]) {
-                if (!root) continue;
-                visit(root);
-                if (simplified) observer.observe(root,{subtree:true,childList:true,characterData:true,attributeFilter:attributes});
-            }
+        document.documentElement.lang=simplified?'zh-Hans':'zh-Hant';
+        if(peakPage)peakPage.lang=document.documentElement.lang;
+        for (const root of [document.body, document.querySelector('title'), peakPage]) {
+            if (!root) continue;
+            visit(root);
+            if(simplified)observer.observe(root,{subtree:true,childList:true,characterData:true,attributeFilter:attributes});
         }
     }
     function render() {
@@ -75,8 +73,5 @@ export function initLanguage({convertToSimplifiedChinese: simplify, convertToTra
     });
     try { simplified = localStorage.getItem(key) === 'zh-Hans'; } catch {}
     render();
-    return frame => frame.addEventListener('load', () => {
-        frameDocument = frame.contentDocument;
-        refresh();
-    });
+    return page => {peakPage=page; refresh();};
 }

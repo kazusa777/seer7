@@ -17,14 +17,19 @@ async function feature(mode) {
  if(!pending.has(mode))pending.set(mode,(async()=>{
   const root=document.getElementById(sections[mode]);let instance;
   if(mode==='peak'){
-   const frame=document.createElement('iframe');
-   frame.title='巔峰圖鑑與配隊工作臺';
-   syncLanguage(frame);
-   frame.src='./assets/peak/index.html';
-   const size=()=>{if(!root.hidden)root.style.height=Math.max(360,innerHeight-root.getBoundingClientRect().top)+'px'};
-   window.addEventListener('resize',size);
-   root.replaceChildren(frame);
-   instance={load(){requestAnimationFrame(size)}};
+   root.setAttribute('aria-busy','true');
+   const placeholder=document.createElement('progress');
+   placeholder.setAttribute('aria-label','載入巔峰圖鑑');
+   placeholder.style.cssText='display:block;width:100%;height:4px;accent-color:var(--primary)';
+   const delay=setTimeout(()=>root.prepend(placeholder),180);
+   try{
+    const {mountPeak}=await import('../assets/peak/local.js');
+    instance=await mountPeak(root,converters,syncLanguage);
+   }finally{
+    clearTimeout(delay);
+    placeholder.remove();
+    root.removeAttribute('aria-busy');
+   }
   }
   if(mode==='seal'){const {initSeerMintmarks}=await import('./seer-mintmarks.js');instance=initSeerMintmarks(root,{...converters,getSeerServerSettings});}
 
@@ -80,6 +85,7 @@ function setDensity(compact){document.body.dataset.density=compact?'compact':'co
 try{setDensity(localStorage.getItem('seer-ui-density')==='compact');}catch{setDensity(false);}
 density.addEventListener('click',()=>setDensity(document.body.dataset.density!=='compact'));
 document.addEventListener('keydown',event=>{
+ if(current==='peak')return;
  const editing=event.target.matches('input,textarea,select,[contenteditable=true]');
  if(event.key==='/'&&!editing&&!event.ctrlKey&&!event.metaKey&&!document.querySelector('dialog[open],.admin-confirm-modal:not([hidden])')){
   event.preventDefault();const input=document.getElementById(sections[current]).querySelector('input[type=search]');input?.focus();input?.select();
@@ -97,5 +103,20 @@ document.getElementById('seer-lookup-results').addEventListener('keydown',event=
 initSelectionPickers();
 let initialCatalog='pet';
 try{initialCatalog=localStorage.getItem('seer7.lastCatalog')||'pet'}catch{}
+const route=new URL(location.href);
+if(route.searchParams.get('catalog')==='peak'){
+ initialCatalog='peak';
+ route.searchParams.delete('catalog');
+ history.replaceState(history.state,'',route);
+}
 const syncLanguage=initLanguage(converters);
 void choose(initialCatalog);
+
+// Warm static resources only. Read personal data on first visit.
+const peakTab=document.querySelector('[data-lookup-mode=peak]');
+const warmPeak=()=>!instances.has("peak")&&!pending.has("peak")&&import('../assets/peak/local.js').then(m=>m.preparePeak()).catch(()=>{});
+peakTab.addEventListener('pointerenter',warmPeak,{once:true});
+peakTab.addEventListener('focus',warmPeak,{once:true});
+if(initialCatalog!=='peak' && !navigator.connection?.saveData && !/2g/.test(navigator.connection?.effectiveType||'')){
+ setTimeout(()=>{if(!document.hidden&&!instances.has('peak'))warmPeak()},1600);
+}

@@ -1,4 +1,7 @@
-const DATA=window.peakData;
+export function mountView(peakRoot,peakPage,peakBody,panel,peakContext){
+peakRoot.addEventListener('error',e=>{if(e.target.hasAttribute?.('data-hide-missing'))e.target.hidden=true;else if(e.target.hasAttribute?.('data-peak-fallback'))imgFallback(e.target)},true);
+peakRoot.addEventListener('contextmenu',e=>{if(e.target.closest('[data-edit-note]')&&editNoteFromHero(e)===false)e.preventDefault()});
+const DATA=peakContext.peakData;
 // 圖鑑和陣容共用原型編號，詳情仍以各型態的資料編號讀取。
 function peakBaseKey(id){return String(id)==="13311" ? "3311" : String(id)}
 function formAliases(id){return Number(id)===3311 ? "13311 聖光靈神SP" : ""}
@@ -16,10 +19,7 @@ const FIELDS = SCHEMA.fields || [];
    詞表增刪、上限調整隻需改 editor_schema.json / core_roles.json。 */
 const ROLE_CLASS_KEYS = Object.keys(TERMS.classes || {});
 const ROLE_CLASS_SET = new Set(ROLE_CLASS_KEYS);
-/* class_max 沒有兜底值：schema 不寫就是不限個數（2026-12-11 用戶取消 3 個上限） */
-const ROLE_LIMIT_KEYS = {max: ["max", "role_max", 5], class_max: ["class_max", "role_class_max", null],
-                         custom_max: ["custom_max", "role_custom_max", 2],
-                         custom_len: ["custom_len", "role_custom_len", 20]};
+const ROLE_LIMIT_KEYS = {custom_len:["custom_len","role_custom_len",20]};
 const ROLE_FIELD = FIELDS.find(f => f.key === "roles") || {};
 /* 快捷特色詞的運行時列表：預設讀 schema（editor_schema.json#fields[roles].custom_presets），
    用戶在面板裏增刪後以 state/role_presets.json 為準（2026-12-11 用戶要求可編輯）。 */
@@ -32,12 +32,6 @@ function rolePresets(){
   }
   return ROLE_PRESETS.slice();
 }
-/* 相似定位的成員上限（劣勢對位不限數量）：只認 editor_schema.json#limits.pick_max，
-   缺了退回 role_max（同屬「一組最多幾隻」的口徑），再缺才用 6。
-   未到上限時行尾一直有「＋」，滿員後不再出現（2026-12-08 用戶口徑）。 */
-const PICK_MAX = (SCHEMA.limits && typeof SCHEMA.limits.pick_max === "number")
-  ? SCHEMA.limits.pick_max
-  : ((SCHEMA.limits && typeof SCHEMA.limits.role_max === "number") ? SCHEMA.limits.role_max + 1 : 6);
 const SYS_CFG = SCHEMA.system_edit || {};
 /* 體系名稱可否在編輯態修改：只認 schema（system_edit.name_editable），
    缺字段時按可改處理；代碼裏不再寫死 disabled。名稱長度上限同樣取 schema。 */
@@ -101,23 +95,33 @@ let libraryAdds = (() => {
   return Array.isArray(v) ? [...new Set([...LIB_ADDS_BASE, ...v.map(Number)])] : LIB_ADDS_BASE.slice();
 })();
 // 同定位精靈：用戶往當前精靈的相似定位組裏添加的成員與備註，可導出補丁落庫。
+// Personal rows, including explicit hides and cleared notes, override new defaults.
+function loadPickGroups(key, saved, defaults){
+  const groups = {};
+  for(const source of [loadJSON(key), saved, defaults]){
+    if(!source || typeof source !== 'object' || Array.isArray(source)) continue;
+    for(const [owner,rows] of Object.entries(source)){
+      if(!/^\d+$/.test(owner) || !Array.isArray(rows)) continue;
+      const list = groups[owner] ??= [];
+      const seen = new Set(list.map(row=>String(row.id)));
+      for(const row of rows){
+        if(!row || seen.has(String(row.id))) continue;
+        list.push({...row});
+        seen.add(String(row.id));
+      }
+    }
+  }
+  return groups;
+}
 const ROLE_KEY = EDIT_KEY + "_roles";
 const ROLE_ADDS_BASE = (DATA.role_adds && DATA.role_adds.groups) || {};
-let roleAdds = (() => {
-  const v = loadJSON(ROLE_KEY);
-  return (v && typeof v === "object" && !Array.isArray(v))
-    ? v : JSON.parse(JSON.stringify(ROLE_ADDS_BASE));
-})();
+let roleAdds = loadPickGroups(ROLE_KEY, DATA.role_adds?.savedGroups, ROLE_ADDS_BASE);
 let roleDirty = false;   // 只有用戶真的改過纔回寫，避免開頁時用舊 DATA 覆蓋目錄
 /* 被剋制精靈：剋制這隻精靈的對手（天敵）。與相似定位同一套交互，
    但資料沒有內置分組（屬性相剋表不在本地），所以整組都由用戶維護。 */
 const COUNTER_KEY = EDIT_KEY + "_counters";
 const COUNTER_ADDS_BASE = (DATA.counter_adds && DATA.counter_adds.groups) || {};
-let counterAdds = (() => {
-  const v = loadJSON(COUNTER_KEY);
-  return (v && typeof v === "object" && !Array.isArray(v))
-    ? v : JSON.parse(JSON.stringify(COUNTER_ADDS_BASE));
-})();
+let counterAdds = loadPickGroups(COUNTER_KEY, DATA.counter_adds?.savedGroups, COUNTER_ADDS_BASE);
 let counterDirty = false;
 let libContext = "list";        // "list"＝列表末尾＋；"role"＝同定位；"counter"＝被剋制；"lineup"＝陣容空位
 const nodeOf = k => allMap.get(String(k)) || null;
@@ -128,8 +132,8 @@ const nodeOf = k => allMap.get(String(k)) || null;
 const inListOf = k => { const n = nodeOf(k); return !!n && !isDeleted(n.k); };
 const ratingOf = n => String((n && n.rating) || "").trim() || "未評級";
 /* ---------- 小工具（全文件共用） ---------- */
-const peakControls = new Map([...document.querySelectorAll('main > header button')].map(btn=>[btn.id,btn]));
-const $ = id => peakControls.get(id) || document.getElementById(id);
+const peakControls = new Map([...peakRoot.querySelectorAll('main > header button')].map(btn=>[btn.id,btn]));
+const $ = id => peakControls.get(id) || peakRoot.getElementById(id);
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const sid = v => String(v == null ? "" : v);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -164,7 +168,7 @@ function saveJSON(k,v){
     const next = v == null ? null : JSON.stringify(v);
     const changed = localStorage.getItem(k) !== next;
     next == null ? localStorage.removeItem(k) : localStorage.setItem(k,next);
-    if(changed && window.peakGuard && peakBackupKeys().includes(k)) window.peakGuard.changed();
+    if(changed && peakContext.peakGuard && peakBackupKeys().includes(k)) peakContext.peakGuard.changed();
     if([EDIT_KEY, DEL_KEY, SYS_KEY, LIB_KEY, ROLE_KEY, COUNTER_KEY, EDGE_KEY].includes(k)){
       try{ scheduleProjectSave(); }catch(e){}
     }
@@ -300,7 +304,7 @@ function applyLibraryAdds(){
   });
   const seen = new Set(list.map(n => String(n.k)));
   modeOnlyIds.clear();
-  for(const id of Object.values(serverRules).flatMap(server=>[...Object.keys(server.master.costs).map(Number),...server.expert.ban])){
+  for(const id of Object.values(serverRules).flatMap(server=>[...Object.keys(server.master.costs).map(Number),...server.expert.ban,...Object.values(server.rules).flat()])){
     if(!seen.has(String(id)) && !libraryAdds.includes(id))modeOnlyIds.add(id);
   }
   [...libraryAdds,...modeOnlyIds].forEach(id => {
@@ -379,11 +383,6 @@ function addToPick(kind, target){
   const [owner,sid] = pairFor(kind,state.sel,target);
   if(!isMatchup(kind) && String(sid) === owner){
     toast("不能把自己加進" + pickLabel(kind));
-    return false;
-  }
-  // 到上限就攔住（行尾的「＋」此時已經不顯示，但庫面板裏仍可能點到「添加」）
-  if(!isMatchup(kind) && pickActiveIds(kind, owner).length >= PICK_MAX){
-    toast(pickLabel(kind) + "最多 " + PICK_MAX + " 隻，先右鍵移出一個再加");
     return false;
   }
   const store = pickStore(kind);
@@ -589,7 +588,7 @@ function libMatched(){
   const memberIds = pickKind ? new Set(pickActiveIds(pickKind, state.sel)) : null;
   const out = LIBRARY.filter(x => {
     if(Number(x.id)===13311)return false;
-    if(q && !window.peakMatchesAlias(peakBaseKey(x.id),q) && ![x.name, x.id, x.attr, formAliases(x.id)].join(" ").toLowerCase().includes(q)) return false;
+    if(q && !peakContext.peakMatchesAlias(peakBaseKey(x.id),q) && ![x.name, x.id, x.attr, formAliases(x.id)].join(" ").toLowerCase().includes(q)) return false;
     if(LIB_FILTER.attr.size && !attrFilterHit(x.attr, LIB_FILTER.attr)) return false;
     if(LIB_FILTER.tags.size && !tagFilterHit(SOUL_TAGS[String(x.id)] || [], LIB_FILTER.tags)) return false;
     if(LIB_FILTER.rating && !libRating(x).includes(LIB_FILTER.rating)) return false;
@@ -639,7 +638,7 @@ function renderLibraryResults(reset, appendFrom = 0){
       : `<button type="button" data-add="${esc(x.id)}"${disabled ? " disabled" : ""}>${disabled ? "已添加" : "添加"}</button>`;
     const av = imgChain([x.avatar], "head", x.id);
     const img = av.src
-      ? `<img src="${esc(av.src)}" data-fb="${esc(av.fb)}" data-name="${esc(x.name)}" loading="lazy" decoding="async" alt="" onerror="imgFallback(this)">`
+      ? `<img src="${esc(av.src)}" data-fb="${esc(av.fb)}" data-name="${esc(x.name)}" loading="lazy" decoding="async" alt="" data-peak-fallback>`
       : `<i>${esc(String(x.name || "?").slice(0, 1))}</i>`;
     return `<div class="lrow" data-id="${esc(x.id)}" title="${esc(x.name)} · #${esc(x.id)} · ${esc(x.attr || "")}">
       <span class="lav">${img}</span>
@@ -714,7 +713,7 @@ const GH_PET_ALT = [
 ];
 const IMG_URLS = new Map();   // 拉取時補齊的圖像：kind:id -> blob URL
 function imgChain(primary,kind,id){
-  const src='../../assets/offline/monster/'+kind+'/'+window.peakMediaId(kind,Number(id))+'.'+window.peakFormat;
+  const src='./assets/offline/monster/'+kind+'/'+window.peakMediaId(kind,Number(id))+'.'+peakContext.peakFormat;
   return {src,fb:primary.filter(x=>x&&x.startsWith('data:image/')).join('|')};
 }
 function imageMemo(kind, id){ return IMG_URLS.get(kind + ":" + Number(id)) || ""; }
@@ -745,7 +744,7 @@ function warmPeakPortrait(event){
   if(event.type === 'pointerover') portraitTimer = setTimeout(warm, 55);
   else warm();
 }
-for(const type of ['pointerover','pointerdown','focusin']) document.addEventListener(type,warmPeakPortrait);
+for(const type of ['pointerover','pointerdown','focusin']) peakRoot.addEventListener(type,warmPeakPortrait);
 function portraitOf(n){
   const im = (mediaRow(n).images)||{}, lib = libOf(n);
   return imgChain([imageMemo("body", n && n.id), im.portrait, n.portrait, lib.portrait], "body", n && n.id);
@@ -845,7 +844,7 @@ function soulVariantToggleHtml(n){
 function setSoulVariant(petId, soulId){
   const n = nodeOf(String(petId)) || effective(String(petId));
   if(!n) return;
-  const previous=document.querySelector('.soulboost [aria-pressed=true]');
+  const previous=peakRoot.querySelector('.soulboost [aria-pressed=true]');
   const from=previous?.offsetLeft;
   soulPicks[String(n.id)] = String(soulId);
   // 不寫 localStorage：預設永遠是強化版，手動切換隻在本次會話有效
@@ -854,12 +853,12 @@ function setSoulVariant(petId, soulId){
   termOwnerSig = "";
   termRuntimeSig = "";
   renderHero();
-  const active=document.querySelector('.soulboost [aria-pressed=true]');
+  const active=peakRoot.querySelector('.soulboost [aria-pressed=true]');
   if(active && previous && !matchMedia('(prefers-reduced-motion: reduce)').matches){
     active.style.setProperty('--slide-x',(from-active.offsetLeft)+'px');
     active.style.setProperty('--slide-scale',previous.offsetWidth/active.offsetWidth);
     active.classList.add('slide-in');
-    document.querySelector('#hero .soul')?.animate([{opacity:.55},{opacity:1}],{duration:190});
+    peakRoot.querySelector('#hero .soul')?.animate([{opacity:.55},{opacity:1}],{duration:190});
   }
 }
 /* 預設只顯示**最新一版**；只有確實存在多條魂印的精靈（如 3592 幽冥帝尊·修羅）
@@ -1331,8 +1330,8 @@ function attrIconHtml(name, cls, typeId){
   // 不帶 assets/，屬性圖標全靠這條鏈（2026-12-06）。不帶 data-name，兜底全失敗時
   // imgFallback 只隱藏圖標、不塞首字佔位（徽標裏已經有文字）。
   const fb = [GH_TYPE, ...GH_TYPE_ALT].map(b => `${b}${id}.png`).join("|");
-  return `<img class="${cls || "fic"}" src="${id=='prop'?'../icons/skills/attribute.png':'../icons/types/'+id+'.png'}"` +
-    ` data-fb="" onerror="imgFallback(this)" alt="">`;
+  return `<img class="${cls || "fic"}" src="${id=='prop'?'./assets/icons/skills/attribute.png':'./assets/icons/types/'+id+'.png'}"` +
+    ` data-fb="" data-peak-fallback alt="">`;
 }
 /* 屬性徽標：圖標 + 文字。多屬性（如「次元龍」）拆成兩枚圖標，文字仍連寫。 */
 function attrChipHtml(attr, opts){
@@ -1460,7 +1459,7 @@ function resetFilter(){
   FILTER.bans.clear(); FILTER.costs.clear(); FILTER.expert.clear();
   tagOnly = "";
   const i = $("fRating"); if(i) i.value = "";
-  document.querySelectorAll("#fBody .fopt.on").forEach(x => x.classList.remove("on"));
+  peakRoot.querySelectorAll("#fBody .fopt.on").forEach(x => x.classList.remove("on"));
   const tp = $("tagPeek");
   if(tp && !tp.hidden) renderTagPeek();
   applyFilter();
@@ -1475,7 +1474,7 @@ function tpRowHtml(id){
   const rt = node ? ratingOf(effective(k) || node) : "";
   return `<li class="tpitem${state.sel === k ? " on" : ""}" data-k="${esc(k)}">
     <span class="av">${img.src
-      ? `<img src="${esc(img.src)}" data-fb="${esc(img.fb)}" data-name="${esc(lib.name || "")}" onerror="imgFallback(this)">`
+      ? `<img src="${esc(img.src)}" data-fb="${esc(img.fb)}" data-name="${esc(lib.name || "")}" data-peak-fallback>`
       : `<i>${esc(String(lib.name || "?").slice(0,1))}</i>`}</span>
     <span class="nm">${esc(lib.name || ("#" + id))}</span>
     <span class="idn">#${esc(id)}</span>
@@ -1574,7 +1573,7 @@ function filtered(){
       const ex = pst.includes("expert") ? "yes" : "no";
       if(!FILTER.expert.has(ex)) return false;
     }
-    return !q || searchTextOf(n).includes(q) || window.peakMatchesAlias(peakBaseKey(n.id),q);
+    return !q || searchTextOf(n).includes(q) || peakContext.peakMatchesAlias(peakBaseKey(n.id),q);
   }).sort((a,b)=>{
     const byId=(Number(b.id)||0)-(Number(a.id)||0);
     if(FILTER.bans.size<2 && FILTER.costs.size<2)return byId;
@@ -1585,7 +1584,7 @@ function peakCardHtml(n){
     const av = avatarOf(n);   // 每隻只算一次，避免 map 裏重複取同一份頭像資訊
     const pk = peakCornerBadge(n.id);
     const pc = peakMode==="master" ? "" : peakCostBadgeHtml(n.id);
-    return `<span class="av">${av.src?`<img src="${esc(av.src)}" data-fb="${esc(av.fb)}" data-name="${esc(n.name)}" loading="lazy" decoding="async" onerror="imgFallback(this)">`:`<i>${esc(n.name.slice(0,1))}</i>`}</span>
+    return `<span class="av">${av.src?`<img src="${esc(av.src)}" data-fb="${esc(av.fb)}" data-name="${esc(n.name)}" loading="lazy" decoding="async" data-peak-fallback>`:`<i>${esc(n.name.slice(0,1))}</i>`}</span>
       <span class="corner-type">${attrIconHtml(n.attr,"fic",LIB_MAP.get(Number(n.id))?.typeId)}</span>
       ${pk}<span class="limits">${peakExpertBadgeHtml(n.id)}</span>
       <span class="nm">${esc(n.name)}</span>
@@ -1604,7 +1603,7 @@ function renderList(){
     : `<li class="empty">${(DATA.nodes||[]).length ? "沒有匹配" : "暫無精靈，點下方 ＋ 從精靈庫添加"}</li>`;
   $("list").innerHTML = body
     + `<li class="addrow" id="addSpirit" title="從精靈庫添加新精靈">＋</li>`;
-  const cur = document.querySelector("#list li.on");
+  const cur = peakRoot.querySelector("#list li.on");
   if(cur) cur.scrollIntoView({block:"nearest"});
   requestAnimationFrame(snapPickerScroll);
 }
@@ -1628,24 +1627,24 @@ function snapPickerScroll(){
 /* 選中不重建列表：當前名單行 × 頭像，每換一隻就 innerHTML 一次要 30ms。
    這裏只翻轉 .on，列表行數對不上（篩選/搜尋變了）才退回整繪。 */
 function renderListSelection(){
-  const rows = document.querySelectorAll("#list li[data-k]");
+  const rows = peakRoot.querySelectorAll("#list li[data-k]");
   // 首屏 select() 早於第一次 renderList：visible 為空時先把列表鋪出來
   if(!state.visible.length || rows.length !== state.visible.length){ renderList(); return; }
   rows.forEach(el => {
     el.classList.toggle("on", el.getAttribute("data-k") === peakBaseKey(state.sel));
     el.classList.toggle("cursor", state.kbd && Number(el.getAttribute("data-i")) === state.cursor);
   });
-  const on = document.querySelector("#list li.on");
+  const on = peakRoot.querySelector("#list li.on");
   if(on) on.scrollIntoView({block:"nearest"});
   requestAnimationFrame(snapPickerScroll);
 }
 /* ↑↓ 只換 cursor 高亮，不重繪列表 */
 function renderCursor(){
   state.kbd = true;
-  document.querySelectorAll("#list li[data-k]").forEach(el => {
+  peakRoot.querySelectorAll("#list li[data-k]").forEach(el => {
     el.classList.toggle("cursor", state.kbd && Number(el.getAttribute("data-i")) === state.cursor);
   });
-  const cur = document.querySelector("#list li.cursor");
+  const cur = peakRoot.querySelector("#list li.cursor");
   if(cur) cur.scrollIntoView({block:"nearest"});
   requestAnimationFrame(snapPickerScroll);
 }
@@ -1659,30 +1658,19 @@ let raceAdvExtra = (() => {
   return v && typeof v === "object" && !Array.isArray(v) ? v : {};
 })();
 // Per-server rules use pet IDs. null means unpublished, not an empty ban list.
-const twMasterPoints = {
-  35: [4186,4554,4677,5000],
-  20: [4766,4762,4622,4354,4258,4125,4004,3739,3711,3577,3550,3516],
-  10: [4797,4808,4717,4712,4697,4644,4643,4605,4586,4468,4358,4163,4126,3986,3983,3954,3896,3886,3847,3788,3741,3683,3673,3637,3586,3541,3524,3491,3432,3407,3311,3291,3237,3056],
-  6: [4861,4853,4840,4816,4761,4732,4706,4676,4635,4633,4620,4604,4600,4599,4574,4541,4535,4517,4515,4510,4500,4498,4496,4450,4421,4386,4364,4355,4333,4329,4288,4275,4219,4187,4184,4169,4147,3941,3932,3797,3763,3740,3724,3697,3670,3623,3613,3488,3467,3430,3425,3414,3022,2987],
-};
-const cnMasterPoints = {
-  30: [5000,4800,4554,4186,4000,3577],
-  20: [4930,4903,4766,4762,4677,4622,4444,4258,4004,3986,3788,3711,3550,3516,3432,3311],
-  10: [4933,4921,4872,4808,4797,4717,4712,4697,4644,4643,4605,4586,4496,4468,4358,4354,4163,4126,4125,3954,3896,3847,3797,3741,3739,3683,3673,3637,3586,3541,3524,3491,3425,3291,3237,3056],
-  6: [4956,4915,4912,4911,4902,4875,4866,4865,4861,4853,4840,4816,4761,4732,4706,4676,4661,4633,4620,4604,4600,4574,4541,4535,4517,4515,4510,4500,4498,4450,4386,4364,4361,4355,4333,4329,4288,4275,4219,4187,4184,4169,4147,3983,3941,3932,3886,3763,3740,3724,3705,3623,3613,3488,3467,3430,3414,3407,3022,2987],
-};
 function masterCosts(groups){
   return Object.fromEntries(Object.entries(groups).flatMap(
     ([points,ids])=>ids.map(id=>[id,Number(points)])));
 }
-const twMasterCosts = masterCosts(twMasterPoints);
-const cnMasterCosts = masterCosts(cnMasterPoints);
 const modeOnlyIds = new Set();
-const serverRules = {
-  tw: {label:"台服", expert:{ban:[5000,3577,4554,4186,4622,3550,4004,4677,4762,4354,4258,3516,4766,3711,3432,3056,4125,4797,3739,3524,4717,3541,4808,4586,3847,3986,3683,3637]}, master:{costs:twMasterCosts}, rules:{"ban":[5000,4186,3516],"ban2":[4762,4717,4677,4644,4622,4586,4554,4468,3847,3577,3550,3524],"ban3":[4853,4808,4797,4766,4732,4712,4697,4643,4633,4605,4510,4500,4421,4355,4126,3986,3954,3886,3788,3741,3739,3670,3637,3586,3541,3507,3291,3056]}},
-  cn: {label:"陸服", expert:{ban:[3637,3683,4468,4125,3986,3056,4766,4717,4712,3432,4586,3577,4354,3541,3739,3847,4903,4921,4677,4762,4258,3550,4444,4554,4930,3311,3516,4004,5000,4622,4000,4800,4186]}, master:{costs:cnMasterCosts}, rules:{"ban":[4186,4800,4000],"ban2":[4622,4677,4762,4258,3550,4444,4554,4930,3311,3516,4004,5000],"ban3":[4126,4797,4496,4808,3741,4644,4933,4163,3683,4468,4125,3986,3056,4766,4717,4712,3432,4586,3577,4354,3541,3739,3847,4903,4921]}}
-};
-// rules: {ban:[], ban2:[], ban3:[], expert:[], costs:{}, limit:90}
+const serverRules = Object.fromEntries(Object.entries(peakContext.peakRuleSnapshot).map(([region, data])=>[
+  region, {
+    label:region==="tw"?"台服":"陸服",
+    periods:Object.fromEntries(Object.entries(data).map(([mode,row])=>[mode,row.display])),
+    rules:data.competitive.groups, expert:data.expert.groups,
+    master:{costs:masterCosts(data.master.groups)}
+  }
+]));
 const regionKey = "seer7.peak.region";
 let region = "tw";
 try{if(localStorage.getItem(regionKey)==="cn")region="cn"}catch{}
@@ -1696,7 +1684,10 @@ let activeRules, regionalPets;
 function useRegion(code){
   region=code;
   activeRules=rulesFor(serverRules[code]);
-  document.querySelectorAll("#peak-mode button,#ld-mode button").forEach(btn=>btn.setAttribute("aria-pressed",String(btn.dataset.mode===peakMode)));
+  peakRoot.querySelectorAll("#peak-mode button,#ld-mode button").forEach(btn=>{
+    btn.setAttribute("aria-pressed",String(btn.dataset.mode===peakMode));
+    btn.title=serverRules[code].label+peakModes[btn.dataset.mode]+" · 圖鑑期次 "+serverRules[code].periods[btn.dataset.mode];
+  });
   regionalPets=new Map();
   const row=id=>{
     const key=String(id);
@@ -1708,13 +1699,13 @@ function useRegion(code){
       for(const id of activeRules[state]||[])row(id).states.push(state);
     for(const [id,cost] of Object.entries(activeRules.costs||{}))row(id).cost=cost;
   }
-  document.querySelectorAll("#peak-region button,#ld-region button").forEach(btn=>btn.setAttribute("aria-pressed",String(btn.dataset.server===code)));
+  peakRoot.querySelectorAll("#peak-region button,#ld-region button").forEach(btn=>btn.setAttribute("aria-pressed",String(btn.dataset.server===code)));
 }
 function peakRowOf(id){return regionalPets.get(peakBaseKey(id))||null}
 function peakCornerBadge(id){
   if(peakMode==="master"){
     const cost=peakRowOf(id)?.cost;
-    return cost ? `<span class="master-score score-${cost}" role="img" aria-label="${cost}點" title="大師模式 ${cost} 點">${cost===30?"30":""}</span>` : "";
+    return cost ? `<span class="master-score score-${cost}" role="img" aria-label="${cost}點" title="大師模式 ${cost} 點"></span>` : "";
   }
   const type=peakRowOf(id)?.states.find(s=>s==="ban"||s==="ban2"||s==="ban3");
   if(!type)return "";
@@ -1780,13 +1771,13 @@ function renderHero(){
   const noteText = displayNoteOf(n);
   box.innerHTML = `<div class="hero">
       <div class="portrait">
-        <div class="pframe">${po.src?`<img fetchpriority="high" decoding="async" src="${esc(po.src)}" data-fb="${esc(po.fb)}" data-name="${esc(n.name)}" onerror="imgFallback(this)">`:`<div class="none">暫無立繪</div>`}
+        <div class="pframe">${po.src?`<img fetchpriority="high" decoding="async" src="${esc(po.src)}" data-fb="${esc(po.fb)}" data-name="${esc(n.name)}" data-peak-fallback>`:`<div class="none">暫無立繪</div>`}
           <div class="povl"><h2>${esc(n.name)}</h2>${attrChipHtml(n.attr, {onDark:true})}<span class="rt-big">${esc(ratingOf(n))}</span>${peakFormsHtml(n.id)}${peakStatusHtml(n.id)}</div>
         </div>
         <div class="stats-column">
           <div id="atlas-stats"></div>
           ${showNote ? `<div class="noteblock"><div class="soulhead"><h4 class="sub">備註</h4></div>
-      <div class="dnote" title="右鍵編輯備註" oncontextmenu="return editNoteFromHero(event)">${esc(noteText)}</div></div>` : ""}
+      <div class="dnote" title="右鍵編輯備註" data-edit-note>${esc(noteText)}</div></div>` : ""}
         </div>
       </div>
       <div>
@@ -1794,7 +1785,7 @@ function renderHero(){
         <div class="deftags">${tags.length
           ? tags.map(t => `<span class="dtag${clsSet.has(t) ? "" : " own"}">${esc(t)}</span>`).join("")
           : `<span class="muted">未標註</span>`}</div>
-        <div class="soulhead"><h4 class="sub">魂印</h4>${chosen && DATA.sealImages[chosen.id]?.path ? `<img class="seal-icon" src="../../${esc(DATA.sealImages[chosen.id].path)}" alt="魂印 #${esc(chosen.id)}" onerror="this.hidden=true">` : ""}${soulVariantToggleHtml(n)}${soulTagsHtml(n)}</div>
+        <div class="soulhead"><h4 class="sub">魂印</h4>${chosen && DATA.sealImages[chosen.id]?.path ? `<img class="seal-icon" src="./${esc(DATA.sealImages[chosen.id].path)}" alt="魂印 #${esc(chosen.id)}" data-hide-missing>` : ""}${soulVariantToggleHtml(n)}${soulTagsHtml(n)}</div>
         <div class="soul">${soulBlockHtml(soul)}</div>
         <button type="button" class="soultoggle" id="soulToggle" hidden>展開全文</button>
         <div id="peak-soul" class="seer-pet-soulmark-card"></div>
@@ -1802,10 +1793,10 @@ function renderHero(){
       </div>
     </div>
     `;
-  window.renderPeakSkills(n.id,rows);
-  window.stylePeakSoul(box.querySelector(".soul"),chosen);
+  peakContext.renderPeakSkills(n.id,rows);
+  peakContext.stylePeakSoul(box.querySelector(".soul"),chosen);
   const versions = soulVersionsOf(n);
-  window.renderPeakStats(n.id, versions.length < 2 ? null : {
+  peakContext.renderPeakStats(n.id, versions.length < 2 ? null : {
     advanced: chosen.id !== versions[0].id,
     change(advanced){
       setSoulVariant(n.id, versions[advanced ? versions.length-1 : 0].id);
@@ -1816,14 +1807,14 @@ function renderHero(){
 /* 魂印框預設封頂（長文本會把右列撐高、左側立繪下方留一大片空白）；
    內容真的溢出時才顯示「展開全文」，點開恢復完整閱讀，再點收起。 */
 function syncSoulToggle(){
-  const box = document.querySelector(".hero .soul"), btn = $("soulToggle");
+  const box = peakRoot.querySelector(".hero .soul"), btn = $("soulToggle");
   if(!box || !btn) return;
   if(box.classList.contains("soulfull")){ btn.hidden = false; btn.textContent = "收起"; return; }
   btn.hidden = box.scrollHeight <= box.clientHeight + 4;
   btn.textContent = "展開全文";
 }
 function toggleSoulFull(){
-  const box = document.querySelector(".hero .soul");
+  const box = peakRoot.querySelector(".hero .soul");
   if(!box) return;
   box.classList.toggle("soulfull");
   syncSoulToggle();
@@ -1832,7 +1823,7 @@ function toggleSoulFull(){
    卡片寬高與網格間距的唯一定義在 CSS 變量裏（--node-w/--card-w/--grid-gap），
    這裏讀一次轉成數字供佈局算法用；要改卡片尺寸只改 :root，不要在下面各處寫數字。 */
 const GEO = (() => {
-  const cs = getComputedStyle(document.documentElement);
+  const cs = getComputedStyle(peakPage);
   const num = (name, fallback) => {
     const v = parseFloat(cs.getPropertyValue(name));
     return Number.isFinite(v) ? v : fallback;
@@ -1973,7 +1964,7 @@ function graphCard(n, x, y){
   if(!n) return "";
   const av = avatarOf(n);
   const img = av.src
-    ? `<img src="${esc(av.src)}" data-fb="${esc(av.fb)}" data-name="${esc(n.name)}" onerror="imgFallback(this)">`
+    ? `<img src="${esc(av.src)}" data-fb="${esc(av.fb)}" data-name="${esc(n.name)}" data-peak-fallback>`
     : `<span>${esc(n.name.slice(0,1))}</span>`;
   return `<div class="gnode" data-k="${esc(n.k)}" style="left:${x}px;top:${y}px">
     <div class="im">${img}</div><div class="nm">${esc(n.name)}</div>
@@ -2023,7 +2014,7 @@ function applyGraphZoom(box, k){
   return v;
 }
 function applyGraphZoomAll(){
-  document.querySelectorAll("#systemsView .gbox").forEach(box => {
+  peakRoot.querySelectorAll("#systemsView .gbox").forEach(box => {
     applyGraphZoom(box, zoomGet("sys:" + (box.getAttribute("data-gkey") || "")));
   });
 }
@@ -2076,7 +2067,7 @@ function measureNotes(rows){
   if(!rows.length) return out;
   const box = document.createElement("div");
   box.style.cssText = "position:absolute;left:-9999px;top:0;visibility:hidden;pointer-events:none";
-  document.body.appendChild(box);
+  peakBody.appendChild(box);
   try{
     rows.forEach(n => {
       const el = document.createElement("div");
@@ -2311,7 +2302,7 @@ function memberCardHtml(c){
   // 走完整的兜底鏈（本地 assets → CDN）：以前只取 .src、沒帶 data-fb，
   // 「純程序沒素材」的桌面版裏這些卡片頭像會直接空掉（2026-12-06）。
   const av = node ? avatarOf(node) : imgChain([lib.avatar], "head", c.id);
-  const img = av.src ? `<img src="${esc(av.src)}" data-fb="${esc(av.fb)}" onerror="imgFallback(this)">`
+  const img = av.src ? `<img src="${esc(av.src)}" data-fb="${esc(av.fb)}" data-peak-fallback>`
     : `<span>${esc(String(name).slice(0,1))}</span>`;
   // 屬性只留圖標、貼在名字同行最右（2026-12-08 用戶口徑：壓在頭像上的膠囊不好看）；
   // 組合屬性優先用合併圖標，沒有就退回第一個屬性的圖標，文字放進 title 懸浮提示。
@@ -2345,11 +2336,10 @@ function renderPickBlock(kind, boxId, title, addText){
     box.innerHTML = head + emptyPlus(boxId, addText);
     return;
   }
-  const room = isMatchup(kind) || cards.length < PICK_MAX;
   box.innerHTML = head +
     '<div class="rolecards">' +
     cards.map(memberCardHtml).join("") +
-    (room ? `<div class="addtile" data-plus="${esc(boxId)}" role="button" tabindex="0" title="${esc(addText)}" aria-label="${esc(addText)}"><span>＋</span></div>` : "") +
+    `<div class="addtile" data-plus="${esc(boxId)}" role="button" tabindex="0" title="${esc(addText)}" aria-label="${esc(addText)}"><span>＋</span></div>` +
     `</div>`;
 }
 function renderRoles(){
@@ -2423,7 +2413,7 @@ function splitRoleTags(tags){
 /* 從編輯器 DOM 讀定位：已選 chip ＋ 還沒提交的輸入框，統一拆分回兩個字段。
    編輯器沒打開（box 不存在）時返回 null，調用方保留原值，避免誤清空。 */
 function readRoleChips(){
-  const box = document.querySelector('#fields .chipeditor[data-key="roles"]');
+  const box = peakRoot.querySelector('#fields .chipeditor[data-key="roles"]');
   if(!box) return null;
   const picked = Array.from(box.querySelectorAll(".echip")).map(x => x.getAttribute("data-v"));
   const pending = Array.from(box.querySelectorAll(".owninput"))
@@ -2488,10 +2478,10 @@ function editNoteFromHero(ev){
   return false;
 }
 let editorBefore;
-window.commitPeakEditor=commitEditor;
+peakContext.commitPeakEditor=commitEditor;
 function updateEditorDraft(){
   if($("editModal").classList.contains("on"))
-    window.peakGuard?.draft(JSON.stringify(collectEditor())!==editorBefore);
+    peakContext.peakGuard?.draft(JSON.stringify(collectEditor())!==editorBefore);
 }
 $("fields").addEventListener("input",updateEditorDraft);
 $("fields").addEventListener("click",()=>queueMicrotask(updateEditorDraft));
@@ -2543,6 +2533,7 @@ function openEditor(focusKey){
       : `<span class="empty" style="padding:2px">—</span>`}</div></div>`);
   $("btnDelSpirit").textContent = isDeleted(n.k) ? "恢復精靈" : "刪除精靈";
   $("editModal").classList.add("on");
+  $("editX").focus({preventScroll:true});
   editorBefore = JSON.stringify(collectEditor());
   // 從某塊內容右鍵進來時（目前只有備註），滾到那個字段並聚焦，光標放到末尾
   if(focusKey){
@@ -2563,7 +2554,7 @@ function closeEditor(autoSave){
     renderAll();
   }
   $("editModal").classList.remove("on");
-  window.peakGuard?.draft(false);
+  peakContext.peakGuard?.draft(false);
 }
 function collectEditor(){
   const n = effective(state.sel) || {};
@@ -2578,12 +2569,12 @@ function collectEditor(){
     }
     if(!EDIT_FIELD_SET.has(key)){ out[key] = n[key] !== undefined ? n[key] : (spec.type==="multi_enum"||spec.type==="lines"?[]:""); return; }
     if(spec.uitype === "skills"){
-      out[key] = Array.from(document.querySelectorAll(`#fields .skpick[data-key="${key}"] input[type=checkbox]`))
+      out[key] = Array.from(peakRoot.querySelectorAll(`#fields .skpick[data-key="${key}"] input[type=checkbox]`))
         .filter(x => x.checked).map(x => x.value);
     }else if(spec.type === "multi_enum"){
-      out[key] = Array.from(document.querySelectorAll(`#fields .chipeditor[data-key="${key}"] .echip`)).map(x=>x.getAttribute("data-v"));
+      out[key] = Array.from(peakRoot.querySelectorAll(`#fields .chipeditor[data-key="${key}"] .echip`)).map(x=>x.getAttribute("data-v"));
     }else{
-      const el = document.querySelector(`#fields [data-f="${key}"]`);
+      const el = peakRoot.querySelector(`#fields [data-f="${key}"]`);
       const raw = el ? el.value : "";
       out[key] = (spec.type === "lines") ? String(raw).split("\n").map(x=>x.trim()).filter(Boolean) : String(raw).trim();
     }
@@ -2597,20 +2588,13 @@ function commitEditor(){
   if(JSON.stringify(v)===editorBefore)return true;
   const spec = FIELDS.find(f => f.key === "roles") || {};
   const lim = SCHEMA.limits || {};
-  const maxAll = spec.max != null ? spec.max : (lim.role_max || 3);
-  const maxOwn = spec.custom_max != null ? spec.custom_max : (lim.role_custom_max || 2);
   const ownLen = spec.custom_len != null ? spec.custom_len : (lim.role_custom_len || 20);
-  const maxCls = roleLimit("class_max");
-  const total = roleTagsOf({classes: v.classes, roles: v.roles}).length;
-  if(total > maxAll){ $("editErr").textContent = "定位最多 " + maxAll + " 個"; return false; }
-  if(maxCls != null && (v.classes || []).length > maxCls){ $("editErr").textContent = "定位分類最多 " + maxCls + " 個"; return false; }
-  if((v.roles || []).length > maxOwn){ $("editErr").textContent = "特色最多 " + maxOwn + " 條"; return false; }
   const tooLong = (v.roles || []).find(x => String(x).length > ownLen);
   if(tooLong){ $("editErr").textContent = "特色「" + tooLong + "」超過 " + ownLen + " 字"; return false; }
   const prev = edits[state.sel];
   if(!prev || JSON.stringify(prev) !== JSON.stringify(v)){ edits[state.sel] = v; saveEdits(); }
   editorBefore=JSON.stringify(v);
-  window.peakGuard?.draft(false);
+  peakContext.peakGuard?.draft(false);
   return true;
 }
 
@@ -2633,7 +2617,7 @@ function toast(msg){
 function sysCandidates(){
   const q = String($("sysQ").value||"").trim().toLowerCase();
   return (DATA.nodes||[]).filter(n => !isDeleted(n.k)
-    && (!q || searchTextOf(n).includes(q) || window.peakMatchesAlias(peakBaseKey(n.id),q))
+    && (!q || searchTextOf(n).includes(q) || peakContext.peakMatchesAlias(peakBaseKey(n.id),q))
     && attrFilterHit(n.attr, SYS_FILTER.attr))
     .sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0));   // 體系管理的精靈候選同樣序號倒序
 }
@@ -2663,7 +2647,7 @@ function appendSysRows(limit){
     const used = graph.nodes.some(x => String(x.id)===String(n.id));
     const av = avatarOf(n);
     return `<button type="button" class="sres${used?" used":""}" title="${esc(n.name)} · #${esc(n.id)}" data-id="${esc(n.id)}" draggable="true"${used?" disabled":""}>
-      <span class="simg">${av.src?`<img loading="lazy" decoding="async" src="${esc(av.src)}" data-fb="${esc(av.fb)}" onerror="imgFallback(this)">`:`<i>${esc(n.name.slice(0,1))}</i>`}</span>
+      <span class="simg">${av.src?`<img loading="lazy" decoding="async" src="${esc(av.src)}" data-fb="${esc(av.fb)}" data-peak-fallback>`:`<i>${esc(n.name.slice(0,1))}</i>`}</span>
       <span class="sname">${esc(n.name)}</span><span class="srt">#${esc(n.id)}</span></button>`;
   }).join(""));
   if(sysLoaded < sysRows.length) sysMore.observe(sysGrid.lastElementChild);
@@ -2952,7 +2936,7 @@ function openPickNote(kind, id){
     }
     dialog.remove();
   };
-  document.body.append(dialog);
+  peakBody.append(dialog);
   dialog.showModal();
   field.setSelectionRange(field.value.length,field.value.length);
 };
@@ -2983,7 +2967,7 @@ function openTermPicker(petId){
       <h3 style="margin:0 0 10px">添加專屬名詞卡</h3>
       <input type="search" id="termPickQ" placeholder="搜尋名詞，如 天機" style="width:100%;margin-bottom:8px">
       <div id="termPickList" style="display:flex;flex-direction:column;gap:4px"></div></div>`;
-    document.body.appendChild(box);
+    peakBody.appendChild(box);
     box.addEventListener("click", e => {
       if(e.target === box || e.target.closest(".xclose")) box.classList.remove("on");
     });
@@ -3038,7 +3022,7 @@ function drawGraph(){
     const n = nodeOf(String(nd.id)); if(!n) return "";
     const av = avatarOf(n);
     return `<div class="cnode${String(linkFrom)===String(nd.id)?" linking":""}" data-id="${esc(nd.id)}" style="left:${nd.x}px;top:${nd.y}px">
-      <div class="cimg">${av.src?`<img src="${esc(av.src)}" data-fb="${esc(av.fb)}" onerror="imgFallback(this)">`:`<span>${esc(n.name.slice(0,1))}</span>`}</div>
+      <div class="cimg">${av.src?`<img src="${esc(av.src)}" data-fb="${esc(av.fb)}" data-peak-fallback>`:`<span>${esc(n.name.slice(0,1))}</span>`}</div>
       <div class="cname">${esc(n.name)}</div><div class="crid">#${esc(nd.id)}</div></div>`;
   }).join("");
   const skBox = $("sysSkills");
@@ -3116,7 +3100,7 @@ window.addEventListener("resize", () => {
 function center(nd){ return {x:nd.x + GEO.editCx, y:nd.y + GEO.editCy}; }
 /* 精靈卡的實際盒子：高度隨名字換行變化，能取 DOM 就不按固定尺寸猜。 */
 function petBox(n){
-  const el = document.querySelector(`#sysNodes .cnode[data-id="${String(n.id)}"]`);
+  const el = peakRoot.querySelector(`#sysNodes .cnode[data-id="${String(n.id)}"]`);
   if(el && el.offsetWidth && el.offsetHeight)
     return {x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight};
   return {x: Number(n.x) || 0, y: Number(n.y) || 0, w: GEO.editW, h: GEO.editH};
@@ -3154,7 +3138,7 @@ function edgeEnd(k){
 /* 連線顏色：預設跟隨主題（--edge），用戶可逐條覆蓋。
    顏色存 canvas.edge_colors，鍵為兩端 key 排序拼接，精靈/技能卡/備註文本三類邊共用；
    沒設過顏色的邊不寫字段，歷史資料渲染結果與改動前完全一致。 */
-const cssVar = name => (getComputedStyle(document.documentElement).getPropertyValue(name) || "").trim();
+const cssVar = name => (getComputedStyle(peakPage).getPropertyValue(name) || "").trim();
 const EDGE_ACCENT = cssVar("--edge-own") || "#f59e0b";        // 與 CSS --edge-own 同源
 const EDGE_HOVER_LIGHTEN = 0.34;                              // 懸停提亮比例（0–1）
 const EDGE_PALETTE = [
@@ -3319,7 +3303,7 @@ function drawEdges(){
     openEdgeMenu(Number(el.getAttribute("data-i")), ev.clientX, ev.clientY);
   });
   svg.querySelectorAll("[data-i]").forEach(bindEdgeMenu);
-  document.querySelectorAll("#sysEdgeLabels [data-i]").forEach(bindEdgeMenu);
+  peakRoot.querySelectorAll("#sysEdgeLabels [data-i]").forEach(bindEdgeMenu);
 }
 /* 畫布空白處右鍵：添加備註文本（不綁定任何精靈或連線） */
 let noteEditCtx = null, noteMenuId = null, noteBoxPos = null, noteBoxDrag = null;
@@ -3531,7 +3515,7 @@ function addSkillToCanvas(petId, row, at){
 }
 /* 新卡片的入場動畫：只在新增時加一次 class，避免每次重繪都閃 */
 function popSkillCard(key){
-  const el = document.querySelector(`#sysSkills .skcard[data-skey="${CSS.escape(String(key))}"]`);
+  const el = peakRoot.querySelector(`#sysSkills .skcard[data-skey="${CSS.escape(String(key))}"]`);
   if(!el || !el.classList) return;
   el.classList.add("pop");
   el.addEventListener("animationend", () => el.classList.remove("pop"), {once:true});
@@ -3716,7 +3700,7 @@ function renderSysList(){
     `<div class="sitem${sysEditing&&s.key===sysEditing?" on":""}" data-key="${esc(s.key)}"><b>${esc(s.name)}</b>
       <div class="meta">成員 ${(s.core||[]).length+(s.support||[]).length} · 邊 ${(s.chain_edges||[]).length}</div></div>`).join("")
     || `<div class="empty" style="padding:6px">沒有匹配</div>`;
-  document.querySelectorAll("#sysList .sitem").forEach(el => el.onclick = () => setSysMode("edit", el.getAttribute("data-key")));
+  peakRoot.querySelectorAll("#sysList .sitem").forEach(el => el.onclick = () => setSysMode("edit", el.getAttribute("data-key")));
 }
 const sysGuide = $("sysGuide");
 const sysGuideKey = "seer7.peak.systemGuideSeen";
@@ -3743,6 +3727,7 @@ function openSystemManager(mode, key){
   refreshDirCount(false);      // 標題後的「目錄 N 個」：有授權就直接讀磁盤
   linkFrom = null; pointer = null; drag = null; noteDrag = null;
   setSysMode(mode||"create", key);
+  $("sysName").focus({preventScroll:true});
   if(!sysGuideShown) showSystemGuide();
 }
 function closeSystemManager(){
@@ -4154,12 +4139,12 @@ async function fetchWithTimeout(url, opts, ms){
   const init = Object.assign({}, opts || {});
   if(ctl) init.signal = ctl.signal;
   try{
-    return await window.peakRequest(url, init);
+    return await peakContext.peakRequest(url, init);
   }finally{
     if(timer) clearTimeout(timer);
   }
 }
-async function apiJSON(url, tries = PULL_CFG.retries){ return window.peakLocal(url);
+async function apiJSON(url, tries = PULL_CFG.retries){ return peakContext.peakLocal(url);
   let last;
   for(let i = 0; i <= tries; i++){
     try{
@@ -4347,7 +4332,7 @@ function loadPulledCache(){
 }
 /* 全量只拉名單+魂印；真正添加某隻時再按需補它的技能，避免一次拉 2.7 萬條技能。 */
 async function hydrateSkills(id){
-  const got=await window.readPeakPet(id);
+  const got=await peakContext.readPeakPet(id);
   if(!got)return;
   const row=LIB_MAP.get(Number(id));
   const media=DATA.media.spirits[id];
@@ -4451,7 +4436,7 @@ $("tpAdd").addEventListener("change", e => {
   renderTagPeek();
   applyFilter();
 });
-document.addEventListener("click", e => {
+peakRoot.addEventListener("click", e => {
   if(!(e.target instanceof Element)) return;
   const fp = $("filterPanel");
   if(fp && !fp.hidden && !e.target.closest("#filterPanel") && !e.target.closest("#btnFilter")) closeFilterPanel();
@@ -4462,7 +4447,7 @@ document.addEventListener("click", e => {
   const sfp = $("sysFilterPanel");
   if(sfp && !sfp.hidden && !e.target.closest("#sysFilterPanel") && !e.target.closest("#sysFilterBtn")) closeSysFilterPanel();
 });
-document.addEventListener("keydown", e => {
+peakRoot.addEventListener("keydown", e => {
   if(e.key === "Escape"){ closeTagPeek(); closeFilterPanel(); closeLibFilterPanel(); closeSysFilterPanel(); }
 });
 /* ---------- 陣容抽屜：隊伍、拖入、跳轉圖鑑 ---------- */
@@ -4547,7 +4532,7 @@ async function ldFetchAll(){
   const base = ldBridgeBase();
   if(base){
     try{
-      const res = await window.peakRequest(base + "/api/lineups?t=" + Date.now(), {cache:"no-store"});
+      const res = await peakContext.peakRequest(base + "/api/lineups?t=" + Date.now(), {cache:"no-store"});
       if(res.ok){
         const obj = await res.json();
         if(obj && Array.isArray(obj.teams)) return obj;
@@ -4673,7 +4658,7 @@ async function ldExportTeamFile(id){
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = name;
-  document.body.appendChild(a);
+  peakBody.appendChild(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
@@ -4732,10 +4717,10 @@ function ldWarnNoStore(){
   try{ toast("沒連上 references/lineups/ 目錄，陣容改動只在本次打開期間有效"); }catch(e){}
 }
 function ldSave(contentChanged=true){
-  if(contentChanged) window.peakGuard?.changed();
+  if(contentChanged) peakContext.peakGuard?.changed();
   ldNeedsFlush = true;
   clearTimeout(ldSaveTimer);
-  if(window.storePeakTeams && ldLoadedFromDisk){
+  if(peakContext.storePeakTeams && ldLoadedFromDisk){
     ldSaveChain=ldSaveNow();
     return;
   }
@@ -4757,7 +4742,7 @@ async function ldSaveNow(){
       const ok = await requestProjectDir();
       if(!ok){ ldNeedsFlush = true; ldWarnNoStore(); return false; }
     }
-    const batch = window.storePeakTeams ? {} : null;
+    const batch = peakContext.storePeakTeams ? {} : null;
     const wanted = new Set(), wantedLower = new Set(), used = new Set();
     for(const t of ldTeams){
       let stem = ldFileStem(t), base = stem, n = 1;
@@ -4770,7 +4755,7 @@ async function ldSaveNow(){
       wanted.add(file);
       wantedLower.add(file.toLowerCase());
     }
-    if(batch)window.storePeakTeams(batch,ldIndexDoc());
+    if(batch)peakContext.storePeakTeams(batch,ldIndexDoc());
     else for(const file of Array.from(ldKnownFiles)){
       if(file && !wantedLower.has(file.toLowerCase())) await ldDeleteTeam(file);
     }
@@ -4913,7 +4898,7 @@ function ldRenderGrid(){
   ldFitPanel();   // 統計條多一行/少一行都會改佔用高度，格子尺寸跟着重算
 }
 function ldApplySelected(){
-  document.querySelectorAll("#ldRows .ld-titem").forEach(el => {
+  peakRoot.querySelectorAll("#ldRows .ld-titem").forEach(el => {
     el.classList.toggle("on", el.getAttribute("data-team") === ldSelected);
   });
 }
@@ -4940,7 +4925,7 @@ function ldShowMenu(x, y, ctx){
   m.style.top = Math.max(8, Math.min(y, window.innerHeight - h - 8)) + "px";
 }
 function ldStartRename(id){
-  const inp = document.querySelector(`.ld-name[data-team="${CSS.escape(id)}"]`);
+  const inp = peakRoot.querySelector(`.ld-name[data-team="${CSS.escape(id)}"]`);
   if(!inp) return;
   if(id!==ldSelected) ldSelectTeam(id);
   inp.readOnly = false;
@@ -4969,7 +4954,7 @@ function ldAddTeam(){
     slots:Array.from({length:LD_SLOTS}, () => null),
     bench:Array.from({length:LD_BENCH}, () => null)};
   ldTeams.push(t); ldSelected = t.id; ldSave(); ldRender();
-  const list = document.querySelector(".ld-tlist");
+  const list = peakRoot.querySelector(".ld-tlist");
   if(list) list.scrollTop = list.scrollHeight;
 }
 function ldRemoveTeam(id){
@@ -5026,7 +5011,7 @@ function ldCancelTeamPress(){
 function ldBeginTeamDrag(){
   if(!ldTeamPress) return;
   const p = ldTeamPress;
-  const row = p.el && p.el.isConnected ? p.el : document.querySelector(`#ldRows .ld-titem[data-team="${CSS.escape(p.id)}"]`);
+  const row = p.el && p.el.isConnected ? p.el : peakRoot.querySelector(`#ldRows .ld-titem[data-team="${CSS.escape(p.id)}"]`);
   if(!row){ ldCancelTeamPress(); return; }
   const rect = row.getBoundingClientRect();
   const ghost = row.cloneNode(true);
@@ -5035,9 +5020,9 @@ function ldBeginTeamDrag(){
   ghost.style.left = rect.left + "px";
   ghost.style.top = p.y + "px";
   ghost.querySelectorAll("input").forEach(el => { el.tabIndex = -1; });
-  document.body.appendChild(ghost);
+  peakBody.appendChild(ghost);
   row.classList.add("dragging");
-  document.body.classList.add("ld-reordering");
+  peakBody.classList.add("ld-reordering");
   ldTeamDrag = {id:p.id, from:ldTeams.findIndex(t => t.id === p.id),
     el:row, ghost, target:null};
   ldTeamPress = null; clearTimeout(ldTeamTimer); ldTeamTimer = 0;
@@ -5047,13 +5032,13 @@ function ldBeginTeamDrag(){
 function ldTeamMove(x, y){
   const d = ldTeamDrag; if(!d) return;
   d.ghost.style.top = y + "px";
-  const list = document.querySelector("#ldRows .ld-tlist");
+  const list = peakRoot.querySelector("#ldRows .ld-tlist");
   if(list){
     const lr = list.getBoundingClientRect();
     if(y < lr.top + 30) list.scrollTop -= 14;
     else if(y > lr.bottom - 30) list.scrollTop += 14;
   }
-  const rows = Array.from(document.querySelectorAll("#ldRows .ld-titem")).filter(el => el !== d.el);
+  const rows = Array.from(peakRoot.querySelectorAll("#ldRows .ld-titem")).filter(el => el !== d.el);
   let target = 0;
   rows.forEach(el => {
     const r = el.getBoundingClientRect();
@@ -5069,10 +5054,10 @@ function ldEndTeamDrag(drop){
   const d = ldTeamDrag;
   if(!d){ ldCancelTeamPress(); return; }
   ldTeamDrag = null;
-  document.body.classList.remove("ld-reordering");
+  peakBody.classList.remove("ld-reordering");
   if(d.ghost && d.ghost.parentNode) d.ghost.parentNode.removeChild(d.ghost);
   if(d.el) d.el.classList.remove("dragging");
-  document.querySelectorAll("#ldRows .ld-titem").forEach(el => el.classList.remove("drop-before", "drop-after"));
+  peakRoot.querySelectorAll("#ldRows .ld-titem").forEach(el => el.classList.remove("drop-before", "drop-after"));
   let changed = false;
   if(drop && d.from >= 0 && d.target != null){
     const rest = ldTeams.slice();
@@ -5105,10 +5090,10 @@ function ldGhostFor(key){
   const av = avatarOf(n);
   const g = document.createElement("div");
   g.className = "ld-ghost";
-  g.innerHTML = (av.src ? `<img src="${esc(av.src)}" data-fb="${esc(av.fb)}" data-name="${esc(n.name)}" onerror="imgFallback(this)" alt="">`
+  g.innerHTML = (av.src ? `<img src="${esc(av.src)}" data-fb="${esc(av.fb)}" data-name="${esc(n.name)}" data-peak-fallback alt="">`
                         : `<span>${esc(String(n.name || "?").slice(0,1))}</span>`) +
                 `<span>${esc(short(n.name, 6))}</span>`;
-  document.body.appendChild(g);
+  peakBody.appendChild(g);
   return g;
 }
 function ldBeginDrag(){
@@ -5116,7 +5101,7 @@ function ldBeginDrag(){
   const g = ldGhostFor(ldPress.key);
   if(!g){ ldPress = null; return; }
   ldDrag = {type:"list", key:ldPress.key, x:ldPress.x, y:ldPress.y, ghost:g, slot:null, outside:false};
-  document.body.classList.add("ld-dragging");
+  peakBody.classList.add("ld-dragging");
   try { if(navigator.vibrate) navigator.vibrate(10); } catch(e){}
   ldMoveGhost(ldPress.x, ldPress.y);
 }
@@ -5136,7 +5121,7 @@ function ldBeginSlotDrag(){
   ldDrag = {type:"slot", key:p.key, from:{team:p.team, area:p.area, slot:p.slot}, x:p.x, y:p.y,
     ghost:g, slot:null, outside:false, source:p.el};
   p.el.classList.add("dragging");
-  document.body.classList.add("ld-dragging");
+  peakBody.classList.add("ld-dragging");
   try { if(navigator.vibrate) navigator.vibrate(10); } catch(e){}
   ldMoveGhost(p.x, p.y);
 }
@@ -5145,7 +5130,7 @@ function ldMoveGhost(x, y){
   ldDrag.x = x; ldDrag.y = y;
   ldDrag.ghost.style.left = x + "px";
   ldDrag.ghost.style.top = y + "px";
-  const hit = document.elementFromPoint(x, y);
+  const hit = peakRoot.elementFromPoint(x, y);
   let slot = hit && hit.closest && hit.closest(".ld-slot");
   if(ldDrag.type === "slot"){
     const teamRow = hit && hit.closest && hit.closest("#ldRows .ld-titem");
@@ -5164,7 +5149,7 @@ function ldMoveGhost(x, y){
       ldDrag.outside = out;
       const trash = $("ldTrash");
       if(trash) trash.hidden = !out;
-      document.body.classList.toggle("ld-out", out);
+      peakBody.classList.toggle("ld-out", out);
     }
     if(out) slot = null;
   }
@@ -5178,12 +5163,12 @@ function ldEndDrag(drop){
   if(!ldDrag){ ldCancelPress(); return; }
   const d = ldDrag, slot = d.slot, outside = d.outside;
   ldDrag = null;
-  document.body.classList.remove("ld-dragging");
-  document.body.classList.remove("ld-out");
+  peakBody.classList.remove("ld-dragging");
+  peakBody.classList.remove("ld-out");
   if(d.ghost && d.ghost.parentNode) d.ghost.parentNode.removeChild(d.ghost);
   if(d.source) d.source.classList.remove("dragging");
   const trash = $("ldTrash"); if(trash) trash.hidden = true;
-  document.querySelectorAll(".ld-slot.dragover").forEach(el => el.classList.remove("dragover"));
+  peakRoot.querySelectorAll(".ld-slot.dragover").forEach(el => el.classList.remove("dragover"));
   ldSuppressClick = performance.now() + 450;
   ldPress = null; clearTimeout(ldPressTimer); ldPressTimer = 0; ldSlotPress = null;
   if(!drop) return;
@@ -5212,7 +5197,7 @@ function ldCancelDrag(){
   if(ldDrag) ldEndDrag(false); else ldCancelPress();
 }
 function ldClearDragHover(){
-  document.querySelectorAll(".ld-slot.dragover").forEach(el => el.classList.remove("dragover"));
+  peakRoot.querySelectorAll(".ld-slot.dragover").forEach(el => el.classList.remove("dragover"));
 }
 function ldNativeOver(e){
   if(!ldOpen || !ldNativeKey) return;
@@ -5395,7 +5380,7 @@ async function lineupBoot(){
     if(ldTeamDrag) ldEndTeamDrag(false); else ldCancelTeamPress();
     if(ldDrag) ldEndDrag(false); else ldCancelPress();
   });
-  document.addEventListener("touchmove", e => { if(ldDrag || ldTeamDrag) e.preventDefault(); }, {passive:false});
+  peakRoot.addEventListener("touchmove", e => { if(ldDrag || ldTeamDrag) e.preventDefault(); }, {passive:false});
   $("list").addEventListener("contextmenu", e => { if(ldPress || ldDrag) e.preventDefault(); });
   $("ldMenu").addEventListener("click", e => {
     const btn = e.target.closest("button[data-act]");
@@ -5404,12 +5389,12 @@ async function lineupBoot(){
     ldHideMenu();
     if(ctx)ldRemoveSlot(ctx.team,ctx.slot,ctx.area);
   });
-  document.addEventListener("pointerdown", e => {
+  peakRoot.addEventListener("pointerdown", e => {
     if(!e.target.closest("#ldMenu")) ldHideMenu();
   }, true);
-  window.addEventListener("scroll", ldHideMenu, true);
+  peakRoot.addEventListener("scroll", ldHideMenu, true);
   window.addEventListener("resize", ldFitPanel);   // 窗口變高/變矮後重新決定面板縮放
-  document.addEventListener("keydown", e => {
+  peakRoot.addEventListener("keydown", e => {
     if(e.key !== "Escape") return;
     if(e.target.closest && e.target.closest(".ld-name")) return;  // 正在改名時 Esc 只取消改寫，不收起抽屜
     ldHideMenu();
@@ -5454,7 +5439,7 @@ function bindPickBlock(boxId, kind){
 bindPickBlock("roles", "role");
 bindPickBlock("counters", "counter");
 bindPickBlock("advantages", "advantage");
-document.addEventListener("keydown", e => {
+peakRoot.addEventListener("keydown", e => {
   if(!(e.target instanceof Element)) return;
   const p = e.target.closest(".addempty[data-plus], .addtile[data-plus]");
   if(p && (e.key === "Enter" || e.key === " ")){ e.preventDefault(); p.click(); }
@@ -5494,13 +5479,13 @@ async function savePeakBackup(){
   if(ldNeedsFlush && !await ldSaveNow())return false;
   if(projectDirty && !await projectSaveNow())return false;
   const values=Object.fromEntries(peakBackupKeys().map(k=>[k,localStorage.getItem(k)]));
-  values[peakWorkspaceKey]=JSON.stringify(window.peakSnapshot());
+  values[peakWorkspaceKey]=JSON.stringify(peakContext.peakSnapshot());
   downloadSystems(JSON.stringify({format:"seer7-private-v1",values}),
     "seer7-private-"+new Date().toISOString().replace(/[:.]/g,"-")+".json");
-  window.peakGuard?.exported();
+  peakContext.peakGuard?.exported();
   return true;
 }
-window.exportPeakBackup=savePeakBackup;
+peakContext.exportPeakBackup=savePeakBackup;
 $("peakBackup").onclick=async()=>{
   if(!await savePeakBackup())alert("尚未完成備份，請檢查編輯內容及瀏覽器儲存空間。");
 };
@@ -5545,7 +5530,7 @@ $("fields").addEventListener("click", e => {
   const addOwn = e.target.closest(".addown");
   if(addOwn){
     // 「＋特色」按下就是在原位變輸入框（2026-12-11 用戶要求：不再先彈常用項菜單）
-    document.querySelectorAll("#fields .chipmenu").forEach(m => m.hidden = true);
+    peakRoot.querySelectorAll("#fields .chipmenu").forEach(m => m.hidden = true);
     addOwnChip(addOwn); return;
   }
   const ownChip = e.target.closest(".echip.own");
@@ -5554,7 +5539,7 @@ $("fields").addEventListener("click", e => {
   if(add){
     const box = add.closest(".chipeditor"), menu = box.querySelector(".chipmenu");
     const open = menu.hidden;
-    document.querySelectorAll("#fields .chipmenu").forEach(m => m.hidden = true);
+    peakRoot.querySelectorAll("#fields .chipmenu").forEach(m => m.hidden = true);
     if(open){ menu.hidden = false; const q = menu.querySelector(".chipq"); if(q){ q.value=""; filterOpts(menu,""); q.focus(); } }
     return;
   }
@@ -5584,11 +5569,11 @@ $("fields").addEventListener("input", e => {
 $("fields").addEventListener("mousedown", e => {
   if(e.target.closest(".ownmenu .chipopt") || e.target.closest(".owncancel")) e.preventDefault();
 });
-document.addEventListener("click", e => {
+peakRoot.addEventListener("click", e => {
   if(!(e.target instanceof Element)) return;
   if(e.__inEditor) return;      // 面板裏的點選（「編輯」那一行會把自己換掉，closest 會失效）
   if(e.target.closest(".chipeditor")) return;
-  document.querySelectorAll("#fields .chipmenu").forEach(m => m.hidden = true);
+  peakRoot.querySelectorAll("#fields .chipmenu").forEach(m => m.hidden = true);
 });
 function filterOpts(menu, q){
   const n = String(q||"").trim().toLowerCase();
@@ -5598,13 +5583,7 @@ function addChip(opt){
   const box = opt.closest(".chipeditor"), key = box.getAttribute("data-key");
   const spec = FIELDS.find(f=>f.key===key) || {};
   const max = spec.max != null ? spec.max : (spec.max_items || 99);
-  if(key === "roles"){
-    // 定位組：分類個數不設限（只受合計上限兜底），特色仍按 custom_max
-    const classMax = roleLimit("class_max");
-    const clsCount = Array.from(box.querySelectorAll(".echip")).filter(x => !x.classList.contains("own")).length;
-    if(classMax != null && clsCount >= classMax){ $("editErr").textContent = "定位分類最多 " + classMax + " 個"; return; }
-  }
-  if(box.querySelectorAll(".echip").length >= max){ $("editErr").textContent = (spec.label||"該字段") + " 最多 " + max + " 個"; return; }
+  if(key !== "roles" && box.querySelectorAll(".echip").length >= max){ $("editErr").textContent = (spec.label||"該字段") + " 最多 " + max + " 個"; return; }
   const v = opt.getAttribute("data-v");
   const chip = document.createElement("span");
   chip.className = "echip"; chip.setAttribute("data-v", v);
@@ -5624,21 +5603,10 @@ function roleLimit(name, dflt){
   if(typeof lim[hit[1]] === "number") return lim[hit[1]];
   return dflt != null ? dflt : hit[2];
 }
-/* 定位的限額判定：分類與特色共用合計上限，特色另有自己的條數上限。
-   返回空串＝還能加，否則返回要顯示的錯誤文案。手寫與快捷項都走這一處。 */
-function roleRoomError(box){
-  const chips = box.querySelectorAll(".echip"), inputs = box.querySelectorAll(".owninput");
-  const maxAll = roleLimit("max", 3), maxOwn = roleLimit("custom_max", 2);
-  if(chips.length + inputs.length >= maxAll) return "定位最多 " + maxAll + " 個";
-  if(box.querySelectorAll(".echip.own").length + inputs.length >= maxOwn) return "特色最多 " + maxOwn + " 條";
-  return "";
-}
 function addOwnChip(btn){
   const box = btn.closest(".chipeditor");
   const pending = box.querySelector(".owninput");
   if(pending){ pending.focus(); return; }   // 已經有一個沒填完的輸入框，只聚焦，不再疊一個
-  const err = roleRoomError(box);
-  if(err){ $("editErr").textContent = err; return; }
   const inp = document.createElement("input");
   inp.className = "owninput";
   inp.maxLength = roleLimit("custom_len", 20);
@@ -5655,7 +5623,7 @@ function addOwnChip(btn){
   // 快捷詞跟「＋分類」同一個下拉麪板，開輸入框時一起彈出來
   const menu = box.querySelector(".ownmenu");
   if(menu){
-    document.querySelectorAll("#fields .chipmenu").forEach(m => m.hidden = true);
+    peakRoot.querySelectorAll("#fields .chipmenu").forEach(m => m.hidden = true);
     refreshOwnMenu(box);            // 已用過的詞按當前 chips 置灰
     const q = menu.querySelector(".chipq");
     if(q){ q.value = ""; filterOpts(menu, ""); }
@@ -5683,14 +5651,14 @@ function refreshOwnMenu(box){
   if(q) filterOpts(menu, q.value);
 }
 function markPresetDirty(){
-  window.peakGuard?.changed();
+  peakContext.peakGuard?.changed();
   presetDirty = true;
   try{ scheduleProjectSave(); }catch(e){}
 }
 function delRolePreset(v){
   const list = rolePresets().filter(x => x !== String(v));
   ROLE_PRESETS = list;
-  const box = document.querySelector('#fields .chipeditor[data-key="roles"]');
+  const box = peakRoot.querySelector('#fields .chipeditor[data-key="roles"]');
   refreshOwnMenu(box);
   markPresetDirty();
 }
@@ -5702,7 +5670,7 @@ function addRolePreset(v){
   const list = rolePresets();
   if(list.includes(v)){ $("editErr").textContent = "「" + v + "」已經在快捷詞裏了"; return false; }
   ROLE_PRESETS = list.concat(v);
-  const box = document.querySelector('#fields .chipeditor[data-key="roles"]');
+  const box = peakRoot.querySelector('#fields .chipeditor[data-key="roles"]');
   refreshOwnMenu(box);
   $("editErr").textContent = "";
   markPresetDirty();
@@ -5759,7 +5727,8 @@ function makeOwnChip(text){
   return chip;
 }
 function commitOwnChip(inp, restore){
-  if(!inp.isConnected) return;                 // Enter 已提交過，blur 會再來一次
+  if(!inp.isConnected || inp.dataset.committing) return;
+  inp.dataset.committing = "1"; // replaceWith 也會觸發 blur
   let v = String(inp.value || "").trim();
   if(!v){
     // 編輯既有標籤時清空＝取消編輯，還原原值；新增時才真正丟棄。
@@ -5942,7 +5911,7 @@ function muteTipFor(key){ tipMuteKey = String(key || ""); }
 function isTipMuted(card){
   return !!tipMuteKey && card && String(card.getAttribute("data-skey")) === tipMuteKey;
 }
-document.addEventListener("mouseover", e => {
+peakRoot.addEventListener("mouseover", e => {
   if(pickGhost) return;                       // 拖拽中不彈任何提示
   const card = e.target.closest(".skcard");
   if(!card) return;
@@ -5950,7 +5919,7 @@ document.addEventListener("mouseover", e => {
   if(skTipPinned && skTipPinned !== card) return;
   showSkillTip(card);
 });
-document.addEventListener("mouseout", e => {
+peakRoot.addEventListener("mouseout", e => {
   if(pickGhost) return;
   const card = e.target.closest(".skcard");
   if(!card) return;
@@ -5958,7 +5927,7 @@ document.addEventListener("mouseout", e => {
   if(skTipPinned) return;
   hideSkillTip();
 });
-document.addEventListener("click", e => {
+peakRoot.addEventListener("click", e => {
   if(!(e.target instanceof Element)) return;
   if(pickGhost) return;
   const card = e.target.closest(".skcard");
@@ -5981,7 +5950,7 @@ function cancelPickPress(){
 function canvasEl(){ return $("sysCanvas"); }
 function setDropHint(on){
   const c = canvasEl();
-  document.documentElement.classList.toggle("picking", !!pickGhost);
+  peakPage.classList.toggle("picking", !!pickGhost);
   if(!c) return;
   c.classList.toggle("drop-hot", !!on);
   if(pickGhost) pickGhost.el.classList.toggle("over", !!on);
@@ -6009,7 +5978,7 @@ function startPickCarry(press, cx, cy){
   // 先按估算尺寸就位再掛載，避免"掛載後同一幀再定位"被合成層吞掉
   ghost.style.left = Math.round(cx - GHOST_W0()/2) + "px";
   ghost.style.top = Math.round(cy - GHOST_H0()/2) + "px";
-  document.body.appendChild(ghost);
+  peakBody.appendChild(ghost);
   ghostW = ghost.offsetWidth || GEO.skW;
   ghostH = ghost.offsetHeight || 70;
   if(kind === "term"){ ghostW = ghost.offsetWidth || TERM_CARD_W; ghostH = ghost.offsetHeight || 96; }
@@ -6054,7 +6023,7 @@ function dropPickGhost(cx, cy){
   hideSkillTip();
   if(g) g.el.remove();
   const c = canvasEl();
-  document.documentElement.classList.remove("picking");
+  peakPage.classList.remove("picking");
   if(c) c.classList.remove("drop-hot");
   if(!g) return;
   const r = ghostRect || (c ? c.getBoundingClientRect() : null);
@@ -6074,7 +6043,7 @@ function cancelPickGhost(){
   if(pickGhost){ pickGhost.el.remove(); pickGhost = null; }
   hideSkillTip();
   const c = canvasEl();
-  document.documentElement.classList.remove("picking");
+  peakPage.classList.remove("picking");
   if(c) c.classList.remove("drop-hot");
   cancelPickPress();
 }
@@ -6165,7 +6134,7 @@ $("sysCtxMenu").addEventListener("click", e => {
   // 「添加體系」：新建一個空體系，畫布上已經放着當前這隻圖鑑精靈（2026-12-06 用戶要求）
   else if(act === "add") openSystemWithSpirit();
 });
-document.addEventListener("click", e => {
+peakRoot.addEventListener("click", e => {
   if(!(e.target instanceof Element)) return;
   if(!e.target.closest(".edgemenu")) closeAllMenus();
   // 取色面板由菜單點開，同一次點選不能立刻關掉它
@@ -6176,10 +6145,10 @@ document.addEventListener("click", e => {
   if(!e.target.closest("#sysCtxMenu")) closeSysCtxMenu();
 });
 // 頁面或體系圖滾動/滾輪時收起，避免菜單懸在舊位置。
-window.addEventListener("scroll", () => closeSysCtxMenu(), { capture: true, passive: true });
+peakRoot.addEventListener("scroll", () => closeSysCtxMenu(), { capture: true, passive: true });
 window.addEventListener("wheel", () => closeSysCtxMenu(), { capture: true, passive: true });
 // 魂印老/新版本：整塊開關點一下切換，和深色模式開關同一交互
-document.addEventListener("click", e => {
+peakRoot.addEventListener("click", e => {
   if(!(e.target instanceof Element)) return;
   const b = e.target.closest("[data-soul-toggle]");
   if(!b) return;
@@ -6187,9 +6156,10 @@ document.addEventListener("click", e => {
   e.stopPropagation();
   if(b.getAttribute("aria-pressed")==="true")return;
   setSoulVariant(b.dataset.soulPet,b.dataset.soulToggle);
-  document.querySelector('.soulboost [aria-pressed="true"]')?.focus({preventScroll:true});
+  peakRoot.querySelector('.soulboost [aria-pressed="true"]')?.focus({preventScroll:true});
 });
 document.addEventListener("keydown", e => {
+  if(panel.hidden || peakRoot.querySelector("dialog[open]") || document.querySelector("dialog[open]"))return;
   if(e.key === "Escape"){
     // 最上層優先：右鍵菜單 → 名詞選擇器 → 技能選擇 → 圖鑑 → 體系管理 → 編輯精靈
     const menus = ["edgeMenu","nodeMenu","skMenu","noteMenu","termMenu","sysCtxMenu","edgeColor"];
@@ -6234,7 +6204,7 @@ document.addEventListener("keydown", e => {
   };
   head.addEventListener("pointerup", end);
   head.addEventListener("pointercancel", end);
-  document.addEventListener("pointerup", end);
+  peakRoot.addEventListener("pointerup", end);
 })();
 $("canvasNoteOk").addEventListener("click", saveCanvasNote);
 $("canvasNoteCancel").addEventListener("click", closeCanvasNote);
@@ -6456,21 +6426,21 @@ async function bridgeLoadEdits(){
   if(!STATE_BRIDGE) return 0;
   let rows = [], presets = null;
   try{
-    const res = await window.peakRequest(STATE_BRIDGE + "/api/state/edits", {cache: "no-store"});
+    const res = await peakContext.peakRequest(STATE_BRIDGE + "/api/state/edits", {cache: "no-store"});
     if(res.ok){
       const doc = await res.json();
       rows = Array.isArray((doc || {}).edits) ? doc.edits : [];
     }
   }catch(e){}
   try{
-    const rp = await window.peakRequest(STATE_BRIDGE + "/api/state/role_presets.json", {cache: "no-store"});
+    const rp = await peakContext.peakRequest(STATE_BRIDGE + "/api/state/role_presets.json", {cache: "no-store"});
     if(rp.ok) presets = ((await rp.json()) || {}).role_presets;
   }catch(e){}
   if(Array.isArray(presets)) ROLE_PRESETS = presets.map(x => String(x == null ? "" : x).trim()).filter(Boolean);
   const n = applyEditRows(rows);
   // 刪掉的精靈也要讀回來，否則重新打開又冒出來
   try{
-    const del = await window.peakRequest(STATE_BRIDGE + "/api/state/view_deletions.json", {cache: "no-store"});
+    const del = await peakContext.peakRequest(STATE_BRIDGE + "/api/state/view_deletions.json", {cache: "no-store"});
     if(del.ok){
       const ddoc = await del.json();
       const ids = (ddoc && (ddoc.deleted || ddoc.ids)) || [];
@@ -6573,7 +6543,7 @@ function downloadSystems(text, filename){
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = filename;
-  document.body.appendChild(a);
+  peakBody.appendChild(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
@@ -6777,7 +6747,7 @@ async function repoFetchText(url){
   const ctl = typeof AbortController === "function" ? new AbortController() : null;
   const timer = ctl ? setTimeout(() => ctl.abort(), SYS_SYNC_CFG.timeoutMs) : null;
   try{
-    const r = await window.peakRequest(url, ctl ? {signal: ctl.signal, cache: "no-store"} : {cache: "no-store"});
+    const r = await peakContext.peakRequest(url, ctl ? {signal: ctl.signal, cache: "no-store"} : {cache: "no-store"});
     if(!r.ok) throw new Error("HTTP " + r.status);
     return await r.text();
   }finally{ if(timer) clearTimeout(timer); }
@@ -6837,7 +6807,7 @@ let projectNextTry = 0;
    頁面不把改動藏在 localStorage：由「打開頁面.bat」啟動本地服務後，每次儲存都寫
    固定 JSON 文件，rebuild_view.py 直接讀這些文件。 */
 async function bridgeJson(url, method, body){
-  const res = await window.peakRequest(url, {method, cache:"no-store",
+  const res = await peakContext.peakRequest(url, {method, cache:"no-store",
     headers: body ? {"Content-Type":"text/plain;charset=UTF-8"} : undefined,
     body: body ? JSON.stringify(body) : undefined});
   let data = {};
@@ -7452,10 +7422,10 @@ $("sysZoomBar").addEventListener("click", e => {
     pointer = p;
     drawEdges();
   });
-  document.addEventListener("pointerup", endDrag);
-  document.addEventListener("pointerup", noteEnd);
-  document.addEventListener("pointercancel", endDrag);
-  document.addEventListener("pointercancel", noteEnd);
+  peakRoot.addEventListener("pointerup", endDrag);
+  peakRoot.addEventListener("pointerup", noteEnd);
+  peakRoot.addEventListener("pointercancel", endDrag);
+  peakRoot.addEventListener("pointercancel", noteEnd);
   canvas.addEventListener("dblclick", e => {
     const c = e.target.closest(".cnode");
     if(c){ removeNode(c.getAttribute("data-id")); return; }
@@ -7477,6 +7447,7 @@ $("sysZoomBar").addEventListener("click", e => {
   function pos(ev){ return canvasPos(ev); }
 })();
 window.addEventListener("hashchange", () => {
+  if(peakRoot.host.closest('[hidden]'))return;
   const k = decodeURIComponent(location.hash.slice(1));
   if(k && inListOf(k)) select(k, false);
 });
@@ -7485,17 +7456,17 @@ window.addEventListener("hashchange", () => {
 const PHONE_MQ = matchMedia("(max-width:640px)");
 let phoneBooting = true;          // 首屏渲染期間不自動跳圖鑑，手機端先進列表
 let phoneScrollY = 0;             // 進圖鑑前的列表滾動位置，返回時復原
-function isPhone(){ return PHONE_MQ.matches; }
-function phoneView(){ return document.body.getAttribute("data-mview") === "detail" ? "detail" : "list"; }
+function isPhone(){ return PHONE_MQ.matches && peakPage.clientWidth<=640; }
+function phoneView(){ return peakBody.getAttribute("data-mview") === "detail" ? "detail" : "list"; }
 function phoneIsList(){ return isPhone() && phoneView() === "list"; }
 function setPhoneView(v){
   const detail = v === "detail";
-  document.body.setAttribute("data-mview", detail ? "detail" : "list");
+  peakBody.setAttribute("data-mview", detail ? "detail" : "list");
   if(detail){
-    phoneScrollY = window.scrollY || 0;
-    window.scrollTo(0, 0);
+    phoneScrollY = peakPage.scrollTop || 0;
+    peakPage.scrollTo(0, 0);
   }else{
-    window.scrollTo(0, phoneScrollY || 0);
+    peakPage.scrollTo(0, phoneScrollY || 0);
   }
   syncMHead();
 }
@@ -7506,7 +7477,7 @@ function phonePushHash(k, fromList){
       if(fromList) history.pushState(st, "", "#" + encodeURIComponent(k));
       else history.replaceState(st, "", "#" + encodeURIComponent(k));
     }else{
-      history.replaceState(null, "", "#" + encodeURIComponent(k));
+      // The desktop selection is persisted via peakVisitKey.
     }
   }catch(e){}
 }
@@ -7517,10 +7488,11 @@ $("mBackFloat").addEventListener("click", () => {
   try{ history.replaceState(null, "", location.pathname + location.search); }catch(e){}
 });
 function syncMHead(){
-  const h = document.querySelector("header");
-  if(h && isPhone()) document.documentElement.style.setProperty("--mhead", h.offsetHeight + "px");
+  const h = peakRoot.querySelector("header");
+  if(h && isPhone()) peakPage.style.setProperty("--mhead", h.offsetHeight + "px");
 }
 window.addEventListener("popstate", () => {
+  if(peakRoot.host.closest('[hidden]'))return;
   if(!isPhone()) return;
   const k = decodeURIComponent(location.hash.slice(1) || "");
   if(k && nodeOf(k)){ state.sel = String(k); renderAll(); setPhoneView("detail"); }
@@ -7532,9 +7504,9 @@ window.addEventListener("resize", syncMHead);
 /* ---------- 深色模式：跟隨系統，可手動切換並記住選擇 ---------- */
 function syncPickerTop(){syncPickerListHeight()}
 function syncPickerListHeight(){
-  const picker = document.querySelector(".picker"), list = $("list");
+  const picker = peakRoot.querySelector(".picker"), list = $("list");
   if(!picker || !list) return;
-  if(window.innerWidth <= 640){ list.style.removeProperty("max-height"); return; }
+  if(isPhone()){ list.style.removeProperty("max-height"); return; }
   const pr = picker.getBoundingClientRect(), lr = list.getBoundingClientRect();
   const chromeH = Math.max(0, pr.height - lr.height);
   const avail = window.innerHeight - pr.top - chromeH - 16;
@@ -7615,8 +7587,10 @@ async function bootPage(){
   await lineupBoot();              // 右側陣容抽屜：本機儲存、長按拖入、頭像跳圖鑑
 }
 /* 啟動鏈路裏任何一步拋錯都不該讓頁面停在白屏：兜底渲染一次並留一條錯誤日誌 */
-window.peakReady=bootPage().catch(err => {
+peakContext.peakReady=bootPage().catch(err => {
   try{ console.error("bootPage failed", err); }catch(e){}
   try{ renderAll(); }catch(e){}
   try{ toast("頁面資料載入出錯，已按當前資料渲染，刷新可重試"); }catch(e){}
 });
+return peakContext.peakReady;
+}

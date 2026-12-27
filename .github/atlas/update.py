@@ -27,8 +27,10 @@ assert len(sha)==64 and int(sha,16)
 same = sha == old['archiveSha256'] and all((base/f'{k}.json').exists() for k in ('glossary_entry','soulmark_tag'))
 summary('## seer7 ｜'+('已是最新版' if same else '有新版可更新'))
 summary('上游發布時間（UTC） '+asset['updated_at'])
+from peak import sync_peak
 from taiwan import sync
 if sys.argv[1]=='check':
+    sync_peak(base,summary)
     sync(site,summary,False)
     if os.getenv('GITHUB_OUTPUT'):
         with open(os.environ['GITHUB_OUTPUT'],'a') as f: print('sha='+sha,file=f)
@@ -88,6 +90,7 @@ if not same:
     shutil.copytree(work/'data/mintmarks',site/'data/mintmarks',dirs_exist_ok=True)
     run('node','tools/build-soul-glossary.mjs')
     run('node','tools/optimize-pages.mjs')
+sync_peak(base,summary,True)
 def prune():
     import re
     marks=site/'data/mintmarks'
