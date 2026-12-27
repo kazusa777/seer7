@@ -10,6 +10,8 @@
 - **刻印圖鑑**：依名稱、序號、系列或種類篩選。能力與全能刻印直接在卡片顯示最終數值、總和及角數，技能刻印顯示效果說明。
 - **抗性圖鑑**：直接在卡片上閱讀效果與說明。
 - **巔峰圖鑑**：可查詢台服、陸服的競技限制、專家禁用與大師點數，並管理陣容、體系和對位。
+- **[鑽石換算](https://kazusa777.github.io/seer7/diamond.html)** 可從頂部「問題與建議」左側的鑽石按鈕開啟。選擇或新增匯率方案後，輸入台幣、台服鑽石或陸服鑽石任一欄，另外兩欄會自動換算。鑽石數量會四捨五入至整數。
+  - **預算清單** 勾選想購買的項目，再輸入目前持有的台服鑽石，即可查看還缺多少鑽石及預估需花費的台幣。
 
 ## 巔峰圖鑑使用與備份
 
@@ -37,7 +39,7 @@
 本專案是已建置的靜態網站，可直接用 GitHub 網頁操作。若只是更新現有圖鑑，請跳到下方「更新流程」。
 
 1. 開啟 [seer7 儲存庫](https://github.com/kazusa777/seer7)，按 **Fork → Create fork**，將專案複製到自己的帳號。
-2. 確認 `main` 分支根目錄有 `index.html` 和 `.nojekyll`，並保留 `assets/`、`css/`、`js/`、`data/` 和供更新使用的 `.github/`。
+2. 確認 `main` 分支根目錄有 `index.html`、`diamond.html` 和 `.nojekyll`，並保留 `assets/`、`css/`、`js/`、`data/` 和供更新使用的 `.github/`。
 3. 在自己的儲存庫開啟 **Settings → Pages**，將 **Source** 設為 **Deploy from a branch**。
 4. 選擇 **main** 和 **/(root)**，按 **Save**。
 5. 到 **Actions** 確認 **pages build and deployment** 成功，再從 **Settings → Pages** 開啟網站。一般網址為 `https://你的帳號.github.io/儲存庫名稱/`。
@@ -102,9 +104,11 @@
 ```text
 seer7/
 ├── index.html                  網站入口、圖鑑分頁與共用工具列
+├── diamond.html                鑽石換算、匯率方案與預算清單
 ├── .nojekyll                   直接發布靜態檔案
 ├── css/                        主站樣式與主題
 ├── js/
+│   ├── diamond-dialog.js       鑽石換算視窗與主題同步
 │   ├── atlas-main.js           分頁切換、主題、疏密與巔峰預載
 │   ├── atlas-language.js       繁簡切換與語言記憶
 │   ├── atlas-contact.js        問題與建議
