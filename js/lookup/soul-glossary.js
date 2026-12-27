@@ -21,25 +21,17 @@ function element(tag, cls, text) {
 }
 
 export function decorateSoul(card, description, record, convert) {
-    const marked = new Map();
-    for (const match of (record.analyze_desc || '').matchAll(/\[color=#([a-f0-9]{6})\]([^[]+)\[\/color\]/gi)) {
-        marked.set(convert(match[2].trim()), colors.indexOf(match[1].toLowerCase()));
-    }
     const text = description.textContent;
-    const candidates = marked.size ? [...marked.keys()].sort(byLength) : legacy;
-    const names = candidates.filter(name => name && dictionary.has(name) && text.includes(name));
+    const matches=atlasMatches(text,record,convert);
     const groups = headings.map(() => new Map());
     const content = document.createDocumentFragment();
     let start = 0;
-    for (let i=0; i<text.length; i++) {
-        const name = names.find(n => text.startsWith(n,i));
-        if (!name) continue;
-        const variants = dictionary.get(name);
-        const group = variants.has(marked.get(name)) ? marked.get(name) : variants.keys().next().value;
+    for (const {i,name,group} of matches) {
+        const variants=dictionary.get(name);
         groups[group].set(name, variants.get(group));
         content.append(text.slice(start,i), element('span','soul-tone tone-'+group,name));
         start = i + name.length;
-        i = start - 1;
+
     }
     const available = [0,1,2].filter(i => groups[i].size);
     if (!available.length) return;
@@ -106,3 +98,23 @@ export function decorateSoul(card, description, record, convert) {
     card.append(bar,panel);
 }
 
+
+export function atlasMatches(text,record,convert){
+    const marked = new Map();
+    for (const match of (record.analyze_desc || '').matchAll(/\[color=#([a-f0-9]{6})\]([^[]+)\[\/color\]/gi)) {
+        marked.set(convert(match[2].trim()), colors.indexOf(match[1].toLowerCase()));
+    }
+
+    const candidates = marked.size ? [...marked.keys()].sort(byLength) : legacy;
+    const names = candidates.filter(name => name && dictionary.has(name) && text.includes(name));
+
+ const hits=[];
+ for(let i=0;i<text.length;i++){
+   const name=names.find(n=>text.startsWith(n,i));
+   if(!name)continue;
+   const variants=dictionary.get(name);
+   hits.push({i,name,group:variants.has(marked.get(name))?marked.get(name):variants.keys().next().value});
+   i+=name.length-1;
+ }
+ return hits;
+}

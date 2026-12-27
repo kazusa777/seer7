@@ -35,6 +35,10 @@ try {
  page.on('pageerror',e=>errors.push(e.message));
  page.on('response',r=>{if(r.status()>=400)missing.push(new URL(r.url()).pathname.slice(prefix.length));});
  await page.goto(url);
+ await page.click('#peakBackupGuide button');
+ await page.locator('#ldRows .ld-titem.on').waitFor();
+ assert.match(await page.locator('#ldRows .ld-titem.on .ld-name').inputValue(),/台服第一屆交流賽亞軍陣容/);
+ await page.click('button[data-lookup-mode=pet]');
  await page.waitForFunction(()=>document.querySelectorAll('#seer-lookup-results .seer-lookup-result').length>=72);
  await page.waitForFunction(()=>[...document.querySelectorAll('#seer-lookup-results .seer-lookup-result-thumbnail img')].slice(0,36).every(x=>x.complete&&x.naturalWidth>0&&x.src.endsWith('.webp')));
  await mkdir('tmp/pages-qa',{recursive:true});
@@ -101,7 +105,7 @@ try {
  await page.screenshot({path:'tmp/pages-qa/mobile.png'});
  await page.setViewportSize({width:1440,height:1000});
  await page.click('button[data-lookup-mode=peak]');
- await page.click('#peakBackupGuide button');
+
  assert.equal(await page.locator('#atlas-peak iframe').count(),0);
  const peak=page.locator('#atlas-peak');
  await peak.locator('.ld-name').first().waitFor();

@@ -3,7 +3,7 @@ import {unpack} from '../../js/unpack.js';
 window.peakMediaId=mediaId;
 import {matchesPetAlias} from '../../js/data/pet-aliases.js';
 import {createSkillSection} from '../../js/lookup/pet-skills.js';
-import {decorateSoul} from '../../js/lookup/soul-glossary.js';
+import {decorateSoul,atlasMatches} from '../../js/lookup/soul-glossary.js';
 import {appendMatchups} from '../../js/lookup/matchups.js';
 import {entries as glossary} from '../../js/lookup/soul-dictionary.js';
 // Local adapter for the supplied SeerPeak web view. All edits stay in this browser.
@@ -18,6 +18,62 @@ export function preparePeak(){
   fetch('./assets/peak/panel.html').then(r=>{if(!r.ok)throw Error('巔峰版面');return r.text()}),
   fetch('./assets/peak/peak.css').then(r=>{if(!r.ok)throw Error('巔峰樣式');return r.text()})
  ]).catch(error=>{resources=null;throw error});
+}
+async function consolidateSystems(storage,seed,data,key){
+ const prefix=(data.editor.schema?.storage?.key||'seer_peak_view_edits_v1')+'_r2';
+ const sysKey=prefix+'_systems',edgeKey=prefix+'_edges';
+ const raw=localStorage.getItem(sysKey),patch=JSON.parse(raw||'null')||{};
+ const suffix=/[（(]重畫版[）)]$/;
+ const canonical=x=>String(x).replace(suffix,'');
+ const defaults=Object.values(seed.systems||{});
+ const known=new Set(defaults.map(s=>s.key));
+ const prior=Object.values(storage.systems||{}).map(s=>s.system||s);
+ const created=patch.create||[],overrides=patch.overwrite||[],deleted=new Set(patch.delete||[]);
+ const edited=patch.edits||{};
+ const old=[...prior,...created,...overrides];
+ if(storage.systemSetVersion===4 && !old.some(s=>suffix.test(s.key)))return;
+ if(!old.length&&!raw){storage.systemSetVersion=4;localStorage.setItem(key,JSON.stringify(storage));return}
+ const originals=[key,sysKey,edgeKey].map(k=>[k,localStorage.getItem(k)]);
+ // Keep a local recovery copy before changing any browser records.
+ await new Promise((ok,fail)=>{
+   const open=indexedDB.open('seer7-system-recovery',1);
+   open.onupgradeneeded=()=>open.result.createObjectStore('snapshots',{autoIncrement:true});
+   open.onerror=()=>fail(open.error);
+   open.onsuccess=()=>{
+     const db=open.result,tx=db.transaction('snapshots','readwrite');
+     tx.objectStore('snapshots').add({time:Date.now(),originals});
+     tx.oncomplete=()=>{db.close();ok()};tx.onabort=()=>{db.close();fail(tx.error)};
+   };
+ });
+ const next={},edges=[];
+ const names=new Set([...old.map(x=>canonical(x.key)),...known]);
+ for(const name of names){
+   const base=defaults.find(x=>x.key===name);
+   const redraw=old.find(x=>suffix.test(x.key)&&canonical(x.key)===name);
+   const source=redraw?.key||name+'（重畫版）';
+   if(deleted.has(source)||(!base&&!redraw&&deleted.has(name)))continue;
+   const useKey=base||redraw?source:name;
+   const saved=prior.find(x=>x.key===useKey);
+   const row=Object.assign({},base,saved,overrides.find(x=>x.key===useKey),created.find(x=>x.key===useKey),edited[useKey]);
+   if(!row.canvas&&!row.core)continue;
+   row.key=row.name=name;
+   if(row.section)row.section=row.section.replaceAll(useKey,name);
+   const file=name.replaceAll('/','_')+'.json';
+   if(next[file])throw Error('體系檔名重複');
+   next[file]=row;
+   for(const [a,b] of row.chain_edges||[])edges.push({system_key:name,system_name:name,a,b,...row.edge_meta?.[a+'-'+b]});
+ }
+ const merged={...storage,systems:next,systemSetVersion:4};
+ try{
+   localStorage.removeItem(sysKey);
+   localStorage.setItem(edgeKey,JSON.stringify(edges));
+   localStorage.setItem(key,JSON.stringify(merged));
+   Object.assign(storage,merged);
+ }catch(err){
+   for(const [k] of originals)localStorage.removeItem(k);
+   for(const [k,v] of originals)if(v!==null)localStorage.setItem(k,v);
+   throw err;
+ }
 }
 export async function mountPeak(panel,converters,syncLanguage){
  const [data,seed,index,types,icons,rules,markup,css]=await preparePeak();
@@ -48,6 +104,10 @@ export async function mountPeak(panel,converters,syncLanguage){
  hostElement.style.visibility='hidden';
  panel.replaceChildren(hostElement);
  const storage=JSON.parse(localStorage.getItem(key)||'{}');
+ try{await consolidateSystems(storage,seed,data,key)}catch(error){
+   console.error('體系整理失敗，保留原資料',error);
+   alert('體系整理未完成，已保留原資料。請先備份，並確認瀏覽器允許網站儲存。');
+ }
  peakContext.peakSnapshot=()=>({
    ...storage,
    state:{...seed.state,...storage.state},
@@ -55,6 +115,8 @@ export async function mountPeak(panel,converters,syncLanguage){
  });
  const teams=storage.teams??=seed.teams||{};
  const systems=storage.systems??=seed.systems||Object.fromEntries(data.systems.map(s=>[s.key+'.json',s]));
+ // Replace only untouched generated drafts. Browser edits take precedence.
+
  const state=storage.state??={};
  storage.index??=seed.index||{order:[]};
  const persist=()=>localStorage.setItem(key,JSON.stringify(storage));
@@ -92,13 +154,17 @@ export async function mountPeak(panel,converters,syncLanguage){
    const row=existing.get(Number(n.id??n.k));
    if(row){n.name=row.name;n.attr=row.attr}
  }
+ const exclusive=new Set(glossary.filter(r=>r[1]===1).map(r=>r[0]));
+ peakContext.exclusive=exclusive;
  const definitions=new Map();
+ for(const old of ['羣輝加護','羣芳加護'])delete data.terms.terms[old];
  for(const [name,kind,desc] of glossary){
    const category=kind===1?'ex':kind===5?'timing':'eff';
+   if(kind!==1&&exclusive.has(name))continue;
    const original=data.terms.terms[name];
    if(!original && kind!==1)continue;
-   if(original && original[2]!==category)continue;
-   if(!definitions.has(name))definitions.set(name,[new Set(),category]);
+   if(original && original[2]!==category && kind!==1)continue;
+   if(!definitions.has(name)||kind===1&&definitions.get(name)[1]!=="ex")definitions.set(name,[new Set(),category]);
    definitions.get(name)[0].add(desc);
  }
  for(const [name,[texts,category]] of definitions){
@@ -117,24 +183,72 @@ export async function mountPeak(panel,converters,syncLanguage){
    if(text && record)decorateSoul(root.getElementById('peak-soul'),text,record,tw);
  };
  const profiles=new Map();
+ let previewObserver,portraitObserver;
  peakContext.renderPeakSkills=(id,fallback)=>{
+   previewObserver?.disconnect();
+   previewObserver=new ResizeObserver(entries=>{
+     for(const {target:card} of entries){
+       if(!card.offsetWidth)continue;
+       const toggle=card.parentElement?.querySelector('.peak-expand');
+       if(!toggle||toggle.getAttribute('aria-expanded')==='true')continue;
+       const range=document.createRange(),walker=document.createTreeWalker(card,NodeFilter.SHOW_TEXT);
+       let last=-Infinity,bottom=0,count=0,cut=0;
+       lines:while(walker.nextNode()){
+         if(!walker.currentNode.textContent.trim())continue;
+         range.selectNodeContents(walker.currentNode);
+         for(const r of range.getClientRects()){
+           if(!r.width)continue;
+           const mid=(r.top+r.bottom)/2;
+           if(mid>last+9){
+             if(++count===5){cut=(bottom+r.top)/2-card.getBoundingClientRect().top;break lines}
+             last=mid;
+           }
+           bottom=Math.max(bottom,r.bottom);
+         }
+       }
+       const value=cut?Math.floor(cut)+'px':'';
+       if(card.style.maxHeight!==value)card.style.maxHeight=value;
+       toggle.hidden=!cut&&toggle.dataset.single==='true';
+     }
+   });
    const profile=profiles.get(Number(id));
    const rows=profile?.skills||fallback.map(sk=>({
      reference:{is_fifth:sk.f,is_advanced:sk.a,is_special:sk.sp,learning_level:sk.lv},
      record:{name:sk.n,power:sk.p,max_pp:sk.pp,priority:sk.pr,info:sk.d,skill_effect:[{info:sk.e}]}
    }));
    const target=root.getElementById('peak-skills');
+   portraitObserver?.disconnect();
+   const right=target.parentElement,left=right.previousElementSibling;
+   const art=left.querySelector('.pframe>img');
+   if(art){
+     portraitObserver=new ResizeObserver(()=>{
+       if(!art.isConnected||!left.offsetWidth)return;
+       const toggle=target.querySelector('.peak-expand:not([hidden])');
+       if(!toggle||toggle.getAttribute('aria-expanded')==='true')return;
+       const available=right.offsetHeight-left.offsetHeight+art.offsetHeight;
+       const height=Math.max(190,available)+'px';
+       if(art.style.getPropertyValue('--fit-portrait')!==height)art.style.setProperty('--fit-portrait',height);
+     });
+     portraitObserver.observe(left);
+     portraitObserver.observe(right);
+   }
    target.replaceChildren(createSkillSection({id},rows,profile?.items||new Map(),profile?.skills?tw:String));
    for(const list of target.querySelectorAll('.seer-pet-skill-list')){
      const cards=[...list.querySelectorAll(':scope > .seer-pet-skill')];
-     if(cards.length<=1)continue;
+     if(!cards.length)continue;
      const toggle=document.createElement('button');
      toggle.type='button';
      toggle.className='peak-expand';
+     toggle.dataset.single=String(cards.length===1);
+     const first=cards[0];
+     first.style.boxSizing='border-box';
+     first.style.overflow='clip';
      const expand=open=>{
        for(const card of cards.slice(1))card.hidden=!open;
+       if(open){previewObserver.unobserve(first);first.style.maxHeight=''}
+       else previewObserver.observe(first);
        toggle.setAttribute('aria-expanded',String(open));
-       toggle.textContent=open?'收合技能':`展開全部技能（${cards.length}）`;
+       toggle.textContent=open?'收合技能':cards.length===1?'展開完整技能':`展開全部技能（${cards.length}）`;
      };
      toggle.addEventListener('click',()=>{
        const open=toggle.getAttribute('aria-expanded')!=='true';
@@ -149,6 +263,8 @@ export async function mountPeak(panel,converters,syncLanguage){
    const profile=profiles.get(Number(id));
    if(profile)renderStats(root,profile.pet,profile.advanceStats,profile.advanceLoadError,linked);
  };
+ const matchedTerms=new Map();
+ peakContext.matchedTerms=matchedTerms;
  const loaded=new Set();
  peakContext.readPeakPet=async id=>{
    id=Number(id);if(loaded.has(id))return;
@@ -176,6 +292,14 @@ export async function mountPeak(panel,converters,syncLanguage){
       })),
       Promise.all((pet.soulmark||[]).map(async r=>{const sm=await local('soulmark/'+r.id);return {id:r.id,analyze_desc:sm.analyze_desc,text:tw([sm.desc,sm.desc_formatting_adjustment,sm.analyze_desc].find(x=>x?.trim())?.trim()||'').split(/\s*\|\s*|\n/).map(line=>line.trim().replace(/[;；]\s*$/u,'')).filter(Boolean).join('\n')}}))
     ]);
+    const found=new Set();
+    for(const soul of souls)for(const hit of atlasMatches(soul.text,soul,tw))if(hit.group===0)found.add(hit.name);
+    for(const record of records.values())for(const effect of record.skill_effect||[]){
+      const annotated=effect.analyze_info||'';
+      const text=tw(annotated.replace(/\[[^\]]+\]/g,'')||effect.info||'');
+      for(const hit of atlasMatches(text,{analyze_desc:annotated},tw))if(hit.group===0)found.add(hit.name);
+    }
+    matchedTerms.set(id,[...found]);
     profile.skills=(pet.skill||[]).map(reference=>({reference,record:records.get(reference.skill.id)}));
     profile.items=items;
     if(pet.advance?.id){

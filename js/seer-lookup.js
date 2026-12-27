@@ -32,8 +32,7 @@ export function initSeerLookup(dependencies) {
     const seerLookupTitle = document.getElementById("seer-lookup-title");
     const seerLookupDescription = document.getElementById("seer-lookup-description");
     const seerLookupInputLabel = document.getElementById("seer-lookup-input-label");
-    const seerSkinSearchTabs = document.getElementById("seer-skin-search-tabs");
-    const seerSkinSearchModeTabs = Array.from(document.querySelectorAll(".seer-skin-search-tab"));
+    const skinModeSelect = document.getElementById("skin-mode");
     const seerSkinCategoryFilter = document.getElementById("seer-skin-category-filter");
     const seerSkinCategoryOptions = document.getElementById("seer-skin-category-options");
     const seerPetClearType = document.getElementById("seer-pet-clear-type");
@@ -199,7 +198,7 @@ export function initSeerLookup(dependencies) {
         invalidateSeerPetLookup();
         updateSeerPetFilterUi();
         const isSkinMode = mode === "skin";
-        seerSkinSearchTabs.hidden = !isSkinMode;
+        skinModeSelect.hidden = !isSkinMode;
         seerSkinCategoryFilter.hidden = !isSkinMode || seerSkinSearchMode !== "skin";
         if (isSkinMode) {
             updateSeerSkinSearchModeUi();
@@ -296,11 +295,7 @@ export function initSeerLookup(dependencies) {
     function updateSeerSkinSearchModeUi() {
         const isPetMode = seerSkinSearchMode === "pet";
         const isCategoryMode = seerSkinSearchMode === "category";
-        seerSkinSearchModeTabs.forEach((tab) => {
-            const isActive = tab.dataset.skinSearchMode === seerSkinSearchMode;
-            tab.classList.toggle("is-active", isActive);
-            tab.setAttribute("aria-selected", String(isActive));
-        });
+        skinModeSelect.value = seerSkinSearchMode;
         if (seerLookupMode !== "skin") return;
         seerLookupInputLabel.hidden = isCategoryMode;
         seerLookupIdInput.hidden = isCategoryMode;
@@ -1406,13 +1401,9 @@ export function initSeerLookup(dependencies) {
             }
         });
     }
-    seerSkinSearchModeTabs.forEach((tab) => {
-        tab.addEventListener("click", () => {
-            setSeerSkinSearchMode(tab.dataset.skinSearchMode);
-            if (seerLookupMode === "skin" && (tab.dataset.skinSearchMode === "category" || !seerLookupIdInput.value.trim())) {
-                void startLatestSeerBrowse(++seerLookupRequestId);
-            }
-        });
+    skinModeSelect.addEventListener("change", () => {
+        setSeerSkinSearchMode(skinModeSelect.value);
+        if (seerLookupMode === "skin") void startLatestSeerBrowse(++seerLookupRequestId);
     });
     seerSkinCategoryOptions.addEventListener("click", (event) => {
         const button = event.target.closest("[data-skin-category-id]");

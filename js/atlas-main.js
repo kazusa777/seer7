@@ -8,7 +8,7 @@ import {getSeerServerSettings} from './seer-server-settings.js';
 
 const converters=createChineseConverters(Converter);
 const sections={pet:'seer-lookup-section',skin:'seer-lookup-section',seal:'seal-encyclopedia-section',abnormal:'abnormal-encyclopedia-section',peak:'atlas-peak'};
-const labels={pet:'精靈圖鑑',skin:'皮膚圖鑑',seal:'刻印圖鑑',abnormal:'異常圖鑑',peak:'巔峰圖鑑'};
+const labels={pet:'精靈圖鑑',skin:'皮膚圖鑑',seal:'刻印圖鑑',abnormal:'抗性圖鑑',peak:'巔峰圖鑑'};
 let current='pet';
 const instances=new Map(),pending=new Map();
 const lookup=initSeerLookup({activateTab,...converters,fetchSeerJson:localJson});
@@ -101,8 +101,8 @@ document.getElementById('seer-lookup-results').addEventListener('keydown',event=
  buttons[next]?.focus();
 });
 initSelectionPickers();
-let initialCatalog='pet';
-try{initialCatalog=localStorage.getItem('seer7.lastCatalog')||'pet'}catch{}
+let initialCatalog='peak';
+try{initialCatalog=localStorage.getItem('seer7.lastCatalog')||'peak'}catch{}
 const route=new URL(location.href);
 if(route.searchParams.get('catalog')==='peak'){
  initialCatalog='peak';

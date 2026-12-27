@@ -141,11 +141,12 @@
           <button class="fbtn" id="sysFilterBtn" type="button" title="按屬性篩選精靈"><svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M1.5 3.1h13a.72.72 0 0 1 .55 1.18l-4.9 5.55v3.5a.72.72 0 0 1-1.1.6l-2.1-1.2a.72.72 0 0 1-.36-.62V9.83L.95 4.28A.72.72 0 0 1 1.5 3.1z"/></svg>屬性<span class="fcount" id="sysFCount" hidden></span></button>
         </div>
         <div class="sysresults" id="sysResults"></div>
-        <label class="fl" style="margin-top:10px">已登記體系</label>
+        <div class="sysOrder"><label class="fl" for="sysFilter">已登記體系</label><select id="sysSort" aria-label="體系排序"><option value="name">名稱</option><option value="order">加入順序</option><option value="size">成員數</option><option value="links">連線數</option></select><button class="btn" id="sysDir" type="button" aria-label="切換排序方向">↑</button></div>
         <input type="search" id="sysFilter" placeholder="篩選體系">
         <div class="syslist" id="sysList"></div>
       </div>
       <div class="cvwrap">
+<button type="button" id="stopBrush" hidden></button>
         <div class="syscanvas" id="sysCanvas">
           <div id="sysStage">
             <svg id="sysLinks" xmlns="http://www.w3.org/2000/svg"></svg>
@@ -159,17 +160,32 @@
           <div class="canvashint" id="sysHint">＋</div>
         </div>
         <div class="gzoom" id="sysZoomBar" role="group" aria-label="畫布縮放">
-          <button class="zbtn" type="button" data-z="out" title="縮小" aria-label="縮小畫布">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="6.9" cy="6.9" r="4.3"/><path d="M10.1 10.1 13.6 13.6" stroke-linecap="round"/><path d="M4.9 6.9h4" stroke-linecap="round"/></svg>
+          <button class="zbtn" type="button" data-z="out" title="縮小" aria-label="縮小畫布">−
           </button>
           <button class="zbtn zv" type="button" data-z="reset" title="恢復 100%">100%</button>
-          <button class="zbtn" type="button" data-z="in" title="放大" aria-label="放大畫布">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="6.9" cy="6.9" r="4.3"/><path d="M10.1 10.1 13.6 13.6" stroke-linecap="round"/><path d="M4.9 6.9h4M6.9 4.9v4" stroke-linecap="round"/></svg>
+          <button class="zbtn" type="button" data-z="in" title="放大" aria-label="放大畫布">＋
           </button>
-          <button class="zbtn zfit" type="button" data-z="fit" title="縮放到適合畫布">適應</button>
-          <button class="zbtn zterm" id="sysAddTerm" type="button" title="把專屬名詞放成卡片">＋名詞</button>
+          <button class="zbtn zfit" type="button" data-z="fit" title="縮放到適合畫布">適應畫布</button>
+          <button type="button" id="pasteWire" class="zbtn zfit" hidden>貼上連線</button>
         </div>
       </div>
+<aside id="flowPanel" aria-label="戰術工具">
+ <div><strong>戰術工具</strong></div>
+ <section id="flowActions">
+<button data-op="cut" title="Ctrl + X">剪下</button><button data-op="copy" title="Ctrl + C">複製</button><button data-op="paste" title="Ctrl + V">貼上</button>
+<button data-op="delete" title="Delete">刪除</button><button data-op="undo" title="Ctrl + Z">↶ 撤回</button>
+</section>
+<small id="flowStatus" role="status">先選取卡片或連線</small>
+<div id="flowBin">拖回右側即可刪除</div>
+<div class="flowHeading">預設框 <button id="sysAddTerm" type="button" draggable="true" title="點選或拖入畫布">＋ 名詞卡</button></div>
+ <div class="flowGrid">
+ <button type="button" draggable="true" data-tone="step" data-example="輸入出場順序或使用技能"><b>行動步驟</b><span>01　首輪擊殺</span></button>
+ <button type="button" draggable="true" data-tone="condition" data-example="輸入觸發條件或限制"><b>觸發條件</b><span>復活條件</span></button>
+ <button type="button" draggable="true" data-tone="goal" data-example="輸入理想結果或勝利條件"><b>戰術目標</b><span>達成六殺</span></button>
+ <button type="button" draggable="true" data-tone="plain" data-example="輸入補充說明"><b>補充說明</b><span>技能與風險</span></button>
+ </div>
+ <div class="flowHeading">連線與箭頭</div><div class="penRow"><span>實線</span><button type="button" draggable="true" aria-label="實線 · 無箭頭" title="實線 · 無箭頭" aria-pressed="false" data-pen="solid" data-dir="none"><svg aria-hidden="true" viewBox="0 0 40 20"><path d="M4 10H36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="none"/><path fill="currentColor" d=""/></svg></button><button type="button" draggable="true" aria-label="實線 · 正向" title="實線 · 正向" aria-pressed="false" data-pen="solid" data-dir="end"><svg aria-hidden="true" viewBox="0 0 40 20"><path d="M4 10H36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="none"/><path fill="currentColor" d="M39 10L30 4V16Z"/></svg></button><button type="button" draggable="true" aria-label="實線 · 反向" title="實線 · 反向" aria-pressed="false" data-pen="solid" data-dir="start"><svg aria-hidden="true" viewBox="0 0 40 20"><path d="M4 10H36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="none"/><path fill="currentColor" d="M1 10L10 4V16Z"/></svg></button><button type="button" draggable="true" aria-label="實線 · 雙向" title="實線 · 雙向" aria-pressed="false" data-pen="solid" data-dir="both"><svg aria-hidden="true" viewBox="0 0 40 20"><path d="M4 10H36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="none"/><path fill="currentColor" d="M1 10L10 4V16ZM39 10L30 4V16Z"/></svg></button></div><div class="penRow"><span>虛線</span><button type="button" draggable="true" aria-label="虛線 · 無箭頭" title="虛線 · 無箭頭" aria-pressed="false" data-pen="dash" data-dir="none"><svg aria-hidden="true" viewBox="0 0 40 20"><path d="M4 10H36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="5 4"/><path fill="currentColor" d=""/></svg></button><button type="button" draggable="true" aria-label="虛線 · 正向" title="虛線 · 正向" aria-pressed="false" data-pen="dash" data-dir="end"><svg aria-hidden="true" viewBox="0 0 40 20"><path d="M4 10H36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="5 4"/><path fill="currentColor" d="M39 10L30 4V16Z"/></svg></button><button type="button" draggable="true" aria-label="虛線 · 反向" title="虛線 · 反向" aria-pressed="false" data-pen="dash" data-dir="start"><svg aria-hidden="true" viewBox="0 0 40 20"><path d="M4 10H36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="5 4"/><path fill="currentColor" d="M1 10L10 4V16Z"/></svg></button><button type="button" draggable="true" aria-label="虛線 · 雙向" title="虛線 · 雙向" aria-pressed="false" data-pen="dash" data-dir="both"><svg aria-hidden="true" viewBox="0 0 40 20"><path d="M4 10H36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="5 4"/><path fill="currentColor" d="M1 10L10 4V16ZM39 10L30 4V16Z"/></svg></button></div><div class="penRow"><span>點線</span><button type="button" draggable="true" aria-label="點線 · 無箭頭" title="點線 · 無箭頭" aria-pressed="false" data-pen="dot" data-dir="none"><svg aria-hidden="true" viewBox="0 0 40 20"><path d="M4 10H36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="0.5 5"/><path fill="currentColor" d=""/></svg></button><button type="button" draggable="true" aria-label="點線 · 正向" title="點線 · 正向" aria-pressed="false" data-pen="dot" data-dir="end"><svg aria-hidden="true" viewBox="0 0 40 20"><path d="M4 10H36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="0.5 5"/><path fill="currentColor" d="M39 10L30 4V16Z"/></svg></button><button type="button" draggable="true" aria-label="點線 · 反向" title="點線 · 反向" aria-pressed="false" data-pen="dot" data-dir="start"><svg aria-hidden="true" viewBox="0 0 40 20"><path d="M4 10H36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="0.5 5"/><path fill="currentColor" d="M1 10L10 4V16Z"/></svg></button><button type="button" draggable="true" aria-label="點線 · 雙向" title="點線 · 雙向" aria-pressed="false" data-pen="dot" data-dir="both"><svg aria-hidden="true" viewBox="0 0 40 20"><path d="M4 10H36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="0.5 5"/><path fill="currentColor" d="M1 10L10 4V16ZM39 10L30 4V16Z"/></svg></button></div><p class="flowHelp">拖到空白處新增線條，拉兩端調整長度。拖到舊線可換樣式，點選線型可連接卡片。</p>
+</aside>
     </div>
     <div class="sysfoot">
       <div class="err" id="sysErr"></div>
@@ -186,10 +202,10 @@
       </div>
       <button class="btn" id="sysDelete" type="button" hidden style="color:var(--red)">刪除這個體系</button>
       <button class="btn" id="sysClose" type="button">關閉</button>
-      <button class="btn primary" id="sysSave" type="button">創建體系</button>
+      <div id="sysSaved" role="status" hidden>✓ 體系已儲存</div><button class="btn primary" id="sysSave" type="button">創建體系</button>
     </div>
     <div class="edgemenu" id="edgeMenu" hidden>
-      <button type="button" data-act="edit">備註</button>
+      <button type="button" data-act="edit">編輯連線與備註</button><button type="button" data-act="copy">複製連線</button><button type="button" data-act="cut">剪下連線</button>
       <button type="button" data-act="color">顏色</button>
       <button type="button" data-act="del" class="danger">刪除</button>
     </div>
@@ -218,11 +234,12 @@
       <button type="button" data-act="del" class="danger">刪除</button>
     </div>
     <div class="edgeedit" id="edgeEdit" hidden>
-      <label class="fl">連線備註（可留空，最多 800 字）</label>
-      <textarea id="edgeNote" maxlength="800"></textarea>
+      <div class="wireOpts"><label>線型<select id="wireDash"><option value="auto">原始線型</option><option value="solid">實線</option><option value="dash">虛線</option><option value="dot">點線</option></select></label><label>箭頭<select id="wireArrow"><option value="none">無箭頭</option><option value="end">正向 →</option><option value="start">反向 ←</option><option value="both">雙向 ↔</option></select></label></div>
+<div id="wireEnds"></div><label for="edgeNote">連線備註（可留空）</label><small id="edgeCount"></small>
+      <div class="note-font"><label for="edgeNoteSize">字級</label><input type="range" min="10" max="32" value="14" id="edgeNoteSize"><output for="edgeNoteSize" id="edgeNoteSizeOut">14 px</output><button type="button" class="btn" id="edgeNoteSizeReset">預設</button></div><textarea id="edgeNote" placeholder="輸入連線說明，可換行" maxlength="800"></textarea>
       <div class="foot">
         <button class="btn" id="edgeCancel" type="button">取消</button>
-        <button class="btn primary" id="edgeOk" type="button">儲存備註</button>
+        <button class="btn primary" id="edgeOk" type="button">套用連線</button>
       </div>
     </div>
   </div>
@@ -276,8 +293,8 @@
 </div>
 
 <div class="noteedit" id="canvasNoteEdit" hidden>
-  <div class="ne-head" id="canvasNoteHead"><label class="fl">備註文本</label><span class="ne-grip">⠿</span></div>
-  <textarea id="canvasNoteText" maxlength="300" placeholder="寫一段不屬於任何連線的備註"></textarea>
+  <div class="ne-head" id="canvasNoteHead"><label class="fl">畫布備註</label><small id="canvasCount"></small><span class="ne-grip">⠿</span></div>
+  <div class="note-font"><label for="canvasNoteTextSize">字級</label><input type="range" min="10" max="32" value="14" id="canvasNoteTextSize"><output for="canvasNoteTextSize" id="canvasNoteTextSizeOut">14 px</output><button type="button" class="btn" id="canvasNoteTextSizeReset">預設</button></div><select id="noteTone" aria-label="備註類型"><option value="">一般備註</option><option value="step">行動步驟</option><option value="condition">觸發條件</option><option value="goal">戰術目標</option><option value="plain">補充說明</option></select><textarea id="canvasNoteText" maxlength="300" placeholder="寫一段不屬於任何連線的備註"></textarea>
   <div class="foot"><button class="btn" id="canvasNoteCancel" type="button">取消</button>
     <button class="btn primary" id="canvasNoteOk" type="button">儲存</button></div>
 </div>
@@ -289,7 +306,7 @@
   <form method="dialog">
     <h3 id="sysGuideTitle">體系管理使用說明</h3>
     <div class="guide-body" tabindex="0">
-      <h4>先把精靈放到畫布上</h4>
+      <h4>連線與備註</h4><p>單擊選取卡片或連線，雙擊連線或其文字可改線型、箭頭與備註。在連線上按右鍵可複製或剪下（Ctrl／⌘ + C、X），按「貼上連線」或 Ctrl／⌘ + V 後依序點起點、終點。貼上會帶入顏色、備註與箭頭，已有連線不會被覆蓋。按 Esc 取消選點。</p><p>右鍵點空白處新增備註，雙擊備註可編輯。拖曳備註卡或連線文字的右下角調整大小。輸入時按 Ctrl 或 ⌘ 加 Enter 套用，最後記得儲存體系。</p><h4>先把精靈放到畫布上</h4>
       <p>輸入新體系的名稱，或從左下方「已登記體系」選擇舊體系。左鍵點一下左側的精靈頭像，就能加入右側畫布。也可以直接拖到指定位置。</p>
       <h4>在右側畫布的精靈頭像上按右鍵</h4>
       <p>左側頭像用來選精靈。加入畫布後，對著畫布上的頭像按右鍵，會看到四個選項。</p>

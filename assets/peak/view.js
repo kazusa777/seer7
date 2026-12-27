@@ -187,7 +187,7 @@ function saveDeletions(){ saveJSON(DEL_KEY, deletions); }
 function saveSystems(){
   const busy = (systemState.create||[]).length || Object.keys(systemState.edits||{}).length ||
     (systemState.overwrite||[]).length || (systemState.delete||[]).length;
-  saveJSON(SYS_KEY, busy ? systemState : null);
+  return saveJSON(SYS_KEY, busy ? systemState : null);
 }
 function saveEdges(){ edgeState = Array.isArray(edgeState) ? edgeState : []; saveJSON(EDGE_KEY, edgeState); }
 /* 畫布裏「真正的內容量」：備註卡 / 技能卡 / 三類連線 / 名詞卡。
@@ -245,6 +245,17 @@ function ensureOutsideNodes(){
   });
   return added;
 }
+function correctDuo(s){
+ if(!/^大[姊姐]豬公式(?:（重畫版）)?$/.test(s.key))return;
+ if(['同步體力／PP → 先三爆發','同步體力上限與PP後由庫坦出手'].includes(s.carrier))s.carrier='斯布林蒂主動下場 → 庫坦以殘戮砍殺先制 +3 出手';
+ for(const n of s.canvas?.notes||[]){
+ if(n.text==='庫坦先三在對手免固傷時轉等量真傷'){
+ n.text='已損失的 PP 總和 × 30 ＝ 追加固定傷害。對手免疫固定傷害時，額外附加等量真實傷害。';
+ const sizes=s.canvas.note_sizes??={};const size=sizes[n.id]??={};size.boxH=Math.max(size.boxH||0,148);
+ }}
+ for(const m of Object.values(s.edge_meta||{}))if(m.note==='同步體力上限／PP → 先三粉傷真傷')m.note='未來鏈接達 3／2／1 級，依次同步體力上限、體力、PP';
+ if(s.body?.includes('免固傷時轉真傷'))s.body=s.body.replace('免固傷時轉真傷','免疫固定傷害時額外附加等量真實傷害').replace('先三粉傷真傷','先制 +3 追加固定傷害');
+}
 function applySystemState(){
   const base = BASE_SYSTEMS.map(x => JSON.parse(JSON.stringify(x)));
   const gone = new Set((systemState.delete||[]).map(String));
@@ -271,6 +282,33 @@ function applySystemState(){
     const item = list.find(x => String(x.key) === String(k));
     if(item) Object.assign(item, v);
   });
+  // Reconcile the first generated duo diagram after browser overrides.
+  for(const duo of list.filter(s=>/^大[姊姐]豬公式(?:（重畫版）)?$/.test(s.key))){
+
+  const prior=duo?.canvas?.notes?.find(n=>String(n.text).replace(/\s/g,"")==="依已損失的PP追加固定傷害，對手免疫固定傷害時額外附加等量真實傷害。");
+  if(prior && [4600,4503].every(id=>duo.canvas.nodes.some(n=>Number(n.id)===id))){
+    const canvas=duo.canvas=structuredClone(duo.canvas);
+    canvas.notes.find(n=>n.id===prior.id).text="庫坦先三在對手免固傷時轉等量真傷";
+    const sizes=canvas.note_sizes??={};
+    sizes[prior.id]={...sizes[prior.id],boxW:sizes[prior.id]?.boxW||266};
+    if(!duo.carrier||duo.carrier.startsWith("斯布林蒂三級連結")||duo.carrier==="同步體力上限與PP後由庫坦出手")duo.carrier="同步體力／PP → 先三爆發";
+    const edges=duo.chain_edges||[];
+    if(!edges.some(([a,b])=>edgeKeyOf(a,b)==="4503|4600")){
+      duo.chain_edges=[...edges,[4600,4503]];
+      (canvas.wire_styles??={})["4503|4600"]={pattern:"solid",arrow:"end"};
+      (canvas.edge_colors??={})["4503|4600"]="#397AC5";
+    }
+    const pair=duo.chain_edges.find(([a,b])=>edgeKeyOf(a,b)==="4503|4600").join("-");
+    const meta=duo.edge_meta?.[pair];
+    if(!meta?.note)duo.edge_meta={...duo.edge_meta,[pair]:{type:"resource",...meta,note:"同步體力上限／PP → 先三粉傷真傷"}};
+  }
+  }
+  for(const s of list){
+    if(s.canvas?.terms?.some(r=>/羣[輝芳]加護/.test(r.t))){
+      s.canvas=JSON.parse(JSON.stringify(s.canvas).replaceAll('羣輝加護','群輝加護').replaceAll('羣芳加護','群芳加護'));
+    }
+  }
+  list.forEach(correctDuo);
   DATA.systems = list;
   ensureOutsideNodes();
   // 節點上不再緩存所屬體系（見 systemsOfSpirit）：緩存是之前 outside 顯示 0 的根因。
@@ -324,13 +362,13 @@ function applyLibraryAdds(){
 function saveLibraryAdds(){
   const changed = JSON.stringify(libraryAdds) !== JSON.stringify(LIB_ADDS_BASE);
   saveJSON(LIB_KEY, changed ? libraryAdds : null);
- 
+
 }
 function saveRoleAdds(){
   roleDirty = true;
   const changed = JSON.stringify(roleAdds) !== JSON.stringify(ROLE_ADDS_BASE);
   saveJSON(ROLE_KEY, changed ? roleAdds : null);
- 
+
 }
 function saveCounterAdds(){
   counterDirty = true;
@@ -1715,14 +1753,15 @@ function peakCornerBadge(id){
 function peakTagsHtml(id){
   const levels = [["ban","ban","禁止"],["ban2","2","限2"],["ban3","3","限3"]];
   const groups = [[],[],[]];
-  for(const {label,rules,expert,master} of Object.values(serverRules)){
+  for(const region of ["tw","cn"]){
+    const {label,rules,expert,master}=serverRules[region];
     const hit=levels.find(([key])=>rules?.[key]?.includes(Number(id)));
-    if(hit) groups[0].push(`<span class="pk pk-${hit[1]}">${label} ${hit[2]}</span>`);
-    if(expert?.ban?.includes(Number(id))) groups[1].push(`<span class="pk pk-exp">${label}專家禁止</span>`);
+    if(hit) groups[0].push(`<span data-region="${region}" class="pk pk-${hit[1]}">${label} ${hit[2]}</span>`);
+    if(expert?.ban?.includes(Number(id))) groups[1].push(`<span data-region="${region}" class="pk pk-exp">${label} 禁止</span>`);
     const points=master?.costs?.[id];
-    if(points) groups[2].push(`<span class="pk pk-cost">${label} ${points}點</span>`);
+    if(points) groups[2].push(`<span data-region="${region}" class="pk pk-cost">${label} ${points}點</span>`);
   }
-  return groups.filter(g=>g.length).map(g=>`<span class="peak-pair">${g.join("")}</span>`).join("");
+  return groups.map((g,i)=>g.length ? `<span class="peak-pair"><strong>${["競技","專家","大師"][i]}</strong>${g.join("")}</span>` : "").join("");
 }
 function peakExpertBadgeHtml(id){
   const row = peakRowOf(id);
@@ -1772,7 +1811,7 @@ function renderHero(){
   box.innerHTML = `<div class="hero">
       <div class="portrait">
         <div class="pframe">${po.src?`<img fetchpriority="high" decoding="async" src="${esc(po.src)}" data-fb="${esc(po.fb)}" data-name="${esc(n.name)}" data-peak-fallback>`:`<div class="none">暫無立繪</div>`}
-          <div class="povl"><h2>${esc(n.name)}</h2>${attrChipHtml(n.attr, {onDark:true})}<span class="rt-big">${esc(ratingOf(n))}</span>${peakFormsHtml(n.id)}${peakStatusHtml(n.id)}</div>
+          <div class="povl"><h2>${esc(n.name)} <span class="peak-id">${esc(peakBaseKey(n.id))}</span></h2>${attrChipHtml(n.attr, {onDark:true})}<span class="rt-big">${esc(ratingOf(n))}</span>${peakFormsHtml(n.id)}${peakStatusHtml(n.id)}</div>
         </div>
         <div class="stats-column">
           <div id="atlas-stats"></div>
@@ -1929,14 +1968,15 @@ function layoutEdgeLabels(items, nodeRects){
   let sideY = 34;
   return items.map(it => {
     const text = String(it.text || "");
-    const lines = Math.max(1, Math.ceil(text.length / 19));
-    const h = Math.min(260, lines * 16 + 10);     // 與 CSS max-height 一致，超出時標籤內滾動
-    const w = Math.min(220, Math.max(96, text.length * 10.5 + 16));
+    const font=noteFont(it.size);
+    const lines = text.split("\n").reduce((s,l)=>s+Math.max(1,Math.ceil(l.length*font/195)),0);
+    const h = boxPrefs(it.size).boxH || Math.min(260, lines * Math.ceil(font*1.6) + 14);     // 與 CSS max-height 一致，超出時標籤內滾動
+    const w = boxPrefs(it.size).boxW || Math.min(220, Math.max(96, text.length * font + 26));
     const step = 26;
     let best = null;
     for(const d of DIRS){
       const yy = Math.max(h / 2 + 6, it.y + d * step);
-      const rect = {x: it.x - w/2, y: yy - h/2, w, h};
+      const rect = {x: Math.max(6,it.x - w/2), y: yy - h/2, w, h};
       const area = areaWith(rect, placed) + areaWith(rect, nodeRects);
       if(!best || area < best.area) best = {rect, y: yy, area};
       if(area === 0) break;
@@ -1973,7 +2013,7 @@ function graphCard(n, x, y){
 /* ---------- 畫布縮放：放大鏡 / 縮小鏡 ---------- */
 const ZOOM_KEY = "seer_peak_view_zoom";
 const ZOOM_MIN = 0.4, ZOOM_MAX = 1.8, ZOOM_STEP = 1.15;
-const ICON_ZOUT = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="6.9" cy="6.9" r="4.3"/><path d="M10.1 10.1 13.6 13.6" stroke-linecap="round"/><path d="M4.9 6.9h4" stroke-linecap="round"/></svg>`;
+
 const ICON_ZIN  = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="6.9" cy="6.9" r="4.3"/><path d="M10.1 10.1 13.6 13.6" stroke-linecap="round"/><path d="M4.9 6.9h4M6.9 4.9v4" stroke-linecap="round"/></svg>`;
 let zoomStore = (() => {
   const v = loadJSON(ZOOM_KEY);
@@ -1991,10 +2031,10 @@ function zoomSet(id, k){
 function zoomPct(k){ return Math.round(k * 100) + "%"; }
 function zoomBarHtml(){
   return `<div class="gzoom" role="group" aria-label="畫布縮放">
-    <button class="zbtn" type="button" data-z="out" title="縮小畫布" aria-label="縮小畫布">${ICON_ZOUT}</button>
+    <button class="zbtn" type="button" data-z="out" title="縮小畫布" aria-label="縮小畫布">−</button>
     <button class="zbtn zv" type="button" data-z="reset" title="恢復 100%">100%</button>
-    <button class="zbtn" type="button" data-z="in" title="放大畫布" aria-label="放大畫布">${ICON_ZIN}</button>
-    <button class="zbtn zfit" type="button" data-z="fit" title="縮放到適合窗口">適應</button>
+    <button class="zbtn" type="button" data-z="in" title="放大畫布" aria-label="放大畫布">＋</button>
+    <button class="zbtn zfit" type="button" data-z="fit" title="縮放到適合窗口">適應畫布</button>
   </div>`;
 }
 function paintZoomBar(bar, k){
@@ -2054,10 +2094,10 @@ function sysFitK(){
   if(!cw || !ch) return 1;
   const bw = Math.max(140, ...(graph.nodes || []).map(n => (Number(n.x) || 0) + GEO.editW + 10),
     ...((graph.skills || []).map(s => (Number(s.x) || 0) + (s.w || GEO.skW) + 10)),
-    ...((graph.notes || []).map(n => (Number(n.x) || 0) + 230)));
+    ...((graph.notes || []).map(n => (Number(n.x) || 0) + (n.boxW||n.w||210)+20)));
   const bh = Math.max(140, ...(graph.nodes || []).map(n => (Number(n.y) || 0) + GEO.editH + 24),
     ...((graph.skills || []).map(s => (Number(s.y) || 0) + (s.h || GEO.skH) + 24)),
-    ...((graph.notes || []).map(n => (Number(n.y) || 0) + 90)));
+    ...((graph.notes || []).map(n => (Number(n.y) || 0) + (n.boxH||n.h||70)+20)));
   return Math.min(1, cw / bw, ch / bh);
 }
 /* 備註文本寬度隨文本變化，圖鑑是拼字符串渲染的，拿不到實測尺寸；
@@ -2072,7 +2112,7 @@ function measureNotes(rows){
     rows.forEach(n => {
       const el = document.createElement("div");
       el.className = "cnote";
-      el.style.position = "static";
+      el.style.cssText="position:static"+boxCSS(n);
       el.textContent = String(n.text || "");
       box.appendChild(el);
       out.set(String(n.id), {w: el.offsetWidth || GEO.noteW, h: el.offsetHeight || GEO.noteH});
@@ -2088,9 +2128,11 @@ function graphView(ids, edges, canvas, key){
     sid: Number(s.sid) || 0, name: String(s.name || ""),
     x: Number(s.x) || 0, y: Number(s.y) || 0}));
   const layout = graphLayout(uniq, canvas, skillSeed);
+  for(const n of layout.notes) Object.assign(n,boxPrefs(canvas.note_sizes?.[n.id]));
   const pos = layout.pts, skillPos = layout.extra || [];
   const byId = new Map(pos.map(p => [p.id, p]));
   // 圖鑑只讀回放編輯器裏設過的線色；沒設色的線仍是主題預設色
+  const styleOf=e=>canvas?.wire_styles?.[edgeKeyOf(e.a,e.b)];
   const canvasColors = (canvas && canvas.edge_colors) || {};
   const colorOf = (a, b) => normColor(canvasColors[edgeKeyOf(a, b)]);
   const lines = [], labelItems = [];
@@ -2140,13 +2182,14 @@ function graphView(ids, edges, canvas, key){
   };
   edgeModels(edges, endOf, skPetOf).forEach(m => {
     const {e, seg} = m;
-    lines.push(`<line${edgeStyleAttr(colorOf(e.a, e.b), "pet")} x1="${seg.sx}" y1="${seg.sy}" x2="${seg.ex}" y2="${seg.ey}"></line>`);
+    lines.push(`<line${edgeStyleAttr(colorOf(e.a, e.b), "pet",styleOf(e))} x1="${seg.sx}" y1="${seg.sy}" x2="${seg.ex}" y2="${seg.ey}"></line>`);
+    lines.push(wireArrows(seg,styleOf(e),colorOf(e.a,e.b)));
     const note = String(e.note || "").trim();
     // 無字備註不畫氣泡（以前會留一個「—」佔位），連線本身照常畫。
     if(!note) return;
     const la = nodeOf(String(e.a)), lb = nodeOf(String(e.b));
     // 全文顯示 + CSS 自動換行，不再截斷成 18 字；圖下方純文字關係列表已刪除。
-    labelItems.push({x: seg.mx, y: seg.my - 12, text:note,
+    labelItems.push({size:styleOf(e),x: seg.mx, y: seg.my - 12, text:note,
       label: (la ? la.name : "#" + e.a) + " → " + (lb ? lb.name : "#" + e.b)});
   });
   // 技能卡連線：與編輯器同一套端點/筆型判定
@@ -2154,9 +2197,10 @@ function graphView(ids, edges, canvas, key){
     if(!Array.isArray(pair) || pair.length !== 2) return;
     edgeModels([{a: pair[0], b: pair[1]}], endOf, skPetOf).forEach(m => {
       const {e, own, seg} = m;
-      lines.push(`<line class="gskill${own ? " own" : ""}"${edgeStyleAttr(colorOf(e.a, e.b), "skill")} x1="${seg.sx}" y1="${seg.sy}" x2="${seg.ex}" y2="${seg.ey}"></line>`);
+      lines.push(`<line class="gskill${own ? " own" : ""}"${edgeStyleAttr(colorOf(e.a, e.b), "skill",styleOf(e))} x1="${seg.sx}" y1="${seg.sy}" x2="${seg.ex}" y2="${seg.ey}"></line>`);
+    lines.push(wireArrows(seg,styleOf(e),colorOf(e.a,e.b)));
       const skNote = linkNoteOf(e.a, e.b);
-      if(skNote) labelItems.push({x: seg.mx, y: seg.my - 12, text: skNote,
+      if(skNote) labelItems.push({size:styleOf(e),x: seg.mx, y: seg.my - 12, text: skNote,
         label: endName(e.a) + " → " + endName(e.b)});
     });
   });
@@ -2166,9 +2210,10 @@ function graphView(ids, edges, canvas, key){
     if(!l || !l.a || !l.b) return;
     edgeModels([{a: l.a, b: l.b}], endOf, skPetOf).forEach(m => {
       const {e, seg} = m;
-      lines.push(`<line class="gnote"${edgeStyleAttr(colorOf(e.a, e.b), "note")} x1="${seg.sx}" y1="${seg.sy}" x2="${seg.ex}" y2="${seg.ey}"></line>`);
+      lines.push(`<line class="gnote"${edgeStyleAttr(colorOf(e.a, e.b), "note",styleOf(e))} x1="${seg.sx}" y1="${seg.sy}" x2="${seg.ex}" y2="${seg.ey}"></line>`);
+    lines.push(wireArrows(seg,styleOf(e),colorOf(e.a,e.b)));
       const ntNote = linkNoteOf(e.a, e.b) || String(l.note || "").trim();
-      if(ntNote) labelItems.push({x: seg.mx, y: seg.my - 12, text: ntNote,
+      if(ntNote) labelItems.push({size:styleOf(e),x: seg.mx, y: seg.my - 12, text: ntNote,
         label: endName(e.a) + " → " + endName(e.b)});
     });
   });
@@ -2178,9 +2223,10 @@ function graphView(ids, edges, canvas, key){
     if(!Array.isArray(pair) || pair.length !== 2) return;
     edgeModels([{a: pair[0], b: pair[1]}], endOf, skPetOf).forEach(m => {
       const {e, seg} = m;
-      lines.push(`<line class="gterm"${edgeStyleAttr(colorOf(e.a, e.b), "term")} x1="${seg.sx}" y1="${seg.sy}" x2="${seg.ex}" y2="${seg.ey}"></line>`);
+      lines.push(`<line class="gterm"${edgeStyleAttr(colorOf(e.a, e.b), "term",styleOf(e))} x1="${seg.sx}" y1="${seg.sy}" x2="${seg.ex}" y2="${seg.ey}"></line>`);
+    lines.push(wireArrows(seg,styleOf(e),colorOf(e.a,e.b)));
       const tmNote = linkNoteOf(e.a, e.b);
-      if(tmNote) labelItems.push({x: seg.mx, y: seg.my - 12, text: tmNote,
+      if(tmNote) labelItems.push({size:styleOf(e),x: seg.mx, y: seg.my - 12, text: tmNote,
         label: endName(e.a) + " → " + endName(e.b)});
     });
   });
@@ -2202,20 +2248,20 @@ function graphView(ids, edges, canvas, key){
   const labels = labelItems.map((it,i) => {
     const r = labelPos[i];
     const head = r.side && it.label ? `<div class="gl-head">${esc(it.label)}</div>` : "";
-    return `<div class="glabel" style="left:${r.x}px;top:${r.y}px">${head}${esc(it.text)}</div>`;
+    return `<div class="glabel" style="left:${r.x}px;top:${r.y}px${boxCSS(it.size)}">${head}${esc(it.text)}</div>`;
   });
   // 備註文本跟着節點一起縮放/平移（否則圖鑑裏的位置會和編輯器差一個位移）
   const noteRows = layout.notes || [];
-  const noteCards = noteRows.map(x => `<div class="cnote" style="left:${Number(x.x)||0}px;top:${Number(x.y)||0}px">${esc(String(x.text||""))}</div>`).join("");
+  const noteCards = noteRows.filter(x=>!anchor(x.id)).map(x => `<div class="cnote" style="left:${Number(x.x)||0}px;top:${Number(x.y)||0}px${boxCSS(x)}">${esc(String(x.text||""))}</div>`).join("");
   // 專屬名詞卡：只讀回放，位置沿用 canvas.terms
   const termCards = termRows.map(r =>
     termCardHtml({t: String(r.t), x: Number(r.x)||0, y: Number(r.y)||0}, false)).join("");
   const W = Math.max(360, ...pos.map(p2 => p2.x + GEO.nodeW + 26), ...labelPos.map(r => r.x + r.w/2 + GEO.labelPad),
-    ...noteRows.map(n => (Number(n.x)||0) + GEO.noteW + 20),
+    ...noteRows.map(n => (Number(n.x)||0) + (n.boxW||GEO.noteW) + 20),
     ...termRows.map(r => (Number(r.x)||0) + TERM_CARD_W + 22),
     ...skillPos.map(s => s.x + SK_W + 20));
   const H = Math.max(230, ...pos.map(p2 => p2.y + GEO.nodeH + 46), ...labelPos.map(r => r.y + r.h/2 + GEO.labelPad),
-    ...noteRows.map(n => (Number(n.y)||0) + 90),
+    ...noteRows.map(n => (Number(n.y)||0) + (n.boxH||90)),
     ...termRows.map(r => (Number(r.y)||0)
       + termCardEstHeight((TERM_DATA[String(r.t)] || [])[0], true) + 12),
     ...skillPos.map(s => s.y + SK_H + 20));
@@ -2234,6 +2280,7 @@ function renderSystems(){
   const box = $("systemsView");
   if(!n){ box.innerHTML = ""; return; }
   const systems = sysOf(n.k);
+  refreshCanvasSkills(systems,()=>{if(state.sel===n.k||String(state.sel)===String(n.k))renderSystems()});
   const parts = [];
   parts.push(`<h4 class="sub">所屬體系 / 聯動 · ${systems.length}</h4>`);
   if(!systems.length) parts.push(emptyPlus("systems", "把這隻精靈加入體系"));  // 唯一剩餘的＋空框
@@ -2791,14 +2838,7 @@ function drawTermCards(editable){
   });
 }
 /* 這隻精靈魂印裏出現過的「精靈專屬」名詞（用原文包含判斷，和渲染高亮同一套詞表） */
-function termsOfSpirit(petId){
-  const n = nodeOf(String(petId)); if(!n) return [];
-  // 與右側圖鑑的名詞塊**同一套口徑**（termHits 的 ex 檔：魂印正文 ＋ 技能效果 ＋ 傘詞家族補齊）。
-  // 2026-12-05：以前這裏只做「魂印正文 includes」，塗蝶的紅幕／黃幕／藍幕／虛之彩 只寫在
-  // 第五技能效果裏，右鍵精靈→「專屬名詞」一個都列不出來，畫布上根本加不了卡；
-  // 而圖鑑右側卻列着 7 條 —— 兩處口徑打架，看起來就像「只給圖鑑做了個特殊適配」。
-  return termHits(soulOf(n) || "", skillTermText(n, "ex"), "ex", n);
-}
+function termsOfSpirit(petId){return peakContext.matchedTerms.get(Number(petId))||[];}
 /* 名詞卡預設放在精靈卡右側，避開已有卡片 */
 function posNearSpirit(petId, termName){
   const pet = (graph.nodes || []).find(x => String(x.id) === String(petId));
@@ -2832,16 +2872,16 @@ function renderTermPick(q){
   if(!box) return;
   const kw = String(q || "").trim().toLowerCase();
   // 指定精靈時：只列「這隻精靈自己的專屬名詞」（與圖鑑名詞塊同口徑），避免在幾百條裏翻
-  const base = termPickPet ? termsOfSpirit(termPickPet) : Object.keys(TERM_DATA);
+  const base = termPickPet ? termsOfSpirit(termPickPet) : [...peakContext.exclusive];
   const names = base
-    .filter(k => !TERM_BAD_DIRECT_RE.test(k))
+    .filter(k => peakContext.exclusive.has(k))
     .filter(k => (TERM_DATA[k][2] || "ex") === "ex")
     .filter(k => !kw || k.toLowerCase().includes(kw) ||
       String((TERM_DATA[k] || [])[0] || "").toLowerCase().includes(kw))
     .sort((a, b) => a.localeCompare(b, "zh"));
   box.innerHTML = (names.length ? `<div class="muted" style="font-size:11px;padding:0 2px 4px">共 ${names.length} 條` +
-      (names.length > 200 ? `，顯示前 200 條（輸入可縮小）` : "") + `</div>` : "") +
-    (names.length ? names.slice(0, 200).map(k =>
+      ("") + `</div>` : "") +
+    (names.length ? names.map(k =>
     `<button type="button" class="tp-item" data-term="${esc(k)}">
       <b>${esc(k)}</b><span>${esc(String((TERM_DATA[k] || [])[0] || "（詞典裏沒有這條釋義）"))}</span>
     </button>`).join("")
@@ -2857,7 +2897,7 @@ function renderTermPick(q){
     b.addEventListener("click", () => {
       if(pickCarried){ pickCarried = false; return; }   // 剛纔是拖拽，不當作點選
       const tn = b.getAttribute("data-term");
-      addTermCard(tn, termPickPet ? posNearSpirit(termPickPet, tn) : null);
+      addTermCard(tn, termPickPet ? posNearSpirit(termPickPet, tn) : termDrop);
       const m = $("termPick"); if(m) m.classList.remove("on");
     });
   });
@@ -2953,11 +2993,14 @@ function closeTermPicker(){
   const m = $("termPick"); if(m) m.classList.remove("on");
 }
 let termPickPet = null;
-function openTermPicker(petId){
+let termDrop=null;
+function openTermPicker(petId,at=null){
+  termDrop=at;
   // 注意：直接 addEventListener("click", openTermPicker) 會把事件對象當 petId 傳進來，
   // 於是按“不存在的精靈”過濾、列表全空。這裏只認數字 id。
   const ok = petId != null && /^\d+$/.test(String(petId));
   termPickPet = ok ? String(petId) : null;
+  if(ok)hydrateSkills(petId).then(()=>{if(termPickPet===String(petId)&&$("termPick")?.classList.contains("on"))renderTermPick($("termPickQ").value)});
   let box = $("termPick");
   if(!box){
     box = document.createElement("div");
@@ -3016,7 +3059,9 @@ function skillCardHtml(sk, cls){
     `<div class="sk-h"><b>${esc(row.n || sk.name || "技能")}</b><span class="sk-cat">${esc(row.cat || "技能")}</span></div>` +
     `<div class="sk-m">${skillAttrChipHtml(row, {small:true})}<span class="sk-num">${esc(meta)}</span></div></div>`;
 }
+function anchor(id){return String(id).startsWith("nwire_")}
 function drawGraph(){
+  graph.notes=(graph.notes||[]).filter(n=>!anchor(n.id)||graph.edges.some(e=>e.a===n.id||e.b===n.id));
   const nodesBox = $("sysNodes");
   nodesBox.innerHTML = graph.nodes.map(nd => {
     const n = nodeOf(String(nd.id)); if(!n) return "";
@@ -3039,7 +3084,7 @@ function drawGraph(){
   });
   const noteBox = $("sysNotes");
   noteBox.innerHTML = (graph.notes||[]).map(n =>
-    `<div class="cnote${String(linkFrom)===String(n.id)?" linking":""}" data-id="${esc(n.id)}" style="left:${Number(n.x)||0}px;top:${Number(n.y)||0}px">${esc(String(n.text||""))}</div>`).join("");
+    `<div class="cnote${String(linkFrom)===String(n.id)?" linking":""}" data-id="${esc(n.id)}" style="left:${Number(n.x)||0}px;top:${Number(n.y)||0}px${boxCSS(n)}">${esc(String(n.text||""))}</div>`).join("");
   // 備註文本寬高隨文本換行變化，連線端點要取實測中心，不能寫死
   noteBox.querySelectorAll(".cnote").forEach(el => {
     const n = noteByKey(el.getAttribute("data-id")); if(!n) return;
@@ -3052,6 +3097,7 @@ function drawGraph(){
   drawEdges();
   applySysZoom();
   autoFitSysZoom();
+  remember();
 }
 /* 畫布座標換算：必須計入滾動量與縮放，否則滾過之後落點/連線都會偏 */
 function canvasPos(ev){
@@ -3067,6 +3113,7 @@ const AUTO_SCROLL_EDGE = (SCHEMA.limits && typeof SCHEMA.limits.autoscroll_edge 
 const AUTO_SCROLL_STEP = (SCHEMA.limits && typeof SCHEMA.limits.autoscroll_step === "number")
   ? SCHEMA.limits.autoscroll_step : 18;
 function autoScrollCanvas(ev){
+  if(overDock(ev))return false;
   const c = $("sysCanvas");
   if(!c) return false;
   const r = c.getBoundingClientRect(), EDGE = AUTO_SCROLL_EDGE, STEP = AUTO_SCROLL_STEP;
@@ -3160,9 +3207,45 @@ function lightenHex(hex, p){
 function edgeColorOf(e){ return normColor(e && e.color); }
 /* 連線的內聯樣式：筆型（寬/虛線）取自 LINK_PEN，顏色覆蓋走 --ec。
    兩處共用同一個函數，隨畫布一起縮放——不按縮放反補償，避免「卡片縮小、線不變粗」的割裂感。 */
-function edgeStyleAttr(color, penKind){
+
+function wirePrefs(e){
+ return {pattern:["solid","dash","dot"].includes(e?.pattern)?e.pattern:"auto",
+ arrow:["end","start","both"].includes(e?.arrow)?e.arrow:"none",
+ ...boxPrefs(e)};
+}
+function noteFont(e){return clamp(Math.round(Number(e?.fontSize)||14),10,32)}
+function setNoteFont(field,size){
+ const key=field+"Size";
+ $(key).value=size;
+ $(key+"Out").textContent=size+" px";
+ $(field).style.fontSize=size+"px";
+}
+function boxPrefs(e){
+ const font=e?.fontSize?{fontSize:noteFont(e)}:{};
+ if(["step","condition","goal","plain"].includes(e?.tone))font.tone=e.tone;
+ return Number(e?.boxW)>0 && Number(e?.boxH)>0 ? {...font,boxW:clamp(Math.round(e.boxW),72,700),boxH:clamp(Math.round(e.boxH),36,520)}:font;
+}
+function boxCSS(e){
+ if(anchor(e?.id))return ";width:12px;height:12px;min-width:0;min-height:0;padding:0;box-sizing:border-box;resize:none";
+ const tone=boxPrefs(e).tone;
+ const tint=tone?";--tone:var(--flow-"+tone+");background-color:color-mix(in srgb,var(--tone) 9%,var(--card));color:var(--text);border-color:color-mix(in srgb,var(--tone) 36%,var(--line));border-left:4px solid var(--tone);border-radius:10px;padding:9px 13px":"";
+
+ const {boxW:w,boxH:h}=boxPrefs(e);
+ return tint+";font-size:"+noteFont(e)+"px"+(w ? ";box-sizing:border-box;width:"+w+"px;height:"+h+"px;max-width:none;max-height:none;overflow:auto" : "");
+}
+function wireArrows(seg,style,color){
+ const dir=wirePrefs(style).arrow;
+ const ang=Math.atan2(seg.ey-seg.sy,seg.ex-seg.sx)*180/Math.PI;
+ const scale=Math.min(1,Math.hypot(seg.ey-seg.sy,seg.ex-seg.sx)/(dir==="both"?25:13));
+ const tip=(x,y,a)=>'<path class="wireTip" pointer-events="none" transform="translate('+x+' '+y+') rotate('+a+') scale('+scale+')" style="stroke:none;fill:'+(normColor(color)||'var(--blue)')+'" d="M1 0 -11 -5 -8 0 -11 5Z"/>';
+ return (dir==="both"||dir==="end"?tip(seg.ex,seg.ey,ang):"")+(dir==="both"||dir==="start"?tip(seg.sx,seg.sy,ang+180):"");
+}
+function edgeStyleAttr(color, penKind, style){
   const dec = [];
   if(penKind) dec.push(penStyle(penKind));
+  if(style?.pattern==="solid") dec.push("stroke-dasharray:none");
+  if(style?.pattern==="dot") dec.push("stroke-dasharray:1 6;stroke-linecap:round;stroke-width:2.3px");
+  if(style?.pattern==="dash") dec.push("stroke-dasharray:7 4");
   const c = normColor(color);
   if(c) dec.push(`--ec:${c};--ec-h:${lightenHex(c, EDGE_HOVER_LIGHTEN)}`);
   return dec.length ? ` style="${dec.join(";")}"` : "";
@@ -3235,10 +3318,11 @@ function drawEdges(){
       + (own ? " own" : "");
     const pen = kind;
     parts.push(`<line class="chit" data-i="${i}" x1="${seg.sx}" y1="${seg.sy}" x2="${seg.ex}" y2="${seg.ey}"></line>`);
-    parts.push(`<line class="${cls}" data-i="${i}"${edgeStyleAttr(edgeColorOf(e), pen)} x1="${seg.sx}" y1="${seg.sy}" x2="${seg.ex}" y2="${seg.ey}"></line>`);
+    parts.push(`<line class="${cls}" data-i="${i}"${edgeStyleAttr(edgeColorOf(e), pen,e)} x1="${seg.sx}" y1="${seg.sy}" x2="${seg.ex}" y2="${seg.ey}"></line>`);
+    parts.push(wireArrows(seg,e,edgeColorOf(e)));
     const note = String(e.note || "").trim();
     if(note){
-      labelItems.push({i, x: seg.mx, y: seg.my - 12, text: note,
+      labelItems.push({i, size:e, x: seg.mx, y: seg.my - 12, text: note,
         label: a.name + " → " + b.name});
     }
   });
@@ -3263,11 +3347,11 @@ function drawEdges(){
   const labels = labelItems.map((it,k) => {
     const r = labelPos[k];
     const head = r.side && it.label ? `<div class="gl-head">${esc(it.label)}</div>` : "";
-    return `<div class="clabel" data-i="${it.i}" style="left:${r.x}px;top:${r.y}px">${head}${esc(it.text)}</div>`;
+    return `<div class="clabel" data-i="${it.i}" style="left:${r.x}px;top:${r.y}px${boxCSS(it.size)}">${head}${esc(it.text)}</div>`;
   });
   const needH = Math.max(430, ...graph.nodes.map(n => { const b = petBox(n); return b.y + b.h + 24; }),
     ...(graph.skills||[]).map(s => (Number(s.y)||0) + (s.h||GEO.skH) + 24),
-    ...labelPos.map(r => r.y + r.h/2 + 20), ...(graph.notes||[]).map(n => (Number(n.y)||0) + 80),
+    ...labelPos.map(r => r.y + r.h/2 + 20), ...(graph.notes||[]).map(n => (Number(n.y)||0) + (n.h||80)),
     ...(graph.terms||[]).map(x => (Number(x.y)||0)
       + (Number(x.h) || termCardEstHeight((TERM_DATA[String(x.t)] || [])[0], x.open)) + 18));
   // 舞臺按內容撐開（寬高都算），畫布本身尺寸固定：內容超出就內部滾動 + 用縮放看全
@@ -3275,7 +3359,7 @@ function drawEdges(){
     ...graph.nodes.map(n => { const b = petBox(n); return b.x + b.w + 12; }),
     ...(graph.skills||[]).map(s => (Number(s.x)||0) + (s.w||GEO.skW) + 12),
     ...labelPos.map(r => r.x + r.w/2 + 14),
-    ...(graph.notes||[]).map(n => (Number(n.x)||0) + GEO.noteW + 16),
+    ...(graph.notes||[]).map(n => (Number(n.x)||0) + (n.w||GEO.noteW) + 16),
     ...(graph.terms||[]).map(x => (Number(x.x)||0) + TERM_CARD_W + 18));
   const stage = $("sysStage");
   if(stage){
@@ -3308,13 +3392,18 @@ function drawEdges(){
 /* 畫布空白處右鍵：添加備註文本（不綁定任何精靈或連線） */
 let noteEditCtx = null, noteMenuId = null, noteBoxPos = null, noteBoxDrag = null;
 function openCanvasNote(x, y, id){
+  clearBrush();
+  stopPaste();closeEdgeEditor();
   noteEditCtx = {id: id == null ? null : String(id), x: Math.max(4, x), y: Math.max(4, y)};
   const row = id == null ? null : (graph.notes||[]).find(n => String(n.id) === String(id));
   const box = $("canvasNoteEdit");
+  $("noteTone").value=boxPrefs(row).tone||"";
+  setNoteFont("canvasNoteText",noteFont(row));
+  $("canvasNoteText").placeholder="輸入備註，可換行";
   $("canvasNoteText").value = row ? String(row.text||"") : "";
   box.hidden = false;
   // 浮層位置：首次居中，之後保留用戶拖到的位置（同一會話內）。
-  const p = noteBoxPos || {x: clamp(window.innerWidth/2 - 150, 8, window.innerWidth - 316),
+  const p = noteBoxPos || {x:(window.innerWidth-box.offsetWidth)/2,
                            y: clamp(window.innerHeight/2 - 100, 8, window.innerHeight - 220)};
   box.style.left = clamp(p.x, 8, window.innerWidth - box.offsetWidth - 8) + "px";
   box.style.top = clamp(p.y, 8, window.innerHeight - box.offsetHeight - 8) + "px";
@@ -3324,16 +3413,18 @@ function closeCanvasNote(){ $("canvasNoteEdit").hidden = true; noteEditCtx = nul
 function saveCanvasNote(){
   if(!noteEditCtx) return;
   const text = String($("canvasNoteText").value||"").trim().slice(0, 300);
-  if(!text){ closeCanvasNote(); return; }
+  if(!text){ $("canvasNoteText").focus(); $("canvasCount").textContent="請輸入備註或按取消";return; }
   graph.notes = graph.notes || [];
   if(noteEditCtx.id != null){
     const row = graph.notes.find(n => String(n.id) === noteEditCtx.id);
-    if(row) row.text = text;
+    if(row) Object.assign(row,{text,tone:$("noteTone").value,fontSize:Number($("canvasNoteTextSize").value)});
   }else{
     if((graph.notes||[]).length >= NOTES_MAX){ toast("一張體系圖最多 " + NOTES_MAX + " 張備註"); return; }
-    graph.notes.push({id:"n"+Date.now().toString(36), x:Math.round(noteEditCtx.x),
-      y:Math.round(noteEditCtx.y), text});
+    const preset={step:[225,114],condition:[260,118],goal:[258,118],plain:[405,76]}[$("noteTone").value];
+    graph.notes.push({...(preset?{boxW:preset[0],boxH:preset[1]}:{}),id:"n"+Date.now().toString(36), x:Math.round(noteEditCtx.x),
+      y:Math.round(noteEditCtx.y), tone:$("noteTone").value, fontSize:Number($("canvasNoteTextSize").value), text});
   }
+  selected={kind:"notes",row:noteEditCtx.id!=null?noteByKey(noteEditCtx.id):graph.notes.at(-1)};
   closeCanvasNote(); drawGraph();
 }
 function openNoteMenu(id, x, y){
@@ -3379,6 +3470,8 @@ function addNodeAt(id, x, y){
   drawGraph(); sysResults();
 }
 function removeNode(id){
+  const owned=new Set(graph.skills.filter(s=>String(s.pet)===String(id)).map(s=>s.key));
+  graph.edges=graph.edges.filter(e=>!owned.has(e.a)&&!owned.has(e.b));
   graph.nodes = graph.nodes.filter(x=>String(x.id)!==String(id));
   // 精靈刪掉時，它的技能卡一起走，避免留下無主的卡和線
   graph.skills = (graph.skills||[]).filter(s => String(s.pet) !== String(id));
@@ -3390,7 +3483,7 @@ function removeSkill(key){
   graph.edges = graph.edges.filter(e => String(e.a) !== String(key) && String(e.b) !== String(key));
   drawGraph();
 }
-function addEdge(a,b){
+function addEdge(a,b,prefs={}){
   if(String(a)===String(b)) return;
   const norm = k => (isSkillKey(k) || isNoteKey(k) || isTermKey(k)) ? String(k) : Number(k);
   const A = norm(a), B = norm(b);
@@ -3402,7 +3495,7 @@ function addEdge(a,b){
     : kind === "note" ? (isNoteKey(e.a)||isNoteKey(e.b))
     : (!isTermKey(e.a) && !isTermKey(e.b) && !isNoteKey(e.a) && !isNoteKey(e.b)))).length;
   if(used >= cap){ toast("這類連線最多 " + cap + " 條"); return; }
-  graph.edges.push({a:A, b:B, type:Object.keys(EDGE_TYPES)[0]||"resource", note:""});
+  graph.edges.push({a:A, b:B, type:Object.keys(EDGE_TYPES)[0]||"resource", note:"",...prefs});
   drawGraph();
 }
 /* ---------- 技能選擇器（右鍵精靈卡 → 添加該精靈技能） ---------- */
@@ -3439,6 +3532,7 @@ function renderSkillList(){
     : (skillOnlyKey ? "（這隻精靈沒勾重點，先顯示全部）" : "");
 }
 function openSkillPicker(petId){
+  hydrateSkills(petId).then(()=>{if(skillPickerPet===String(petId)&&$("skillModal").classList.contains("on")){skillPickerRows=orderedSkills(nodeOf(String(petId)));renderSkillList()}});
   const n = nodeOf(String(petId)); if(!n) return;
   skillPickerPet = String(petId);
   skillPickerRows = orderedSkills(n);        // 與圖鑑技能表同一套排序
@@ -3520,10 +3614,335 @@ function popSkillCard(key){
   el.classList.add("pop");
   el.addEventListener("animationend", () => el.classList.remove("pop"), {once:true});
 }
+
+let wireClip=null, pasteFrom=null, pasting=false;
+function stopPaste(){
+ if(!pasting)return;
+ pasting=false; pasteFrom=null;
+ $("pasteWire").textContent="貼上連線";
+ $("linkHint").hidden=true;
+ $("linkHint").textContent="點另一張卡完成連線";
+ $("sysCanvas").classList.remove("wire-pasting");
+}
+function copyWire(cut){
+ const e=graph.edges[edgeMenuIndex]; if(!e)return;
+ board.focus({preventScroll:true});
+ cardClip=null;
+ wireClip={...wirePrefs(e),note:e.note||"",color:e.color||"",type:e.type};
+ $("pasteWire").hidden=false;
+ closeEdgeMenu();
+ if(cut)deleteEdge();
+ paintSelection();
+}
+function beginPaste(){
+ clearBrush();
+ if(!wireClip)return;
+ if(pasting){stopPaste();return}
+ closeAllMenus();cancelLinkMode();
+ pasting=true;pasteFrom=null;
+ $("sysCanvas").classList.add("wire-pasting");
+ $("pasteWire").textContent="取消貼上";
+ $("linkHint").textContent="貼上連線 · 點選起點";
+ $("linkHint").hidden=false;
+}
+$("pasteWire").onclick=beginPaste;
+const board=$("sysCanvas");
+const dock=$("flowPanel"),actions=$("flowActions");
+let selected=null,cardClip=null,currentFrame=null,historyStack=[],activeMove=null;
+function frame(){
+ return JSON.stringify({graph,name:$("sysName").value,carrier:$("sysCarrier").value},(k,x)=>k==="w"||k==="h"?undefined:x);
+}
+function remember(){
+ if(!$("sysModal").classList.contains("on")||activeMove)return;
+ const value=frame();
+ if(currentFrame&&currentFrame!==value){
+  historyStack.push(currentFrame);
+  if(historyStack.length>60)historyStack.shift();
+ }
+ currentFrame=value;
+ paintSelection();
+}
+function actionHint(text){$("flowStatus").textContent=text}
+function paintSelection(){
+ if(selected&&!graph[selected.kind].includes(selected.row))selected=null;
+ board.querySelectorAll(".flowSelected").forEach(el=>el.classList.remove("flowSelected"));
+ if(selected){
+  const {kind,row}=selected;
+  const i=graph[kind].indexOf(row);
+  if(kind==="edges")board.querySelectorAll('[data-i="'+i+'"]').forEach(el=>el.classList.add("flowSelected"));
+  else board.querySelectorAll({nodes:".cnode",notes:".cnote",skills:".skcard",terms:".cterm"}[kind])[i]?.classList.add("flowSelected");
+ }
+ for(const b of actions.querySelectorAll("button")){
+  b.disabled=b.dataset.op==="undo"?!historyStack.length:b.dataset.op==="paste"?!cardClip&&!wireClip:!selected;
+ }
+ actionHint(selected?"已選取"+({nodes:"精靈",notes:"備註",terms:"名詞",skills:"技能",edges:"連線"})[selected.kind]:"先選取卡片或連線");
+}
+function undoFlow(){
+ if(!historyStack.length)return;
+ const prev=JSON.parse(historyStack.pop());
+ activeMove=null;selected=null;currentFrame=null;clearBrush();stopPaste();closeAllMenus();
+ linkFrom=null;pointer=null;$("linkHint").hidden=true;
+ graph=prev.graph;$("sysName").value=prev.name;$("sysCarrier").value=prev.carrier;
+ drawGraph();sysResults();
+}
+function rowKey(kind,row){
+ return String(kind==="terms"?termKeyOf(row.t):kind==="skills"?row.key:row.id);
+}
+function dropSelection(){
+ if(!selected)return;
+ const {kind,row}=selected;
+ selected=null;
+ if(kind!=="edges"){
+  const removed=new Set([rowKey(kind,row)]);
+  if(kind==="nodes")for(const sk of graph.skills)if(String(sk.pet)===String(row.id))removed.add(String(sk.key));
+  graph.skills=graph.skills.filter(s=>!removed.has(String(s.key)));
+  graph.edges=graph.edges.filter(e=>!removed.has(String(e.a))&&!removed.has(String(e.b)));
+ }
+ graph[kind]=graph[kind].filter(x=>x!==row);
+ drawGraph();if(kind==="nodes")sysResults();
+}
+function pasteCard(){
+ if(!cardClip)return;
+ const {kind,row:source}=cardClip,row=structuredClone(source);
+ if(kind==="notes")row.id="n"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+ else if(graph[kind].some(x=>rowKey(kind,x)===rowKey(kind,row))){
+  actionHint("這張卡已在畫布上，請切換體系後貼上");return;
+ }
+ if(kind==="skills"&&!graph.nodes.some(n=>String(n.id)===String(row.pet))){actionHint("請先加入技能所屬的精靈");return}
+ if(graph[kind].length>=({nodes:NODES_MAX,notes:NOTES_MAX,skills:SKILLS_MAX,terms:TERMS_MAX})[kind]){actionHint("已達此類卡片上限");return}
+ const center=canvasPos({clientX:board.getBoundingClientRect().left+board.clientWidth/2,clientY:board.getBoundingClientRect().top+board.clientHeight/2});
+ row.x=Math.max(4,center.x-(row.boxW||row.w||110)/2);row.y=Math.max(4,center.y-45);
+ while(graph[kind].some(x=>Math.abs(x.x-row.x)<14&&Math.abs(x.y-row.y)<14)){row.x+=22;row.y+=22}
+ graph[kind].push(row);selected={kind,row};drawGraph();if(kind==="nodes")sysResults();
+}
+function editFlow(op){
+ board.focus({preventScroll:true});
+ clearBrush();closeAllMenus();
+ if(op==="undo"){undoFlow();return}
+ if(op==="paste"&&wireClip){beginPaste();return}
+ stopPaste();cancelLinkMode();
+ if(op==="paste"){pasteCard();return}
+ if(!selected)return;
+ if(op==="delete"){dropSelection();return}
+ if(selected.kind==="edges"){
+  edgeMenuIndex=graph.edges.indexOf(selected.row);copyWire(op==="cut");paintSelection();return;
+ }
+ cardClip=structuredClone(selected);wireClip=null;$("pasteWire").hidden=true;
+ if(op==="cut")dropSelection();
+ paintSelection();actionHint(op==="cut"?"已剪下卡片":"已複製卡片");
+}
+for(const input of [$("sysName"),$("sysCarrier")]) input.addEventListener("change",remember);
+actions.onclick=e=>{const b=e.target.closest("[data-op]");if(b)editFlow(b.dataset.op)};
+function overDock(ev){
+ const r=dock.getBoundingClientRect();
+ return ev.clientX>=r.left&&ev.clientX<=r.right&&ev.clientY>=r.top&&ev.clientY<=r.bottom;
+}
+board.addEventListener("pointerdown",ev=>{
+ const handle=ev.target.closest('[data-id^="nwire_"]');
+ const hit=ev.target.closest("[data-i]");
+ const wire=handle?graph.edges.find(e=>e.a===handle.dataset.id||e.b===handle.dataset.id):hit&&graph.edges[Number(hit.dataset.i)];
+ if(wire&&anchor(wire.a)&&anchor(wire.b)&&!flowBrush&&!pasting&&ev.button===0&&!ev.target.closest(".clabel")){
+  ev.preventDefault();ev.stopImmediatePropagation();
+  selected={kind:"edges",row:wire};paintSelection();board.focus({preventScroll:true});
+  const start=canvasPos(ev),points=(handle?[handle.dataset.id]:[wire.a,wire.b]).map(id=>{
+   const n=noteByKey(id);return {n,x:n.x,y:n.y,el:board.querySelector('.cnote[data-id="'+CSS.escape(id)+'"]')};
+  });
+  const target=handle||board;
+  target.setPointerCapture(ev.pointerId);
+  function move(e){
+   const p=canvasPos(e);
+   for(const {n,x,y,el} of points){
+    n.x=Math.max(0,x+p.x-start.x);n.y=Math.max(0,y+p.y-start.y);
+    el.style.left=n.x+"px";el.style.top=n.y+"px";
+   }
+   drawEdges();dock.classList.toggle("dropping",overDock(e));
+  }
+  function finish(e){
+   target.removeEventListener("pointermove",move);
+   target.removeEventListener("pointerup",finish);
+   target.removeEventListener("pointercancel",finish);
+   dock.classList.remove("dropping");
+   if(e.type==="pointerup"&&overDock(e))dropSelection();else remember();
+  }
+  target.addEventListener("pointermove",move);target.addEventListener("pointerup",finish);target.addEventListener("pointercancel",finish);
+  return;
+ }
+ if(ev.button!==0||linkFrom!=null||pasting||flowBrush)return;
+ const el=ev.target.closest(".cnode,.cnote,.skcard,.cterm,[data-i]");
+ selected=null;
+ if(el){
+  const kind=el.hasAttribute("data-i")?"edges":el.matches(".cnode")?"nodes":el.matches(".skcard")?"skills":el.matches(".cterm")?"terms":"notes";
+  const row=kind==="edges"?graph.edges[Number(el.dataset.i)]:graph[kind].find(x=>rowKey(kind,x)===String(el.dataset.skey||el.dataset.id||termKeyOf(el.dataset.t)));
+  if(row)selected={kind,row};
+  if(row&&kind!=="edges"&&!ev.target.closest(".more,.tx")){
+   const r=el.getBoundingClientRect();
+   if(kind!=="notes"||r.right-ev.clientX>17*sysZoom||r.bottom-ev.clientY>17*sysZoom)activeMove={id:ev.pointerId,x:ev.clientX,y:ev.clientY,selection:selected};
+  }
+  board.focus({preventScroll:true});
+ }
+ paintSelection();
+},true);
+peakRoot.addEventListener("pointermove",ev=>{
+ if(activeMove?.id===ev.pointerId)dock.classList.toggle("dropping",overDock(ev));
+},true);
+function finishFlowMove(ev){
+ if(activeMove?.id!==ev.pointerId)return;
+ const moved=activeMove;
+ const del=ev.type==="pointerup"&&overDock(ev)&&Math.hypot(ev.clientX-moved.x,ev.clientY-moved.y)>8;
+ dock.classList.remove("dropping");
+ queueMicrotask(()=>{
+  if(activeMove!==moved)return;
+  activeMove=null;
+  if(del){selected=moved.selection;dropSelection();actionHint("已刪除，可按撤回復原")}
+  else remember();
+ });
+}
+peakRoot.addEventListener("pointerup",finishFlowMove,true);
+peakRoot.addEventListener("pointercancel",finishFlowMove,true);
+dock.addEventListener("dragstart",ev=>{
+ if(ev.target.closest("#sysAddTerm")){ev.dataTransfer.setData("application/x-peak-term","term");ev.dataTransfer.effectAllowed="copy";return}
+ const pen=ev.target.closest("[data-pen]");
+ if(pen){ev.dataTransfer.setData("application/x-peak-pen",pen.dataset.pen+"|"+pen.dataset.dir);ev.dataTransfer.effectAllowed="copy";return}
+ const card=ev.target.closest("[data-tone]");if(!card)return;
+ ev.dataTransfer.setData("application/x-peak-tone",card.dataset.tone);
+ ev.dataTransfer.effectAllowed="copy";
+});
+board.addEventListener("drop",ev=>{
+ if(ev.dataTransfer.getData("application/x-peak-term")==="term"){
+  ev.preventDefault();ev.stopImmediatePropagation();clearBrush();stopPaste();cancelLinkMode();openTermPicker(null,canvasPos(ev));return;
+ }
+ const [pen,dir]=ev.dataTransfer.getData("application/x-peak-pen").split("|");
+ if(["solid","dash","dot"].includes(pen)){
+  ev.preventDefault();ev.stopImmediatePropagation();clearBrush();
+  const line=ev.target.closest("[data-i]");
+  if(!line){
+   const p=canvasPos(ev),x=Math.max(0,p.x-82),y=Math.max(0,p.y-6);
+   const id="nwire_"+Date.now()+"_";
+   graph.notes.push({id:id+"a",x,y,text:""},{id:id+"b",x:x+152,y,text:""});
+   const row={a:id+"a",b:id+"b",type:Object.keys(EDGE_TYPES)[0]||"resource",note:"",...penPrefs(pen,dir)};
+   graph.edges.push(row);selected={kind:"edges",row};drawGraph();return;
+  }
+  const row=graph.edges[Number(line.dataset.i)];
+  if(row){Object.assign(row,penPrefs(pen,dir));selected={kind:"edges",row};drawEdges();remember()}
+  return;
+ }
+ const tone=ev.dataTransfer.getData("application/x-peak-tone");
+ const btn=[...dock.querySelectorAll("[data-tone]")].find(b=>b.dataset.tone===tone);
+ if(!btn)return;
+ ev.preventDefault();ev.stopImmediatePropagation();
+ const p=canvasPos(ev);clearBrush();cancelLinkMode();openCanvasNote(p.x,p.y,null);
+ $("noteTone").value=tone;setNoteFont("canvasNoteText",14);$("canvasNoteText").placeholder=btn.dataset.example;
+},true);
+board.tabIndex=0;
+function noteLayer(){
+ return !$("edgeEdit").hidden ? $("edgeEdit") : !$("canvasNoteEdit").hidden ? $("canvasNoteEdit") : null;
+}
+for(const evt of ["pointerdown","click","contextmenu","dblclick"]){
+ peakRoot.addEventListener(evt,e=>{
+  const layer=noteLayer();
+  if(layer&&!layer.contains(e.target)){
+   e.stopImmediatePropagation();e.preventDefault();
+   layer.querySelector("textarea").focus({preventScroll:true});
+  }
+ },true);
+}
+board.addEventListener("pointerdown",ev=>{
+ if(ev.button!==0)return;
+ const el=ev.target.closest(".cnode,.cnote,.cterm,.skcard");
+ if(flowBrush&&el){
+  ev.preventDefault();ev.stopImmediatePropagation();
+  const key=el.matches(".cterm")?termKeyOf(el.dataset.t):el.dataset.skey||el.dataset.id;
+  if(!brushStart){
+   brushStart=key;el.classList.add("brushStart");brushHint("點選終點");return;
+  }
+  if(brushStart===key){resetBrushStart();return}
+  const e=graph.edges.find(x=>edgeKeyOf(x.a,x.b)===edgeKeyOf(brushStart,key));
+  if(e){
+   const prefs={...flowBrush};
+   if(String(e.a)!==String(brushStart))prefs.arrow=({start:"end",end:"start"})[prefs.arrow]||prefs.arrow;
+   Object.assign(e,prefs);drawEdges();remember();
+  }else addEdge(brushStart,key,flowBrush);
+  resetBrushStart();return;
+ }
+ if(pasting && el){
+  ev.stopImmediatePropagation();ev.preventDefault();
+  const k=el.matches(".cterm")?termKeyOf(el.dataset.t):el.dataset.skey||el.dataset.id;
+  if(!k)return;
+  if(pasteFrom===null){pasteFrom=k;$("linkHint").textContent="貼上連線 · 點選終點";return}
+  if(k===pasteFrom||graph.edges.some(e=>edgeKeyOf(e.a,e.b)===edgeKeyOf(pasteFrom,k))){
+   $("linkHint").textContent="相同或已有連線，請選其他終點";return;
+  }
+  const n=graph.edges.length;
+  addEdge(pasteFrom,k,wireClip);
+  if(graph.edges.length>n){selected={kind:"edges",row:graph.edges[n]};stopPaste();paintSelection()}
+  return;
+ }
+ const box=ev.target.closest(".cnote,.clabel");
+ if(!box)return;
+ const rect=box.getBoundingClientRect();
+ if(rect.right-ev.clientX>17*sysZoom||rect.bottom-ev.clientY>17*sysZoom)return;
+ const row=box.matches(".cnote")?noteByKey(box.dataset.id):graph.edges[Number(box.dataset.i)];
+ if(!row)return;
+ ev.preventDefault();ev.stopImmediatePropagation();
+ const w=box.offsetWidth,h=box.offsetHeight;
+ box.setPointerCapture(ev.pointerId);
+ box.onpointermove=m=>{
+  const dims=boxPrefs({boxW:Math.max(72,w+(m.clientX-ev.clientX)/sysZoom),boxH:Math.max(36,h+(m.clientY-ev.clientY)/sysZoom)});
+  Object.assign(row,dims);
+  Object.assign(box.style,{width:dims.boxW+"px",height:dims.boxH+"px",maxWidth:"none",maxHeight:"none",overflow:"auto"});
+ };
+ box.onpointerup=box.onpointercancel=()=>{box.onpointermove=null;drawGraph()};
+},true);
+board.addEventListener("click",ev=>{
+ if(pasting)return;
+ const el=ev.target.closest(".clabel[data-i],#sysLinks line[data-i]");
+ if(el){ev.stopPropagation();edgeMenuIndex=Number(el.dataset.i);
+ if(flowBrush){
+  Object.assign(graph.edges[edgeMenuIndex],flowBrush);resetBrushStart();
+  drawEdges();remember();return;
+ }
+ if(ev.detail>=2)openEdgeEditor()}
+});
+board.addEventListener("dblclick",ev=>{
+ const el=ev.target.closest(".cnote");
+ if(el&&!pasting)openCanvasNote(0,0,el.dataset.id);
+});
+for(const [field,count] of [["edgeNote","edgeCount"],["canvasNoteText","canvasCount"]]){
+ const input=$(field);
+ const size=$(field+"Size");
+ size.oninput=()=>setNoteFont(field,Number(size.value));
+ $(field+"SizeReset").onclick=()=>setNoteFont(field,14);
+ const update=()=>$(count).textContent=input.value.length+" / "+input.maxLength;
+ input.addEventListener("input",update);input.addEventListener("focus",update);
+}
+peakRoot.addEventListener("keydown",ev=>{
+ if(!$("sysModal").classList.contains("on")||ev.isComposing)return;
+ if(ev.key==="Escape"&&flowBrush){clearBrush();ev.preventDefault();ev.stopPropagation();return}
+ const key=ev.key.toLowerCase(),mod=ev.ctrlKey||ev.metaKey;
+ const editor=!$("edgeEdit").hidden?"edge":!$("canvasNoteEdit").hidden?"note":null;
+ if(editor){
+  if(key==="escape"&&!ev.target.matches("select"))editor==="edge"?closeEdgeEditor():closeCanvasNote();
+  else if(mod&&key==="enter")editor==="edge"?saveEdgeNote():saveCanvasNote();
+  else {ev.stopPropagation();return}
+ }else if(key==="escape"&&pasting)stopPaste();
+ else if(ev.target.closest("input,textarea,select,[contenteditable]")||peakRoot.querySelector("dialog[open],#skillModal.on,#termPick.on,#libModal.on"))return;
+ else if(mod&&key==="z")editFlow("undo");
+ else if(!mod&&key==="delete"&&selected)editFlow("delete");
+ else if(mod&&(key==="c"||key==="x")&&selected&&$("edgeMenu").hidden)editFlow(key==="c"?"copy":"cut");
+ else if(mod&&key==="v"&&cardClip)editFlow("paste");
+ else if(!mod)return;
+ else if(key==="v"&&wireClip)beginPaste();
+ else if((key==="c"||key==="x")&&!$("edgeMenu").hidden)copyWire(key==="x");
+ else return;
+ ev.preventDefault();ev.stopPropagation();
+},true);
 let edgeMenuIndex = -1, edgeMenuPos = {x:0, y:0};
 function openEdgeMenu(i, x, y){
+  clearBrush();
+  stopPaste();
   closeAllMenus();
   const menu = $("edgeMenu");
+  board.focus({preventScroll:true});
   edgeMenuIndex = i; edgeMenuPos = {x, y};
   menu.hidden = false;
   const w = menu.offsetWidth || 110, h = menu.offsetHeight || 80;
@@ -3578,7 +3997,54 @@ function openSkMenu(key, x, y){
   menu.style.top = Math.min(y + 8, window.innerHeight - h - 8) + "px";
 }
 function closeSkMenu(){ $("skMenu").hidden = true; }
+
+let flowBrush="",brushStart=null;
+function penPrefs(pattern,arrow){
+ return {pattern,arrow:wirePrefs({arrow}).arrow,color:({solid:"#537BAA",dash:"#BD791F",dot:"#168777"})[pattern]};
+}
+function brushHint(msg){
+ const hint=$("stopBrush");
+ hint.style.setProperty("--pen",flowBrush.color);
+ const name=({solid:"實線",dash:"虛線",dot:"點線"})[flowBrush.pattern];
+ hint.innerHTML="<b>"+name+" "+({none:"─",start:"←",end:"→",both:"↔"})[flowBrush.arrow]+"</b><span>"+msg+"</span><span>結束 ×</span>";
+}
+function resetBrushStart(){
+ brushStart=null;
+ board.querySelector(".brushStart")?.classList.remove("brushStart");
+ if(flowBrush)brushHint("點選起點");
+}
+function clearBrush(){
+ flowBrush="";resetBrushStart();dock.querySelectorAll("[data-pen]").forEach(b=>b.setAttribute("aria-pressed","false"));
+ $("stopBrush").hidden=true;
+ board.classList.remove("painting");
+}
+$("stopBrush").onclick=clearBrush;
+const flowPanel=$("flowPanel");
+flowPanel.addEventListener("click",ev=>{
+ const pen=ev.target.closest("[data-pen]");
+ if(pen){
+  stopPaste();cancelLinkMode();
+  const same=pen.getAttribute("aria-pressed")==="true";
+  clearBrush();if(same)return;
+  flowBrush=penPrefs(pen.dataset.pen,pen.dataset.dir);pen.setAttribute("aria-pressed","true");
+  brushHint("點選起點");
+  $("stopBrush").hidden=false;
+  board.classList.add("painting");board.focus({preventScroll:true});return;
+ }
+ const btn=ev.target.closest("[data-tone]");
+ if(!btn)return;
+ clearBrush();stopPaste();cancelLinkMode();
+ const canvas=$("sysCanvas");
+ const x=(canvas.scrollLeft+canvas.clientWidth*.5)/sysZoom-(btn.dataset.tone==="plain"?202:120);
+ const y=(canvas.scrollTop+canvas.clientHeight*.5)/sysZoom-42;
+
+ openCanvasNote(x,y,null);
+ $("noteTone").value=btn.dataset.tone;setNoteFont("canvasNoteText",14);
+ $("canvasNoteText").placeholder=btn.dataset.example;
+});
 function startLinkMode(id){
+  clearBrush();
+  stopPaste();
   linkFrom = String(id); pointer = null;
   $("linkHint").hidden = false;
   closeNodeMenu(); drawGraph();
@@ -3590,7 +4056,12 @@ function cancelLinkMode(){
   drawGraph();
 }
 function openEdgeEditor(){
+  stopPaste();closeCanvasNote();
   const e = graph.edges[edgeMenuIndex]; if(!e) return;
+  $("wireDash").value=wirePrefs(e).pattern;
+  $("wireArrow").value=wirePrefs(e).arrow;
+  $("wireEnds").textContent=(edgeEnd(e.a)?.name||e.a)+" → "+(edgeEnd(e.b)?.name||e.b);
+  setNoteFont("edgeNote",noteFont(e));
   $("edgeNote").value = e.note || "";
   $("edgeEdit").hidden = false;
   $("edgeNote").focus();
@@ -3599,13 +4070,15 @@ function openEdgeEditor(){
 function closeEdgeEditor(){ $("edgeEdit").hidden = true; }
 function saveEdgeNote(){
   const e = graph.edges[edgeMenuIndex]; if(!e) return;
+  e.fontSize=Number($("edgeNoteSize").value);
+  e.pattern=$("wireDash").value;e.arrow=$("wireArrow").value;
   const v = $("edgeNote").value.trim();
   e.note = v.slice(0, EDGE_NOTE_MAX);   // 允許留空，不再有字數下限
   closeEdgeEditor(); drawGraph(); sysErr("");
 }
 function deleteEdge(){
   if(edgeMenuIndex < 0) return;
-  graph.edges.splice(edgeMenuIndex, 1);
+  graph.edges.splice(edgeMenuIndex, 1);drawGraph();
   closeEdgeMenu(); closeEdgeEditor(); drawGraph();
 }
 function fillSystem(item){
@@ -3618,7 +4091,7 @@ function fillSystem(item){
   graph = {nodes:[], edges:[], notes: [], skills: [], terms: []};
   const saved = (item.canvas && Array.isArray(item.canvas.nodes))
     ? new Map(item.canvas.nodes.map(x=>[String(x.id), x])) : new Map();
-  [].concat(item.core||[], item.support||[], item.counter||[]).forEach((id,i) => {
+  [...new Set([].concat(item.core||[], item.support||[], item.counter||[]).map(Number).filter(id=>Number.isInteger(id)&&id>0))].forEach((id,i) => {
     const v = saved.get(String(id)), p = v ? {x:Number(v.x)||0, y:Number(v.y)||0} : layout(i);
     graph.nodes.push({id:Number(id), x:p.x, y:p.y});
   });
@@ -3666,6 +4139,8 @@ function fillSystem(item){
     const t = String(savedLinkNotes[edgeKeyOf(e.a, e.b)] || "").trim();
     if(t) e.note = t;
   });
+  for(const e of graph.edges) Object.assign(e,wirePrefs(item.canvas?.wire_styles?.[edgeKeyOf(e.a,e.b)]));
+  for(const n of graph.notes) Object.assign(n,boxPrefs(item.canvas?.note_sizes?.[n.id]));
   const savedColors = (item.canvas && item.canvas.edge_colors) || {};
   graph.edges.forEach(e => {
     const c = normColor(savedColors[edgeKeyOf(e.a, e.b)]);
@@ -3675,6 +4150,9 @@ function fillSystem(item){
 }
 function sysData(){ return (DATA.systems||[]).find(s=>s.key===sysEditing||s.name===sysEditing) || null; }
 function setSysMode(mode, key){
+  $("sysSaved").hidden=true;
+  clearBrush();
+  stopPaste();closeAllMenus();closeEdgeEditor();closeCanvasNote();
   sysEditing = mode === "edit" ? String(key) : null;
   const editing = !!sysEditing;
   // 名稱能不能改由 editor_schema.json#system_edit.name_editable 決定（唯一來源，
@@ -3689,16 +4167,36 @@ function setSysMode(mode, key){
   $("sysDelete").hidden = !editing;
   $("sysSave").textContent = editing ? "儲存體系改動" : "創建體系";
   sysErr("");
-  if(editing){ if(item) fillSystem(item); }
+  selected=null; activeMove=null; historyStack=[]; currentFrame=null;
+
+
+  if(editing){ if(item){
+    fillSystem(item);
+    refreshCanvasSkills([item],()=>{if(sysEditing===item.key&&$("sysModal").classList.contains("on"))drawGraph()});
+  } }
+
   else fillSystem({});
+  if(item?.key==="表阿克")requestAnimationFrame(()=>{sysZoomAuto=true;autoFitSysZoom()});
   renderSysList();
 }
+const sysNames=new Intl.Collator('zh-Hant-TW',{numeric:true});
+let sysDirection=1;
+const sysSize=s=>(s.core||[]).length+(s.support||[]).length;
+const sysLines=s=>new Set([...(s.chain_edges||[]),...(s.canvas?.skill_links||[]),...(s.canvas?.term_links||[]),...(s.canvas?.note_links||[]).map(e=>[e.a,e.b])].map(p=>edgeKeyOf(...p))).size;
+function orderSystems(d){
+ sysDirection=d;$("sysDir").textContent=d===1?"↑":"↓";$("sysList").scrollTop=0;renderSysList();
+}
+$("sysSort").onchange=e=>orderSystems(["name","order"].includes(e.target.value)?1:-1);
+$("sysDir").onclick=()=>orderSystems(-sysDirection);
 function renderSysList(){
-  const q = String($("sysFilter").value||"").trim().toLowerCase();
-  const rows = (DATA.systems||[]).filter(s => !q || [s.name,s.key,(s.core||[]).join(" ")].join(" ").toLowerCase().includes(q));
+  const normalizeQuery = text => String(text).toLowerCase().replaceAll("姊","姐").replaceAll("猪","豬").replaceAll("重製版","重畫版");
+  const q = normalizeQuery($("sysFilter").value.trim());
+  const rows = (DATA.systems||[]).filter(s => !q || normalizeQuery([s.name,s.key,...(s.core||[]),...(s.support||[]),...(s.members||[]).map(m=>m.name)].join(" ")).includes(q));
+  const count={size:sysSize,links:sysLines}[$("sysSort").value];
+  if($("sysSort").value==="order"){if(sysDirection<0)rows.reverse()}else rows.sort((a,b)=>{const byName=sysNames.compare(a.name,b.name);return count?(count(a)-count(b))*sysDirection||byName:byName*sysDirection});
   $("sysList").innerHTML = rows.map(s =>
     `<div class="sitem${sysEditing&&s.key===sysEditing?" on":""}" data-key="${esc(s.key)}"><b>${esc(s.name)}</b>
-      <div class="meta">成員 ${(s.core||[]).length+(s.support||[]).length} · 邊 ${(s.chain_edges||[]).length}</div></div>`).join("")
+      <div class="meta">成員 ${(s.core||[]).length+(s.support||[]).length} · 連線 ${sysLines(s)}</div></div>`).join("")
     || `<div class="empty" style="padding:6px">沒有匹配</div>`;
   peakRoot.querySelectorAll("#sysList .sitem").forEach(el => el.onclick = () => setSysMode("edit", el.getAttribute("data-key")));
 }
@@ -3731,6 +4229,8 @@ function openSystemManager(mode, key){
   if(!sysGuideShown) showSystemGuide();
 }
 function closeSystemManager(){
+  clearBrush();
+  stopPaste();
   $("sysModal").classList.remove("on");
   closeSysFilterPanel();
   // 關窗時清掉待觸發的節流重繪，避免在隱藏畫布上白跑一次
@@ -3746,7 +4246,7 @@ function sysValues(){
   // 涉及技能卡的邊另存 canvas.skill_links，涉及備註文本的邊另存 canvas.note_links，
   // 兩類都不能進 chain_edges，否則校驗腳本會把字符串 key 當精靈 id 報錯。
   const noteEdges = graph.edges.filter(e => isNoteKey(e.a) || isNoteKey(e.b));
-  const termEdges = graph.edges.filter(e => isTermKey(e.a) || isTermKey(e.b));
+  const termEdges = graph.edges.filter(e => !isNoteKey(e.a)&&!isNoteKey(e.b)&&(isTermKey(e.a) || isTermKey(e.b)));
   const petEdges = graph.edges.filter(e => !isNoteKey(e.a) && !isNoteKey(e.b) && !isTermKey(e.a) && !isTermKey(e.b)
     && !isSkillKey(e.a) && !isSkillKey(e.b));
   const skillEdges = graph.edges.filter(e => !isNoteKey(e.a) && !isNoteKey(e.b) && !isTermKey(e.a) && !isTermKey(e.b)
@@ -3780,6 +4280,8 @@ function sysValues(){
     note_links: noteEdges.map(e=>({a:String(e.a), b:String(e.b),
       type:String(e.type||""), note:String(e.note||"").trim()}))
   };
+  canvasOut.wire_styles=Object.fromEntries(graph.edges.filter(e=>e.boxW||e.fontSize!=null||e.pattern&&e.pattern!=="auto"||e.arrow&&e.arrow!=="none").map(e=>[edgeKeyOf(e.a,e.b),wirePrefs(e)]));
+  canvasOut.note_sizes=Object.fromEntries(graph.notes.filter(n=>n.tone||n.boxW||n.fontSize!=null).map(n=>[n.id,boxPrefs(n)]));
   if(Object.keys(edgeColors).length) canvasOut.edge_colors = edgeColors;
   if(Object.keys(linkNotes).length) canvasOut.link_notes = linkNotes;
   return {
@@ -3803,12 +4305,12 @@ function edgeNotesValid(){
 }
 function syncEdgesFor(key, name, payload){
   const pairs = payload.chain_edges || [];
-  const pairsInUse = curEdges().filter(e => String(e.system_key) !== String(key))
-    .map(e => [String(e.a), String(e.b)].sort().join("-"));
-  for(const p of pairs){
-    if(pairsInUse.includes([String(p[0]), String(p[1])].sort().join("-"))){
-      throw new Error("同一對精靈在其它體系已有聯動邊：" + p[0] + "-" + p[1]);
-    }
+  // 每個體系分別保存自己的連線與備註。
+  const seen = new Set();
+  for(const [a,b] of pairs){
+    const pair = edgeKeyOf(a,b);
+    if(seen.has(pair)) throw new Error("本體系已有相同連線：" + a + "-" + b);
+    seen.add(pair);
   }
   const meta = payload.edge_meta || {};
   edgeState = curEdges().filter(e => String(e.system_key) !== String(key)).concat(pairs.map(p => {
@@ -3851,7 +4353,14 @@ function renameSystemInState(oldKey, newName){
   saveEdges();
   return item;
 }
+function notifySystemSaved(){
+  const el=$("sysSaved");
+  el.hidden=false;
+  clearTimeout(el._timer);
+  el._timer=setTimeout(()=>{el.hidden=true},1800);
+}
 function saveSystem(){
+  $("sysSaved").hidden=true;
   const data = sysValues();
   if(!String(data.name || "").trim()){ sysErr("體系名稱不能為空"); return; }
   if(!data.core.length){ sysErr("畫布還沒有精靈：從左側拖一隻進來"); return; }
@@ -3883,7 +4392,7 @@ function saveSystem(){
       delete (systemState.edits||{})[key];
     }
     sysEditing = key;                     // 改名後繼續編輯的是新 key
-    saveSystems(); applySystemState(); closeSystemManager(); renderAll();
+    if(!saveSystems())return; applySystemState(); renderAll(); renderSysList(); sysErr(""); notifySystemSaved();
     const saved = (DATA.systems || []).find(x => String(x.key) === key);
     if(saved) desktopSaveSystem(saved);
     // 舊文件必須清掉：否則本機體系庫裏「舊名.json + 新名.json」兩個文件並存，
@@ -3908,8 +4417,8 @@ function saveSystem(){
   // desktopPersistMissing 會跳過 deleted 裏的 key，不放出來就落不了盤。
   systemState.delete = (systemState.delete||[]).filter(k => String(k) !== String(item.key));
   systemState.create = (systemState.create||[]).filter(x=>String(x.key)!==String(item.key)).concat([item]);
-  saveSystems();
-  applySystemState(); closeSystemManager(); renderAll();
+  if(!saveSystems())return;
+  applySystemState(); renderAll(); setSysMode("edit",item.key); actionHint("已儲存體系");
   const saved = (DATA.systems || []).find(x => String(x.key) === String(item.key));
   if(saved) desktopSaveSystem(saved);
 }
@@ -3923,7 +4432,7 @@ function deleteSystem(){
   systemState.overwrite = (systemState.overwrite||[]).filter(x => String(x.key) !== key);
   delete (systemState.edits||{})[key];
   edgeState = curEdges().filter(e => String(e.system_key) !== key);
-  saveEdges(); saveSystems(); applySystemState(); closeSystemManager(); renderAll();
+  saveEdges(); if(!saveSystems())return; applySystemState(); renderAll(); setSysMode("new");
   desktopDeleteSystem(key);
 }
 
@@ -4331,7 +4840,17 @@ function loadPulledCache(){
   Object.values(pullCache).forEach(r => mergePulled([r]));
 }
 /* 全量只拉名單+魂印；真正添加某隻時再按需補它的技能，避免一次拉 2.7 萬條技能。 */
-async function hydrateSkills(id){
+const skillRequests=new Map();
+function hydrateSkills(id){
+  const k=String(id);
+  if(!skillRequests.has(k))skillRequests.set(k,loadAtlasSkills(id));
+  return skillRequests.get(k);
+}
+function refreshCanvasSkills(systems,refresh){
+  const ids=[...new Set(systems.flatMap(s=>(s.canvas?.skills||[]).map(sk=>String(sk.pet))))].filter(k=>!skillRequests.get(k)?.ready);
+  if(ids.length)Promise.all(ids.map(hydrateSkills)).then(()=>{for(const id of ids)skillRequests.get(id).ready=true;refresh()});
+}
+async function loadAtlasSkills(id){
   const got=await peakContext.readPeakPet(id);
   if(!got)return;
   const row=LIB_MAP.get(Number(id));
@@ -5455,7 +5974,7 @@ $("editModal").addEventListener("click", e => {
   editBackdropDown = false;
   if(backdrop) closeEditor();
 });
-$("sysAddTerm").addEventListener("click", () => openTermPicker());
+$("sysAddTerm").addEventListener("click", () => {clearBrush();stopPaste();cancelLinkMode();openTermPicker()});
 $("btnSysSync").hidden=true;
 $("dirCount").addEventListener("click", () => {
   if(isDesktop()){ desktopCall("open_systems_dir").catch(() => {}); return; }
@@ -6096,7 +6615,8 @@ $("sysDelete").addEventListener("click", deleteSystem);
 $("edgeMenu").addEventListener("click", e => {
   const b = e.target.closest("button[data-act]"); if(!b) return;
   const act = b.getAttribute("data-act");
-  if(act === "edit") openEdgeEditor();
+  if(act==="copy"||act==="cut")copyWire(act==="cut");
+  else if(act === "edit") openEdgeEditor();
   else if(act === "color"){
     const i = edgeMenuIndex, pos = edgeMenuPos;   // closeEdgeMenu 不改 index，但先取值更穩
     closeEdgeMenu(); openEdgeColor(i, pos.x, pos.y);
@@ -7366,6 +7886,7 @@ $("sysZoomBar").addEventListener("click", e => {
         cancelLinkMode();
         return;
       }
+      if(noteEl.scrollHeight>noteEl.clientHeight && e.clientX>noteEl.getBoundingClientRect().right-15*sysZoom)return;
       const row = (graph.notes||[]).find(n => String(n.id) === String(noteEl.getAttribute("data-id")));
       const np = pos(e);
       if(row && Number.isFinite(np.x) && Number.isFinite(np.y)){
@@ -7426,12 +7947,7 @@ $("sysZoomBar").addEventListener("click", e => {
   peakRoot.addEventListener("pointerup", noteEnd);
   peakRoot.addEventListener("pointercancel", endDrag);
   peakRoot.addEventListener("pointercancel", noteEnd);
-  canvas.addEventListener("dblclick", e => {
-    const c = e.target.closest(".cnode");
-    if(c){ removeNode(c.getAttribute("data-id")); return; }
-    const s = e.target.closest(".skcard");
-    if(s) removeSkill(s.getAttribute("data-skey"));
-  });
+
   // 從左側結果拖進畫布
   $("sysResults").addEventListener("dragstart", e => {
     const b = e.target.closest(".sres"); if(!b) return;
@@ -7442,7 +7958,7 @@ $("sysZoomBar").addEventListener("click", e => {
   canvas.addEventListener("drop", e => {
     e.preventDefault();
     const id = e.dataTransfer.getData("text/plain");
-    if(id) addNodeAt(id, pos(e).x, pos(e).y);
+    if(/^\d+$/.test(id)&&Number(id)>0&&nodeOf(id)) addNodeAt(id, pos(e).x, pos(e).y);
   });
   function pos(ev){ return canvasPos(ev); }
 })();
