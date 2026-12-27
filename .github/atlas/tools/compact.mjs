@@ -78,7 +78,12 @@ const entry=Object.keys(built.metafile.outputs).find(name=>built.metafile.output
 
 patch('index.html',html=>{
  const previous=html.match(/js\/runtime\/app-[\w-]+\.js/)?.[0];assert(previous);
- return html.replaceAll(previous,entry);
+ // Regenerate hints on every build so hashes always match the active entry.
+ const hints=Object.entries(built.metafile.outputs)
+   .filter(([name,output])=>name!==entry && (output.entryPoint==='assets/peak/local.js'||!output.entryPoint))
+   .filter(([name])=>built.metafile.outputs[entry].imports.some(i=>i.path===name && i.kind==='import-statement') || built.metafile.outputs[name].entryPoint==='assets/peak/local.js')
+   .map(([name])=>'<link data-atlas-hint rel="modulepreload" href="./'+name+'"/>').join('');
+ return html.replaceAll(previous,entry).replace(/<link data-atlas-hint [^>]+>/g,'').replace('</head>',hints+'</head>');
 });
 for(const [p,target] of pending){
  assert(realpathSync(p)===resolve(p) && !relative(root,p).startsWith('..'));

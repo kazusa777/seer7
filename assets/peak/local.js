@@ -261,10 +261,17 @@ export async function mountPeak(panel,converters,syncLanguage){
  };
  peakContext.renderPeakStats=(id, linked)=>{
    const profile=profiles.get(Number(id));
-   if(profile)renderStats(root,profile.pet,profile.advanceStats,profile.advanceLoadError,linked);
+   if(profile)return renderStats(root,profile.pet,profile.advanceStats,profile.advanceLoadError,linked);
+   // Display the snapshot while the full skill and awakening records are in flight.
+   const race=data.race[id], row=existing.get(Number(id));
+   if(row && race?.length===7){
+     const [hp,atk,def,sp_atk,sp_def,spd,total]=race;
+     renderStats(root,{id,type:{id:row.typeId},base_stats:{hp,atk,def,sp_atk,sp_def,spd,total}});
+   }
  };
  const matchedTerms=new Map();
  peakContext.matchedTerms=matchedTerms;
+ peakContext.warmPet=id=>local('pet/'+id).catch(()=>{});
  const loaded=new Set();
  peakContext.readPeakPet=async id=>{
    id=Number(id);if(loaded.has(id))return;

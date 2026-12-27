@@ -769,9 +769,11 @@ function warmPeakPortrait(event){
   const warm = () => {
     const n = effective(item.dataset.k);
     if(!n || (event.type === 'pointerover' && !item.matches(':hover'))) return;
+    peakContext.warmPet(n.id);
     const {src} = portraitOf(n);
     if(!src || warmPortraits.has(src)) return;
     const img = new Image();
+    img.fetchPriority = 'high';
     img.decoding = 'async';
     img.onerror = () => warmPortraits.delete(src);
     img.src = src;
@@ -1628,6 +1630,17 @@ function peakCardHtml(n){
       <span class="nm">${esc(n.name)}</span>
       <span class="meta"><span class="rt${[...ratingOf(effective(n.k)||n)].length>4?" rt-long":""}" title="${esc(ratingOf(effective(n.k)||n))}">${esc(ratingOf(effective(n.k)||n))}</span>${pc}</span>`;
 }
+// Native lazy loading can fetch several screens of portraits ahead of the selection.
+const listImages = typeof IntersectionObserver==='function' ? new IntersectionObserver(entries=>{
+  for(const {target,isIntersecting} of entries){
+    if(!isIntersecting || !target.isConnected)continue;
+    listImages.unobserve(target);
+    for(const img of target.querySelectorAll('img[data-list-src]')){
+      img.src=img.dataset.listSrc;
+      img.removeAttribute('data-list-src');
+    }
+  }
+},{root:$("list"),rootMargin:'160px 0px'}) : null;
 function renderList(){
   state.visible = filtered();
   if(state.cursor >= state.visible.length) state.cursor = 0;
@@ -1639,10 +1652,12 @@ function renderList(){
       ${peakCardHtml(n)}</li>`;
   }).join("")
     : `<li class="empty">${(DATA.nodes||[]).length ? "沒有匹配" : "暫無精靈，點下方 ＋ 從精靈庫添加"}</li>`;
-  $("list").innerHTML = body
+  listImages?.disconnect();
+  $("list").innerHTML = (listImages ? body.replace(/<img\b([^>]*?) src="/g,'<img$1 data-list-src="') : body)
     + `<li class="addrow" id="addSpirit" title="從精靈庫添加新精靈">＋</li>`;
   const cur = peakRoot.querySelector("#list li.on");
   if(cur) cur.scrollIntoView({block:"nearest"});
+  if(listImages)for(const card of $("list").querySelectorAll("li[data-k]"))listImages.observe(card);
   requestAnimationFrame(snapPickerScroll);
 }
 /* 自動滾到選中行後，把列表頂部對齊到整行，避免首行被裁掉半截 */
@@ -1832,6 +1847,15 @@ function renderHero(){
       </div>
     </div>
     `;
+  const art=box.querySelector('.pframe>img');
+  if(art && !art.complete){
+    // The selected avatar is usually cached. Clear it before showing transparent artwork.
+    const head=avatarOf(n).src;
+    art.style.background='url("'+head+'") center / 92px 92px no-repeat';
+    const clear=()=>art.style.removeProperty('background');
+    art.addEventListener('load',clear,{once:true});
+    art.addEventListener('error',clear,{once:true});
+  }
   peakContext.renderPeakSkills(n.id,rows);
   peakContext.stylePeakSoul(box.querySelector(".soul"),chosen);
   const versions = soulVersionsOf(n);
