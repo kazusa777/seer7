@@ -186,7 +186,7 @@ seer7/
 
 ## 參考
 
-- [xinm43473-stack/seer-pvp](https://github.com/xinm43473-stack/seer-pvp)（巔峰圖鑑）
+- [xinm43473-stack/seer-pvp](https://github.com/xinm43473-stack/seer-pvp)
 - [SeerAPI](https://github.com/SeerAPI/)
 - [WhY15w/seer-info-summary](https://github.com/WhY15w/seer-info-summary)
 - [yeeyu0512/seer-info](https://github.com/yeeyu0512/seer-info)
