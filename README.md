@@ -181,7 +181,6 @@ seer7/
 ## 資料來源
 
 - **巔峰規則**取自台服 `seerdf.61.com.tw` 與陸服 `newseer.61.com` 的 `Assets/{平台}/ConfigPackage/`，平台為 `StandaloneWindows64` 和 `Android`。
-- **台服圖鑑進度**由 [taiwan.py](.github/atlas/taiwan.py) 讀取 [yeeyu0512/seer-info](https://github.com/yeeyu0512/seer-info) 使用的公開伺服器設定。台服進度與巔峰限制池分開更新。
 - **圖鑑資料**來自 [SeerAPI/api-data 發布檔](https://github.com/SeerAPI/api-data/releases/tag/latest)，包含精靈、屬性、技能、魂印、皮膚與刻印。更新流程會下載資料並重建查詢索引。
 - **精靈與皮膚圖片**取自賽爾號遊戲資源（`newseer.61.com/web/monster/`），網站使用 WebP 圖片減少下載量。
 - **魂印圖示**使用 [SeerAPI 圖示設定](https://github.com/SeerAPI/config-sources)、[Unity 素材](https://github.com/SeerAPI/seer-unity-assets)、遊戲資源及 [賽爾號 Wiki](https://wiki.biligame.com/seer/) 補圖。沒有魂印描述的精靈不列為缺圖。
