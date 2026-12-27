@@ -73,7 +73,6 @@
 - **魂印圖示**使用 [SeerAPI 圖示設定](https://github.com/SeerAPI/config-sources)、[Unity 素材](https://github.com/SeerAPI/seer-unity-assets)、遊戲資源及 [賽爾號 Wiki](https://wiki.biligame.com/seer/) 補圖。沒有魂印描述的精靈不列為缺圖。
 - **刻印圖示**取自遊戲資源（`seer.61.com/resource/countermark/icon/`），預先轉成圖片供瀏覽器載入。
 
-網站讀取已發布的資料快照。上游有新版時，需完成更新、合併及部署，網站才會顯示新資料。若來源缺少素材，部分圖片可能暫時無法顯示。
 
 ## 參考
 
