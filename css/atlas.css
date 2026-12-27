@@ -522,7 +522,8 @@ body.atlas-app[data-density=compact]{--cols:20;--gutter:7px}
 @media(max-width:1199px){body.atlas-app{--cols:10}body.atlas-app[data-density=compact]{--cols:14}}
 @media(max-width:900px){body.atlas-app{--cols:7}body.atlas-app[data-density=compact]{--cols:10}}
 @media(max-width:660px){body.atlas-app{--cols:5;--gutter:8px}body.atlas-app[data-density=compact]{--cols:7}}
-@media(max-width:480px){body.atlas-app{--cols:3}body.atlas-app[data-density=compact]{--cols:4}}
+@media(max-width:480px){body.atlas-app[data-density=compact]{--cols:4}}
+@media(max-width:660px),(max-width:960px) and (pointer:coarse){body.atlas-app[data-density=comfortable]{--cols:4;--gutter:8px}}
 body.atlas-app[data-density] #seer-lookup-section:is([data-lookup-mode=pet],[data-lookup-mode=skin]) #seer-lookup-results{
  grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:var(--gutter)
 }

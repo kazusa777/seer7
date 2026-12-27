@@ -263,13 +263,13 @@ export async function mountPeak(panel,converters,syncLanguage){
      style.id='peak-tools-style';
      style.textContent=`
        #peak-tools{display:none}
-       #peakBackupGuide{width:min(460px,92vw);max-height:85dvh;margin:auto;box-sizing:border-box;padding:22px;border:1px solid var(--edge);border-radius:16px;background:var(--paper);color:var(--text);line-height:1.75;font-size:15px;overflow:auto;overscroll-behavior:contain}
-       #peakBackupGuide::backdrop{background:#08152980}
-       #peakBackupGuide h2{font-size:20px;margin:0}
-       #peakBackupGuide p{margin:14px 0}
-       #peakBackupGuide .guide-tip{padding:12px;background:var(--soft);border-radius:9px}
-       #peakBackupGuide form{text-align:right}
-       #peakBackupGuide button{color:var(--text);background:var(--soft);border:1px solid var(--edge);padding:8px 16px;border-radius:8px;cursor:pointer}
+       :is(#peakBackupGuide,#peakMobileTip){width:min(460px,92vw);max-height:85dvh;margin:auto;box-sizing:border-box;padding:22px;border:1px solid var(--edge);border-radius:16px;background:var(--paper);color:var(--text);line-height:1.75;font-size:15px;overflow:auto;overscroll-behavior:contain}
+       :is(#peakBackupGuide,#peakMobileTip)::backdrop{background:#08152980}
+       :is(#peakBackupGuide,#peakMobileTip) h2{font-size:20px;margin:0}
+       :is(#peakBackupGuide,#peakMobileTip) p{margin:14px 0}
+       :is(#peakBackupGuide,#peakMobileTip) .guide-tip{padding:12px;background:var(--soft);border-radius:9px}
+       :is(#peakBackupGuide,#peakMobileTip) form{text-align:right}
+       :is(#peakBackupGuide,#peakMobileTip) button{color:var(--text);background:var(--soft);border:1px solid var(--edge);padding:8px 16px;border-radius:8px;cursor:pointer}
        body[data-catalog=peak] .atlas-topbar #peak-tools{display:flex;align-items:center;flex:none;gap:5px;margin-right:auto}
        .atlas-topbar #peak-tools button{font:600 14px/1 system-ui,"Microsoft JhengHei",sans-serif;height:38px;min-height:0;min-width:0;padding:0 12px;background:var(--soft);color:var(--text);border:1px solid var(--edge);border-radius:9px;white-space:nowrap;box-shadow:none;transition:background .16s}
        .atlas-topbar #peak-tools button.primary{background:var(--chosen);color:var(--ink);border-color:transparent}
@@ -286,19 +286,36 @@ export async function mountPeak(panel,converters,syncLanguage){
 
    installBackupGuard(peakContext,host,tools.querySelector('#peakBackup'));
    const guideKey='seer7.peak.backupGuideSeen';
-   try {
-     if (!localStorage.getItem(guideKey)) {
-       const firstVisit=new MutationObserver(showOnce);
-       function showOnce(){
-         if(host.body.dataset.catalog!=='peak') return;
-         firstVisit.disconnect();
-         if(!guide.open) guide.showModal();
-         try {localStorage.setItem(guideKey,'1')} catch {}
+   const phone=matchMedia('(max-width:660px), (max-width:960px) and (pointer:coarse)');
+   let firstVisit=true, advised=false;
+   try {firstVisit=!localStorage.getItem(guideKey)} catch {}
+   const advice=host.createElement('p');
+   advice.className='guide-tip';
+   advice.innerHTML='<strong>建議使用電腦瀏覽巔峰圖鑑</strong><br>電腦螢幕能同時顯示精靈列表、詳情與陣容，拖曳配隊和編輯體系也更方便。手機仍可繼續瀏覽。';
+   function showGuide(){
+     if(host.body.dataset.catalog!=='peak')return;
+     if(firstVisit){
+       if(phone.matches){
+         guide.querySelector('h2').after(advice);
+         advised=true;
        }
-       firstVisit.observe(host.body,{attributes:true,attributeFilter:['data-catalog']});
-       showOnce();
+       firstVisit=false;
+       guide.showModal();
+       try {localStorage.setItem(guideKey,'1')} catch {}
+     }else if(phone.matches&&!advised){
+       advised=true;
+       const tip=guide.cloneNode(false);
+       tip.id='peakMobileTip';
+       tip.removeAttribute('aria-labelledby');
+       tip.setAttribute('aria-label','巔峰圖鑑瀏覽建議');
+       tip.append(advice,guide.querySelector('form').cloneNode(true));
+       host.body.append(tip);
+       tip.addEventListener('close',()=>tip.remove(),{once:true});
+       tip.showModal();
      }
-   } catch { /* Keep manual help available when storage is blocked. */ }
+   }
+   new MutationObserver(showGuide).observe(host.body,{attributes:true,attributeFilter:['data-catalog']});
+   showGuide();
    window.dispatchEvent(new Event('resize'));
    window.addEventListener('pagehide',()=>tools.remove(),{once:true});
  }
