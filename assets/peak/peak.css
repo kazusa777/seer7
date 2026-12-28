@@ -1857,4 +1857,30 @@ h4.sub::before{height:18px}
 
 #sysSaved:not([hidden]){position:fixed;bottom:10vh;left:50%;transform:translateX(-50%);z-index:9999;background:#126650;color:white;padding:10px 20px;border-radius:10px;box-shadow:0 4px 16px #0002;font-size:15px;pointer-events:none}
 
-@container (min-width:761px){#hero .pframe>img{height:min(clamp(205px,34cqw,425px),var(--fit-portrait,425px));object-fit:contain}}
+
+#hero .role-notes{display:grid;gap:12px;align-items:start}
+#hero .role-notes>*{min-width:0}
+#hero .role-notes .noteblock{margin:0}
+#hero .role-notes .dnote{max-height:9em;padding:6px 10px}
+@container (min-width:761px){
+ #hero .role-notes:has(.noteblock){grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:18px}
+ #hero .pframe>img{height:clamp(300px,34cqw,500px);max-height:52vh;object-fit:contain}
+}
+#hero .role-notes .dnote{height:50px;min-height:50px;max-height:36vh;overflow:auto;resize:vertical;padding:9px 12px}
+@container (min-width:761px){
+ #hero .hero:not(:has(.peak-expand[aria-expanded=true])) .portrait{display:flex;flex-direction:column;align-self:stretch;position:static}
+ #hero .portrait .stats-column{margin-top:auto}
+ #hero .portrait .pframe{flex:1;display:flex;justify-content:flex-start}
+ #hero .portrait .pframe>img{height:clamp(300px,33cqw,550px);max-height:55vh;flex:none;object-fit:contain}
+}
+
+@container (min-width:761px){
+
+ #hero .hero:has(.peak-expand[aria-expanded=false]) .portrait .pframe{flex:1 0 auto}
+}
+
+#hero .role-notes .noteblock{position:relative}
+#hero .noteblock.note-off{visibility:hidden;pointer-events:none}
+#hero .role-notes .dnote{resize:none;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;height:50px;min-height:50px;max-height:50px}
+#hero .note-full{display:none;position:absolute;z-index:30;top:100%;inset-inline:0;padding:14px;background:var(--paper);border:1px solid var(--edge);border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:45vh;overflow:auto;overscroll-behavior:contain;box-shadow:0 8px 24px #0002;line-height:1.7}
+#hero .noteblock:not(.note-off):is(:hover,:focus-within) .note-full:not(:empty){display:block}

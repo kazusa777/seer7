@@ -166,9 +166,23 @@ function loadJSON(k){ try{ const v = localStorage.getItem(k); return v ? JSON.pa
 function saveJSON(k,v){
   try{
     const next = v == null ? null : JSON.stringify(v);
-    const changed = localStorage.getItem(k) !== next;
+    const previous=localStorage.getItem(k),changed=previous!==next;
     next == null ? localStorage.removeItem(k) : localStorage.setItem(k,next);
-    if(changed && peakContext.peakGuard && peakBackupKeys().includes(k)) peakContext.peakGuard.changed();
+    if(changed && peakContext.peakGuard && peakBackupKeys().includes(k)){
+      let label=new Map([[EDIT_KEY,'精靈資料'],[SYS_KEY,'體系'],[DEL_KEY,'精靈移除或復原'],[EDGE_KEY,'體系連線'],[LIB_KEY,'精靈清單'],[ROLE_KEY,'相似定位'],[COUNTER_KEY,'對位關係'],[SOUL_TAGS_KEY,'魂印標籤'],[GLOSSARY_EXTRA_KEY,'名詞'],[RACE_ADV_KEY,'種族值']]).get(k)||'巔峰資料';
+      let labels=[];
+      try{
+        const old=JSON.parse(previous)||{},cur=v||{};
+        const diff=(a,b)=>[...new Set([...Object.keys(a),...Object.keys(b)])].filter(i=>JSON.stringify(a[i])!==JSON.stringify(b[i]));
+        if(k===SYS_KEY){
+          const byName=o=>Object.fromEntries([...(o.create||[]),...(o.overwrite||[]),...(o.delete||[])].map(x=>[x.key||x.name||x,x]).concat(Object.entries(o.edits||{})));
+          labels=diff(byName(old),byName(cur)).map(x=>label+' · '+x);
+        }else if(k===EDIT_KEY){
+          labels=diff(old,cur).map(id=>label+' · '+(nodeOf(id)?.name||id));
+        }else if([ROLE_KEY,COUNTER_KEY].includes(k))labels=[label+' · '+(nodeOf(state.sel)?.name||state.sel)];
+      }catch{}
+      peakContext.peakGuard.changed(...(labels.length?labels:[label]));
+    }
     if([EDIT_KEY, DEL_KEY, SYS_KEY, LIB_KEY, ROLE_KEY, COUNTER_KEY, EDGE_KEY].includes(k)){
       try{ scheduleProjectSave(); }catch(e){}
     }
@@ -533,10 +547,8 @@ function closeLibrary(){
 /* ---------- 精靈庫篩選：與主列表同款「屬性 / 魂印標籤 / 評級」 ---------- */
 /* 頂部「備註」開關：控制圖鑑裏是否顯示備註塊。預設開；亮色＝白底常規按鈕，
    暗色跟隨主題（.btn 用 --field），開啟態複用 .btn.primary 的藍色，與「精靈拉取」一致。 */
-const NOTE_SHOW_KEY = EDIT_KEY + "_shownote";
-let showNote = (() => {
-  try { return localStorage.getItem(NOTE_SHOW_KEY) !== "0"; } catch(e){ return true; }
-})();
+const NOTE_SHOW_KEY = EDIT_KEY + "_shownote"; // Legacy backups only
+let showNote=true;
 function applyNoteSwitch(){
   const btn = $("btnNote");
   if(!btn) return;
@@ -546,9 +558,8 @@ function applyNoteSwitch(){
 }
 function toggleShowNote(){
   showNote = !showNote;
-  try { localStorage.setItem(NOTE_SHOW_KEY, showNote ? "1" : "0"); } catch(e){}
   applyNoteSwitch();
-  renderHero();
+  peakRoot.querySelector('.role-notes .noteblock')?.classList.toggle('note-off',!showNote);
 }
 const LIB_FILTER = {attr:new Set(), tags:new Set(), rating:""};
 /* 體系畫布的候選篩選：只有屬性（體系是手工搭隊，標籤/評級在這裏沒有意義）。
@@ -1830,15 +1841,15 @@ function renderHero(){
         </div>
         <div class="stats-column">
           <div id="atlas-stats"></div>
-          ${showNote ? `<div class="noteblock"><div class="soulhead"><h4 class="sub">備註</h4></div>
-      <div class="dnote" title="右鍵編輯備註" data-edit-note>${esc(noteText)}</div></div>` : ""}
         </div>
       </div>
       <div>
-        <div class="soulhead"><h4 class="sub">定位</h4></div>
+        <div class="role-notes"><div><div class="soulhead"><h4 class="sub">定位</h4></div>
         <div class="deftags">${tags.length
           ? tags.map(t => `<span class="dtag${clsSet.has(t) ? "" : " own"}">${esc(t)}</span>`).join("")
           : `<span class="muted">未標註</span>`}</div>
+        </div><div class="noteblock${showNote?"":" note-off"}"><div class="soulhead"><h4 class="sub">備註</h4></div>
+      <div class="dnote" tabindex="0" aria-label="備註，右鍵編輯" data-edit-note>${esc(noteText)}</div><div class="note-full" translate="no">${esc(noteText)}</div></div></div>
         <div class="soulhead"><h4 class="sub">魂印</h4>${chosen && DATA.sealImages[chosen.id]?.path ? `<img class="seal-icon" src="./${esc(DATA.sealImages[chosen.id].path)}" alt="魂印 #${esc(chosen.id)}" data-hide-missing>` : ""}${soulVariantToggleHtml(n)}${soulTagsHtml(n)}</div>
         <div class="soul">${soulBlockHtml(soul)}</div>
         <button type="button" class="soultoggle" id="soulToggle" hidden>展開全文</button>
@@ -1847,15 +1858,6 @@ function renderHero(){
       </div>
     </div>
     `;
-  const art=box.querySelector('.pframe>img');
-  if(art && !art.complete){
-    // The selected avatar is usually cached. Clear it before showing transparent artwork.
-    const head=avatarOf(n).src;
-    art.style.background='url("'+head+'") center / 92px 92px no-repeat';
-    const clear=()=>art.style.removeProperty('background');
-    art.addEventListener('load',clear,{once:true});
-    art.addEventListener('error',clear,{once:true});
-  }
   peakContext.renderPeakSkills(n.id,rows);
   peakContext.stylePeakSoul(box.querySelector(".soul"),chosen);
   const versions = soulVersionsOf(n);
@@ -2663,6 +2665,10 @@ function commitEditor(){
   const tooLong = (v.roles || []).find(x => String(x).length > ownLen);
   if(tooLong){ $("editErr").textContent = "特色「" + tooLong + "」超過 " + ownLen + " 字"; return false; }
   const prev = edits[state.sel];
+  const before=JSON.parse(editorBefore);
+  for(const [f,title] of Object.entries({roles:'定位',classes:'分類',rating:'評級',note:'備註'})){
+    if(JSON.stringify(before[f])!==JSON.stringify(v[f]))peakContext.peakGuard?.changed(n.name+' · '+title);
+  }
   if(!prev || JSON.stringify(prev) !== JSON.stringify(v)){ edits[state.sel] = v; saveEdits(); }
   editorBefore=JSON.stringify(v);
   peakContext.peakGuard?.draft(false);
@@ -5260,7 +5266,7 @@ function ldWarnNoStore(){
   try{ toast("沒連上 references/lineups/ 目錄，陣容改動只在本次打開期間有效"); }catch(e){}
 }
 function ldSave(contentChanged=true){
-  if(contentChanged) peakContext.peakGuard?.changed();
+  if(contentChanged) peakContext.peakGuard?.changed("陣容 · "+(ldTeam(ldSelected)?.name||"清單"));
   ldNeedsFlush = true;
   clearTimeout(ldSaveTimer);
   if(peakContext.storePeakTeams && ldLoadedFromDisk){
@@ -6194,7 +6200,7 @@ function refreshOwnMenu(box){
   if(q) filterOpts(menu, q.value);
 }
 function markPresetDirty(){
-  peakContext.peakGuard?.changed();
+  peakContext.peakGuard?.changed("定位分類");
   presetDirty = true;
   try{ scheduleProjectSave(); }catch(e){}
 }

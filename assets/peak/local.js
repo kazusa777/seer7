@@ -183,7 +183,7 @@ export async function mountPeak(panel,converters,syncLanguage){
    if(text && record)decorateSoul(root.getElementById('peak-soul'),text,record,tw);
  };
  const profiles=new Map();
- let previewObserver,portraitObserver;
+ let previewObserver;
  peakContext.renderPeakSkills=(id,fallback)=>{
    previewObserver?.disconnect();
    previewObserver=new ResizeObserver(entries=>{
@@ -217,21 +217,6 @@ export async function mountPeak(panel,converters,syncLanguage){
      record:{name:sk.n,power:sk.p,max_pp:sk.pp,priority:sk.pr,info:sk.d,skill_effect:[{info:sk.e}]}
    }));
    const target=root.getElementById('peak-skills');
-   portraitObserver?.disconnect();
-   const right=target.parentElement,left=right.previousElementSibling;
-   const art=left.querySelector('.pframe>img');
-   if(art){
-     portraitObserver=new ResizeObserver(()=>{
-       if(!art.isConnected||!left.offsetWidth)return;
-       const toggle=target.querySelector('.peak-expand:not([hidden])');
-       if(!toggle||toggle.getAttribute('aria-expanded')==='true')return;
-       const available=right.offsetHeight-left.offsetHeight+art.offsetHeight;
-       const height=Math.max(190,available)+'px';
-       if(art.style.getPropertyValue('--fit-portrait')!==height)art.style.setProperty('--fit-portrait',height);
-     });
-     portraitObserver.observe(left);
-     portraitObserver.observe(right);
-   }
    target.replaceChildren(createSkillSection({id},rows,profile?.items||new Map(),profile?.skills?tw:String));
    for(const list of target.querySelectorAll('.seer-pet-skill-list')){
      const cards=[...list.querySelectorAll(':scope > .seer-pet-skill')];
@@ -575,15 +560,25 @@ function installBackupGuard(peakContext,host,button){
  const read=()=>{try{return localStorage.getItem(key)==='1'}catch{return false}};
  let draft=false,dirty=read(),target=null,skip=false;
  const win=host.defaultView;
+ const logKey=key+'.summary';
+ let log=new Set();
+ try{log=new Set(JSON.parse(localStorage.getItem(logKey)||'[]'))}catch{}
+ const summary=host.createElement('button');
+ summary.type='button';summary.className=button.className;button.before(summary);
  const dialog=host.createElement('dialog');
  dialog.id='peakLeaveGuard';
  dialog.setAttribute('aria-labelledby','peakLeaveTitle');
  dialog.innerHTML='<h2 id="peakLeaveTitle">離開前要備份巔峰圖鑑嗎？</h2>'+
   '<p>你有尚未備份的修改。資料只保存在這個瀏覽器，清除網站資料或更換裝置後可能無法取回。</p>'+
+  '<strong>修改紀錄</strong><ul></ul>'+
   '<div role="alert" hidden>備份未完成，請檢查儲存空間後再試。</div>'+
   '<footer><button autofocus>取消</button><button>直接離開</button><button>備份並離開</button></footer>';
  const style=host.createElement('style');
  style.textContent=`
+ #peakLeaveGuard ul{max-height:30vh;overflow:auto;line-height:1.8;padding-left:22px}
+ #peakLeaveGuard{max-height:90dvh;overflow:auto}
+ @media(prefers-reduced-motion:no-preference){#peakBackup[data-unbacked]{animation:backupHint 1.6s ease-in-out infinite}}
+ @keyframes backupHint{50%{box-shadow:0 0 0 4px #ee9b3577}}
  #peakBackup[data-unbacked]{position:relative;overflow:visible}
  #peakBackup[data-unbacked]::after{content:"";position:absolute;right:1px;top:1px;width:9px;height:9px;border-radius:50%;background:#ff902e;box-shadow:0 0 0 2px var(--soft);pointer-events:none}
  #peakLeaveGuard{box-sizing:border-box;width:min(440px,94vw);border:1px solid var(--edge);background:var(--panel,var(--soft));color:var(--text);border-radius:16px;padding:24px;box-shadow:0 16px 52px #0003}
@@ -598,6 +593,9 @@ function installBackupGuard(peakContext,host,button){
  host.head.append(style);host.body.append(dialog);
  function warn(e){e.preventDefault();e.returnValue=true}
  function render(){
+   summary.hidden=!(dirty||draft||log.size);
+   summary.style.display=summary.hidden?'none':'';
+   summary.textContent='修改紀錄';
    button.toggleAttribute('data-unbacked',dirty||draft);
    button.title=(dirty||draft)?'有尚未備份的修改':'下載私人備份';
    if(dirty||draft)win.addEventListener('beforeunload',warn);
@@ -609,16 +607,26 @@ function installBackupGuard(peakContext,host,button){
    render();
  }
  const [cancel,leave,backup]=dialog.querySelectorAll('button');
+ function showLog(tab){
+   target=tab;
+   dialog.querySelector('h2').textContent=tab?'離開前要備份巔峰圖鑑嗎？':'巔峰修改紀錄';
+   dialog.querySelector('p').textContent=dirty||draft?'你有尚未備份的修改。資料只保存在這個瀏覽器，清除網站資料或更換裝置後可能無法取回。':'目前沒有待備份的修改。下方保留過去的修改紀錄。';
+   leave.hidden=!tab;backup.textContent=tab?'備份並離開':'立即備份';
+   const rows=[...log].filter(label=>!label.startsWith("精靈資料 · ")||![...log].some(x=>x.startsWith(label.split(" · ")[1]+" · ")));if(draft)rows.push('正在編輯精靈資料');
+   dialog.querySelector('ul').replaceChildren(...(rows.length?rows:['先前有未備份修改，尚無明細']).map(text=>{const li=host.createElement('li');li.textContent=text;return li}));
+   dialog.querySelector('[role=alert]').hidden=true;
+   if(!dialog.open)dialog.showModal();
+ }
+ summary.onclick=()=>showLog(null);
  function intercept(e){
    const tab=e.target.closest?.('button[data-lookup-mode]');
    if(skip||(!dirty&&!draft)||!tab||tab.dataset.lookupMode==='peak'||host.body.dataset.catalog!=='peak')return;
    e.preventDefault();e.stopImmediatePropagation();
    if(draft&&!peakContext.commitPeakEditor())return;
-   target=tab;dialog.querySelector('[role=alert]').hidden=true;
-   if(!dialog.open)dialog.showModal();
+   showLog(tab);
  }
  function proceed(){
-   dialog.close();skip=true;
+   dialog.close();if(!target)return;skip=true;
    try{target.click()}finally{skip=false}
  }
  cancel.onclick=()=>dialog.close();
@@ -637,7 +645,11 @@ function installBackupGuard(peakContext,host,button){
    dialog.remove();style.remove();
  },{once:true});
  peakContext.peakGuard={
-   changed:()=>set(true),
+   changed:(...labels)=>{
+     for(const label of labels)log.add(label);
+     try{localStorage.setItem(logKey,JSON.stringify([...log]))}catch{}
+     set(true);
+   },
    draft:value=>{if(draft!==value){draft=value;render()}},
    exported:()=>{draft=false;set(false)}
  };

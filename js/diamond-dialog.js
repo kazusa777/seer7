@@ -1,27 +1,47 @@
-const dialog = document.getElementById('diamond-dialog');
-const frame = dialog.querySelector('iframe');
-
-function syncTheme() {
-  const root = frame.contentDocument.documentElement;
-  const site = getComputedStyle(document.body);
-  root.dataset.theme = document.body.dataset.theme;
-  for (const key of ['paper', 'soft', 'edge', 'text', 'muted', 'primary']) {
-    root.style.setProperty('--site-' + key, site.getPropertyValue('--' + key));
-  }
-  root.style.setProperty('--site-bg', site.backgroundColor);
+const dialog=document.getElementById('diamond-dialog');
+const tool=dialog.querySelector('.diamond-tool');
+document.getElementById('diamond-open').addEventListener('click',()=>{
+ if(!tool.childElementCount) mount();
+ dialog.showModal();
+});
+dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
+function mount(){
+ tool.innerHTML="<div class=\"columns\"><div class=\"left-column\"><section class=\"card\"><div class=\"split rate-head\"><div><label class=\"label\" for=\"rate\">匯率方案（陸服：台服）</label><select id=\"rate\"></select><div id=\"rateDetail\" class=\"hint\"></div><button id=\"deleteRate\" type=\"button\" style=\"margin-top:8px;padding:8px 12px;border:1px solid var(--danger);border-radius:9px;background:var(--paper);color:var(--danger);font-weight:700;cursor:pointer\">刪除選取方案</button></div><div><span class=\"label\">台幣換算</span><div style=\"padding:13px 14px;border-radius:11px;border:1px solid var(--line);background:var(--paper);color:var(--cyan);font-weight:700\">台服 1 鑽 = NT$5</div></div></div><details style=\"margin-top:14px\"><summary>新增與匯出匯率方案</summary><form id=\"rateForm\" class=\"rate-form\"><div><label class=\"label\" for=\"rateName\">新增方案名稱</label><input id=\"rateName\" maxlength=\"32\" placeholder=\"例如：活動匯率\" required></div><div><label class=\"label\" for=\"rateCn\">陸服鑽石</label><input id=\"rateCn\" type=\"number\" min=\"1\" step=\"any\" placeholder=\"680\" required></div><div><label class=\"label\" for=\"rateTw\">台服鑽石</label><input id=\"rateTw\" type=\"number\" min=\"1\" step=\"any\" placeholder=\"78\" required></div><button type=\"submit\">新增方案</button></form><div id=\"rateNotice\" class=\"notice\" aria-live=\"polite\"></div><button id=\"saveHtml\" type=\"button\" style=\"padding:10px 14px;border:1px solid var(--accent);border-radius:10px;background:var(--paper);color:var(--cyan);font-weight:700;cursor:pointer\">匯出獨立 HTML</button><div class=\"hint\">下載含自訂匯率的獨立換算工具。</div></details></section>\n<section class=\"card\"><div class=\"grid\"><div class=\"field\"><label class=\"label\" for=\"ntd\">台幣 (NT$)</label><input id=\"ntd\" type=\"number\" min=\"0\" step=\"any\" placeholder=\"輸入台幣\"></div><div class=\"field\"><label class=\"label\" for=\"tw\">台服鑽石</label><input id=\"tw\" type=\"number\" min=\"0\" step=\"any\" placeholder=\"輸入台服鑽石\"></div><div class=\"field\"><label class=\"label\" for=\"cn\">陸服鑽石</label><input id=\"cn\" type=\"number\" min=\"0\" step=\"any\" placeholder=\"輸入陸服鑽石\"></div></div><div class=\"hint\">可編輯任一欄位；鑽石換算採四捨五入至整數。</div></section>\n<section class=\"card\"><h2 style=\"margin:0 0 14px;font-size:19px\">換算結果</h2><div class=\"results\"><div class=\"result\"><small>台幣估算</small><strong class=\"gold\" id=\"outNtd\">—</strong></div><div class=\"result\"><small>台服鑽石</small><strong class=\"accent\" id=\"outTw\">—</strong></div><div class=\"result\"><small>陸服鑽石</small><strong id=\"outCn\">—</strong></div></div></section>\n</div><div class=\"right-column\"><section class=\"card\"><div class=\"split\" style=\"align-items:center;justify-content:space-between\"><div><h2 style=\"margin:0;font-size:19px\">預算清單</h2><div class=\"hint\">勾選項目計算總預算；妙時天女可選大禮包。</div></div><label style=\"display:flex;align-items:center;gap:8px\"><input id=\"bundle\" type=\"checkbox\" style=\"accent-color:var(--accent);width:17px;height:17px\">妙時天女大禮包</label></div><div class=\"card\" style=\"background:var(--paper);box-shadow:none\"><div class=\"field\"><label class=\"label\" for=\"currentTw\">目前台服鑽石數量</label><input id=\"currentTw\" type=\"number\" min=\"0\" step=\"1\" placeholder=\"輸入目前持有的台服鑽石\"></div><div class=\"results\" style=\"margin-top:14px\"><div class=\"result\"><small>目前台服鑽石</small><strong class=\"accent\" id=\"haveTw\">0 鑽</strong></div><div class=\"result\"><small>還需要台服鑽石</small><strong class=\"gold\" id=\"needTw\">0 鑽</strong></div><div class=\"result\"><small>還需要台幣</small><strong class=\"gold\" id=\"needNtd\">NT$0</strong></div></div><div class=\"hint\" id=\"remainingNote\">輸入目前持有量後，會依勾選的預算項目即時扣除。</div></div><div class=\"tablewrap\" style=\"margin-top:12px\"><table><thead><tr><th>項目</th><th>陸服鑽石</th><th>台服折合</th><th>台幣預估</th><th>計入</th></tr></thead><tbody id=\"rows\"></tbody><tfoot><tr class=\"total\"><td>勾選總計</td><td id=\"sumCn\">0 鑽</td><td id=\"sumTw\">0 鑽</td><td id=\"sumNtd\">NT$0</td><td></td></tr></tfoot></table></div><div class=\"foot\" id=\"roundNote\"></div></section></div></div>";
+const builtInProfiles=[{id:'c',name:'預設：陸服 498 鑽 = 台服 60 鑽',cn:498,tw:60},{id:'a',name:'方案一：陸服 680 鑽 = 台服 78 鑽',cn:680,tw:78},{id:'b',name:'方案二：陸服 998 鑽 = 台服 140 鑽',cn:998,tw:140}];
+const storageKey='seercn-diamond-rate-profiles-v1';
+const embeddedProfiles=[];
+const embeddedSelected='c';
+let customProfiles=[...embeddedProfiles];
+try{const saved=JSON.parse(localStorage.getItem(storageKey)||'[]');if(Array.isArray(saved)){for(const x of saved){if(x&&typeof x.id==='string'&&typeof x.name==='string'&&Number(x.cn)>0&&Number(x.tw)>0&&!customProfiles.some(p=>p.id===x.id))customProfiles.push({id:x.id,name:x.name,cn:Number(x.cn),tw:Number(x.tw)})}}}catch{}
+const baseItems=[{icon:'assets/offline/monster/head/4000.webp',name:'薇爾詩',cn:798,checked:true},{icon:'assets/offline/monster/head/4872.webp',name:'妙時天女',cn:998,checked:true},{icon:'assets/icons/diamond/gold.png',name:'黃金殘影刻印（2套）',cn:6376,checked:true},{icon:'assets/icons/diamond/dragon.png',name:'赤洲龍子刻印（2套）',cn:7172,checked:true},{icon:'assets/offline/monster/head/4971.webp',name:'黃月英',cn:798,checked:true},{icon:'assets/offline/monster/head/4950.webp',name:'帝皇之戎',cn:998,checked:true},{icon:'assets/offline/monster/head/4444.webp',name:'百羅鬼帝',cn:998,checked:true}];
+const ids=['ntd','tw','cn'];let last='';const $=id=>tool.querySelector('#'+id);const fmt=n=>Math.round(n).toLocaleString('zh-TW');
+function allProfiles(){return [...builtInProfiles,...customProfiles]}
+function currentProfile(){return allProfiles().find(x=>x.id===$('rate').value)||builtInProfiles[0]}
+function rateLabel(profile){
+  const ratio=profile.cn/profile.tw;
+  const rounded=Number(ratio.toFixed(2));
+  const label=rounded===0?ratio.toPrecision(3):rounded;
+  return profile.name+'（'+(ratio===rounded?'':'約 ')+label+'：1）';
 }
-
-frame.addEventListener('load', () => {
-  syncTheme();
-  frame.contentDocument.addEventListener('keydown', event => {
-    if (event.key === 'Escape') dialog.close();
-  });
-});
-document.getElementById('diamond-open').addEventListener('click', () => {
-  if (!frame.src) frame.src = './diamond.html';
-  else syncTheme();
-  dialog.showModal();
-});
-dialog.addEventListener('click', event => {
-  if (event.target === dialog) dialog.close();
-});
+function refreshProfileOptions(selectedId){const select=$('rate');select.replaceChildren();for(const profile of allProfiles()){const option=document.createElement('option');option.value=profile.id;option.textContent=rateLabel(profile);select.appendChild(option)}if(selectedId&&allProfiles().some(x=>x.id===selectedId))select.value=selectedId}
+function updateDeleteButton(){const isBuiltIn=builtInProfiles.some(x=>x.id===$('rate').value);$('deleteRate').disabled=isBuiltIn;$('deleteRate').style.opacity=isBuiltIn?'.45':'1';$('deleteRate').style.cursor=isBuiltIn?'not-allowed':'pointer'}
+let selectedProfile=embeddedSelected;try{selectedProfile=localStorage.getItem(storageKey+':selected-v2')||embeddedSelected}catch{selectedProfile=embeddedSelected}refreshProfileOptions(selectedProfile);updateDeleteButton();
+const price=5;
+function convert(from,value){const p=currentProfile();let tw,cn,ntd;if(from==='ntd'){ntd=value;tw=value/price;cn=tw*p.cn/p.tw}else if(from==='tw'){tw=value;cn=tw*p.cn/p.tw;ntd=tw*price}else{cn=value;tw=cn*p.tw/p.cn;ntd=tw*price}return {ntd,tw,cn}}
+function show(from){const raw=$(from).value;if(raw===''){for(const id of ids)if(id!==from)$(id).value='';$('outNtd').textContent=$('outTw').textContent=$('outCn').textContent='—';last=from;return}const r=convert(from,Number(raw));for(const id of ids)if(id!==from)$(id).value=String(Math.round(r[id]));$('outNtd').textContent='NT$'+fmt(r.ntd);$('outTw').textContent=fmt(r.tw)+' 鑽';$('outCn').textContent=fmt(r.cn)+' 鑽';last=from}
+ids.forEach(id=>$(id).addEventListener('input',()=>show(id)));$('rate').addEventListener('change',()=>{try{localStorage.setItem(storageKey+':selected-v2',$('rate').value)}catch{}if(last&&$(last).value!=='')show(last);renderRows();updateDeleteButton()});$('bundle').addEventListener('change',renderRows);$('currentTw').addEventListener('input',renderRows);
+$('deleteRate').addEventListener('click',()=>{const id=$('rate').value;if(builtInProfiles.some(x=>x.id===id))return;const profile=customProfiles.find(x=>x.id===id);if(!profile)return;customProfiles=customProfiles.filter(x=>x.id!==id);try{localStorage.setItem(storageKey,JSON.stringify(customProfiles));localStorage.setItem(storageKey+':selected-v2',builtInProfiles[0].id)}catch{}refreshProfileOptions(builtInProfiles[0].id);updateDeleteButton();$('rateNotice').textContent=`已刪除「${profile.name}」。按「匯出獨立 HTML」即可同步更新檔案。`;if(last&&$(last).value!=='')show(last);renderRows()});
+$('saveHtml').onclick=async()=>{
+ try{
+ const response=await fetch('./diamond.html');
+ if(!response.ok)throw Error();
+ const source=(await response.text()).replace('const embeddedProfiles=[];',()=> 'const embeddedProfiles='+JSON.stringify(customProfiles).replaceAll('<','\\u003c')+';').replace("const embeddedSelected='c';",()=> 'const embeddedSelected='+JSON.stringify($('rate').value)+';');
+ const link=document.createElement('a');
+ link.href=URL.createObjectURL(new Blob([source],{type:'text/html;charset=utf-8'}));
+ link.download='diamond.html';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+ }catch{$('rateNotice').textContent='匯出失敗，請稍後重試。'}
+};
+$('rateForm').addEventListener('submit',event=>{event.preventDefault();const name=$('rateName').value.trim(),cn=Number($('rateCn').value),tw=Number($('rateTw').value),notice=$('rateNotice');if(!name||!Number.isFinite(cn)||!Number.isFinite(tw)||cn<=0||tw<=0){notice.textContent='請填入名稱及大於 0 的鑽石數量。';return}const id='custom-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);customProfiles.push({id,name,cn,tw});try{localStorage.setItem(storageKey,JSON.stringify(customProfiles));localStorage.setItem(storageKey+':selected-v2',id);refreshProfileOptions(id);updateDeleteButton();notice.textContent='方案已新增並儲存在這個瀏覽器。'}catch{customProfiles.pop();notice.textContent='瀏覽器無法儲存資料，請確認本機儲存空間可用。';return}event.target.reset();if(last&&$(last).value!=='')show(last);renderRows()});
+function renderRows(){const p=currentProfile();$("rateDetail").textContent=rateLabel(p);const bundle=$('bundle').checked;let sumCn=0,sumTw=0;const tbody=$('rows');tbody.innerHTML='';baseItems.forEach((item,i)=>{const cn=item.cn+(i===1&&bundle?1000:0),tw=Math.round(cn*p.tw/p.cn),ntd=tw*price;sumCn+=cn;sumTw+=tw;const tr=document.createElement('tr');tr.innerHTML=`<td><img src="${item.icon}" width="36" height="36" alt="" style="vertical-align:middle;margin-right:10px;border-radius:8px;object-fit:contain">${item.name}${i===1&&bundle?' <span class="pill">大禮包</span>':''}</td><td>${fmt(cn)} 鑽</td><td>${fmt(tw)} 鑽</td><td>NT$${fmt(ntd)}</td><td><input type="checkbox" aria-label="計入${item.name}" ${item.checked?'checked':''}></td>`;const cb=tr.querySelector('input');cb.addEventListener('change',()=>{item.checked=cb.checked;renderRows()});tbody.appendChild(tr)});const selected=baseItems.filter(x=>x.checked);sumCn=selected.reduce((s,x,i)=>s+x.cn+(x.name==='妙時天女'&&bundle?1000:0),0);sumTw=selected.reduce((s,x)=>s+Math.round((x.cn+(x.name==='妙時天女'&&bundle?1000:0))*p.tw/p.cn),0);$('sumCn').textContent=fmt(sumCn)+' 鑽';$('sumTw').textContent=fmt(sumTw)+' 鑽';$('sumNtd').textContent='NT$'+fmt(sumTw*price);const currentRaw=$('currentTw').value,current=currentRaw===''?0:Math.max(0,Number(currentRaw)||0),remaining=Math.max(0,sumTw-current);$('haveTw').textContent=fmt(current)+' 鑽';$('needTw').textContent=fmt(remaining)+' 鑽';$('needNtd').textContent='NT$'+fmt(remaining*price);$('remainingNote').textContent=currentRaw===''?'輸入目前持有量後，會依勾選的預算項目即時扣除。':current>=sumTw?'目前鑽石已足夠，還需要 0 鑽（NT$0）。':`已扣除目前持有的 ${fmt(current)} 鑽；台幣按 NT$${price}／鑽計算。`;$('roundNote').textContent=`台服折合鑽石依「${rateLabel(p)}」換算並四捨五入。台幣固定按 NT$${price}／台服鑽估算；各項目先各自取整，總計可能與先加總再取整有 1–數鑽差異。`}
+renderRows();
+}
