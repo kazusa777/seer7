@@ -2,7 +2,7 @@ export function mountView(peakRoot,peakPage,peakBody,panel,peakContext){
 peakRoot.addEventListener('error',e=>{if(e.target.hasAttribute?.('data-hide-missing'))e.target.hidden=true;else if(e.target.hasAttribute?.('data-peak-fallback'))imgFallback(e.target)},true);
 peakRoot.addEventListener('contextmenu',e=>{if(e.target.closest('[data-edit-note]')&&editNoteFromHero(e)===false)e.preventDefault()});
 const DATA=peakContext.peakData;
-// 圖鑑和陣容共用原型編號，詳情仍以各型態的資料編號讀取。
+// 顯示序號及限制池共用原型編號，詳情仍以各型態的資料編號讀取。
 function peakBaseKey(id){return String(id)==="13311" ? "3311" : String(id)}
 function formAliases(id){return Number(id)===3311 ? "13311 聖光靈神SP" : ""}
 function peakFormsHtml(id){
@@ -636,7 +636,7 @@ function libMatched(){
   const lineupMode = libContext === "lineup";
   const memberIds = pickKind ? new Set(pickActiveIds(pickKind, state.sel)) : null;
   const out = LIBRARY.filter(x => {
-    if(Number(x.id)===13311)return false;
+    if(!lineupMode && Number(x.id)===13311)return false;
     if(q && !peakContext.peakMatchesAlias(peakBaseKey(x.id),q) && ![x.name, x.id, x.attr, formAliases(x.id)].join(" ").toLowerCase().includes(q)) return false;
     if(LIB_FILTER.attr.size && !attrFilterHit(x.attr, LIB_FILTER.attr)) return false;
     if(LIB_FILTER.tags.size && !tagFilterHit(SOUL_TAGS[String(x.id)] || [], LIB_FILTER.tags)) return false;
@@ -1652,6 +1652,7 @@ const listImages = typeof IntersectionObserver==='function' ? new IntersectionOb
     }
   }
 },{root:$("list"),rootMargin:'160px 0px'}) : null;
+let lightForm="3311";
 function renderList(){
   state.visible = filtered();
   if(state.cursor >= state.visible.length) state.cursor = 0;
@@ -1659,6 +1660,7 @@ function renderList(){
     (tagOnly ? "（僅同標籤：" + tagOnly + "）" : "");
   const body = state.visible.length ? state.visible.map((n, i) => {
     const cls = ((n.k === peakBaseKey(state.sel) ? "on" : "") + (state.kbd && i === state.cursor ? " cursor" : "")).trim();
+    if(String(n.id)==="3311")n=nodeOf(lightForm)||n;
     return `<li title="${esc(n.name)} · ${esc(n.attr)}" data-k="${esc(n.k)}" data-i="${i}" class="${cls}" draggable="${ldNativeDrag() ? "true" : "false"}">
       ${peakCardHtml(n)}</li>`;
   }).join("")
@@ -1695,7 +1697,7 @@ function renderListSelection(){
   // 首屏 select() 早於第一次 renderList：visible 為空時先把列表鋪出來
   if(!state.visible.length || rows.length !== state.visible.length){ renderList(); return; }
   rows.forEach(el => {
-    el.classList.toggle("on", el.getAttribute("data-k") === peakBaseKey(state.sel));
+    el.classList.toggle("on", peakBaseKey(el.dataset.k) === peakBaseKey(state.sel));
     el.classList.toggle("cursor", state.kbd && Number(el.getAttribute("data-i")) === state.cursor);
   });
   const on = peakRoot.querySelector("#list li.on");
@@ -2433,6 +2435,7 @@ function select(k, push){
   const n = nodeOf(k); if(!n) return;
   const fromList = phoneIsList();      // 從列表點進卡片才壓歷史棧，詳情裏換選中不疊層
   state.sel = String(k);
+  if(peakBaseKey(k)==="3311" && lightForm!==state.sel){lightForm=state.sel;renderList()}
   if(!phoneBooting) requestAnimationFrame(rememberPeakVisit);
   const i = state.visible.findIndex(x => String(x.k) === peakBaseKey(state.sel));
   if(i >= 0) state.cursor = i;      // 點選/回車後 cursor 跟着走，↑↓ 別從別處開始
@@ -2693,7 +2696,7 @@ function toast(msg){
    返回完整候選，sysResults 分批顯示，面板底部統計用完整長度。 */
 function sysCandidates(){
   const q = String($("sysQ").value||"").trim().toLowerCase();
-  return (DATA.nodes||[]).filter(n => !isDeleted(n.k)
+  return [...DATA.nodes,nodeOf("13311")].filter(n => n && !isDeleted(n.k)
     && (!q || searchTextOf(n).includes(q) || peakContext.peakMatchesAlias(peakBaseKey(n.id),q))
     && attrFilterHit(n.attr, SYS_FILTER.attr))
     .sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0));   // 體系管理的精靈候選同樣序號倒序
@@ -4960,7 +4963,16 @@ $("fClear").addEventListener("click", resetFilter);
 $("hero").addEventListener("click", e => {
   const form=e.target.closest("[data-peak-form]");
   if(form){
-    if(form.dataset.peakForm!==state.sel)select(form.dataset.peakForm,false);
+    const next=form.dataset.peakForm;
+    if(next!==state.sel){
+      const team=ldTeam(ldSelected);
+      const slots=team?[team.slots,team.bench].flatMap(arr=>arr.map((key,i)=>({arr,key,i}))).filter(x=>peakBaseKey(x.key)==="3311"):[];
+      if(slots.length===1 && slots[0].key!==next){
+        slots[0].arr[slots[0].i]=next;
+        ldSave();ldRender();
+      }
+      select(next,false);
+    }
     return;
   }
   if(e.target.closest("#soulToggle")){ toggleSoulFull(); return; }
@@ -5028,11 +5040,11 @@ function ldNormalize(raw){
       name: String(t.name || "").trim().slice(0, 16) || ("陣容" + (i + 1)),
       slots: Array.from({length:LD_SLOTS}, (_, j) => {
         const v = Array.isArray(t.slots) ? t.slots[j] : null;
-        return v == null || v === "" ? null : peakBaseKey(v);
+        return v == null || v === "" ? null : String(v);
       }),
       bench: Array.from({length:LD_BENCH}, (_, j) => {
         const v = Array.isArray(t.bench) ? t.bench[j] : null;
-        return v == null || v === "" ? null : peakBaseKey(v);
+        return v == null || v === "" ? null : String(v);
       }),
       // 導出件的來源 id 只做追溯展示，不當作目標機的身份
       origin_id: t.origin_id != null ? String(t.origin_id).slice(0, 40) : undefined,
@@ -5423,7 +5435,7 @@ function ldRender(){
   const prevList = box.querySelector(".ld-tlist");
   const keepScroll = prevList ? prevList.scrollTop : 0;   // 整塊重繪後把名單滾動位置放回去，別把用戶甩回第一條
   const teams = ldTeams.map(t => `<div class="ld-titem${t.id === ldSelected ? " on" : ""}" data-team="${esc(t.id)}">
-      <input class="ld-name" data-team="${esc(t.id)}" value="${esc(t.name)}" readonly
+      <span class="team-grip" title="拖曳調整陣容順序">⠿</span><input class="ld-name" data-team="${esc(t.id)}" value="${esc(t.name)}" readonly
         maxlength="16" aria-label="陣容名稱（按上方改名可修改）" spellcheck="false">
     </div>`).join("");
   box.innerHTML = `<div class="ld-teams"><div class="ld-tlist">${teams}
@@ -5519,7 +5531,7 @@ function ldAreaArr(t, area){ return area === "bench" ? t.bench : t.slots; }
 function ldAreaLimit(area){ return area === "bench" ? LD_BENCH : LD_SLOTS; }
 function ldSetSlot(teamId, idx, key, area){
   const t = ldTeam(teamId); if(!t || idx < 0 || idx >= ldAreaLimit(area)) return;
-  ldAreaArr(t, area)[idx] = peakBaseKey(key); ldSave(); ldRender();
+  ldAreaArr(t, area)[idx] = String(key); ldSave(); ldRender();
 }
 function ldRemoveSlot(teamId, idx, area){
   const t = ldTeam(teamId); if(!t || idx < 0 || idx >= ldAreaLimit(area)) return;
@@ -5552,6 +5564,7 @@ function ldTeamPressStart(e){
   ldCancelPress();
   ldTeamPress = {id:row.getAttribute("data-team"), x:e.clientX, y:e.clientY,
     sx:e.clientX, sy:e.clientY, el:row};
+  if(e.target.closest(".team-grip")){e.preventDefault();ldBeginTeamDrag();return;}
   ldTeamTimer = setTimeout(() => { if(ldTeamPress) ldBeginTeamDrag(); }, 420);
 }
 function ldCancelTeamPress(){
@@ -5573,7 +5586,7 @@ function ldBeginTeamDrag(){
   row.classList.add("dragging");
   peakBody.classList.add("ld-reordering");
   ldTeamDrag = {id:p.id, from:ldTeams.findIndex(t => t.id === p.id),
-    el:row, ghost, target:null};
+    el:row, ghost, offset:p.x-rect.left, target:null};
   ldTeamPress = null; clearTimeout(ldTeamTimer); ldTeamTimer = 0;
   try { if(navigator.vibrate) navigator.vibrate(10); } catch(e){}
   ldTeamMove(p.x, p.y);
@@ -5587,17 +5600,19 @@ function ldTeamMove(x, y){
     if(y < lr.top + 30) list.scrollTop -= 14;
     else if(y > lr.bottom - 30) list.scrollTop += 14;
   }
-  const rows = Array.from(peakRoot.querySelectorAll("#ldRows .ld-titem")).filter(el => el !== d.el);
-  let target = 0;
-  rows.forEach(el => {
-    const r = el.getBoundingClientRect();
-    if(y > r.top + r.height / 2) target++;
+  d.ghost.style.left=(x-d.offset)+"px";
+  const rows=Array.from(list.querySelectorAll(".ld-titem"));
+  let distance=Infinity;
+  d.target=null;
+  const bounds=list.getBoundingClientRect();
+  rows.forEach((el,i)=>{
+    el.classList.remove("drop-before","drop-after");
+    if(x<bounds.left||x>bounds.right||y<bounds.top||y>bounds.bottom)return;
+    const r=el.getBoundingClientRect();
+    const score=Math.hypot((x-r.left)/r.width-.5,(y-r.top)/r.height-.5);
+    if(score<distance){distance=score;d.target=i}
   });
-  d.target = target;
-  rows.forEach(el => el.classList.remove("drop-before", "drop-after"));
-  if(!rows.length) return;
-  if(target >= rows.length) rows[rows.length - 1].classList.add("drop-after");
-  else rows[target].classList.add("drop-before");
+  if(d.target!=null&&d.target!==d.from)rows[d.target].classList.add(d.target<d.from?"drop-before":"drop-after");
 }
 function ldEndTeamDrag(drop){
   const d = ldTeamDrag;

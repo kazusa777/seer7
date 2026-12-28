@@ -1884,3 +1884,9 @@ h4.sub::before{height:18px}
 #hero .role-notes .dnote{resize:none;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;height:50px;min-height:50px;max-height:50px}
 #hero .note-full{display:none;position:absolute;z-index:30;top:100%;inset-inline:0;padding:14px;background:var(--paper);border:1px solid var(--edge);border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:45vh;overflow:auto;overscroll-behavior:contain;box-shadow:0 8px 24px #0002;line-height:1.7}
 #hero .noteblock:not(.note-off):is(:hover,:focus-within) .note-full:not(:empty){display:block}
+
+#ldRows .ld-titem{position:relative}
+#ldRows .ld-titem .ld-name{padding-right:26px}
+.team-grip{position:absolute;right:0;top:0;bottom:0;width:26px;display:grid;place-items:center;cursor:grab;touch-action:none;z-index:1;font-size:18px;opacity:.75}
+#ldRows .ld-titem:is(.drop-before,.drop-after){outline:2px solid var(--blue);outline-offset:-2px}
+.ld-teamghost .team-grip{display:none}
