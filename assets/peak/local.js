@@ -77,7 +77,7 @@ async function consolidateSystems(storage,seed,data,key){
 }
 export async function mountPeak(panel,converters,syncLanguage){
  const [data,seed,index,types,icons,rules,markup,css]=await preparePeak();
- const peakContext={peakRuleSnapshot:rules,teamLabel:name=>document.documentElement.lang==="zh-Hans"?converters.convertToSimplifiedChinese(name):converters.convertToTraditionalChinese(name)};
+ const peakContext={peakRuleSnapshot:rules,teamLabel:name=>document.documentElement.lang==="zh-Hans"?converters.convertToSimplifiedChinese(name):name.split("霉").map(part=>converters.convertToTraditionalChinese(part)).join("霉")};
  const tw=converters.convertToTraditionalChinese;
  const hostElement=document.createElement('div');
  const root=hostElement.attachShadow({mode:'open'});
