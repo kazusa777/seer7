@@ -2027,13 +2027,17 @@ let zoomStore = (() => {
   const v = loadJSON(ZOOM_KEY);
   return (v && typeof v === "object" && !Array.isArray(v)) ? v : {};
 })();
+function graphKey(box){
+  return (PHONE_MQ.matches ? "mobile:" : "") + "sys:" + (box.dataset.gkey || "");
+}
+function zoomDefault(id){return id.startsWith("mobile:sys:") ? 0.5 : 1}
 function zoomGet(id){
   const k = Number(zoomStore[id]);
-  return (Number.isFinite(k) && k >= ZOOM_MIN - 1e-6 && k <= ZOOM_MAX + 1e-6) ? k : 1;
+  return (Number.isFinite(k) && k >= ZOOM_MIN - 1e-6 && k <= ZOOM_MAX + 1e-6) ? k : zoomDefault(id);
 }
 function zoomSet(id, k){
   if(!id) return;
-  if(Math.abs(k - 1) < 1e-6) delete zoomStore[id]; else zoomStore[id] = k;
+  if(Math.abs(k - zoomDefault(id)) < 1e-6) delete zoomStore[id]; else zoomStore[id] = k;
   saveJSON(ZOOM_KEY, Object.keys(zoomStore).length ? zoomStore : null);
 }
 function zoomPct(k){ return Math.round(k * 100) + "%"; }
@@ -2063,7 +2067,7 @@ function applyGraphZoom(box, k){
 }
 function applyGraphZoomAll(){
   peakRoot.querySelectorAll("#systemsView .gbox").forEach(box => {
-    applyGraphZoom(box, zoomGet("sys:" + (box.getAttribute("data-gkey") || "")));
+    applyGraphZoom(box, zoomGet(graphKey(box)));
   });
 }
 /* 體系管理畫布：縮放掛在 #sysStage 上（畫布自身尺寸不變，放大後可滾動平移） */
@@ -2320,7 +2324,7 @@ $("systemsView").addEventListener("click", e => {
   if(!btn) return;
   const box = btn.closest(".gbox");
   if(!box) return;
-  const key = "sys:" + (box.getAttribute("data-gkey") || "");
+  const key = graphKey(box);
   const act = btn.getAttribute("data-z");
   const cur = zoomGet(key);
   let k = act === "in" ? cur * ZOOM_STEP
@@ -5415,14 +5419,14 @@ function ldRender(){
   const prevList = box.querySelector(".ld-tlist");
   const keepScroll = prevList ? prevList.scrollTop : 0;   // 整塊重繪後把名單滾動位置放回去，別把用戶甩回第一條
   const teams = ldTeams.map(t => `<div class="ld-titem${t.id === ldSelected ? " on" : ""}" data-team="${esc(t.id)}">
-      <span class="team-grip" title="拖曳調整陣容順序">⠿</span><input class="ld-name" data-team="${esc(t.id)}" value="${esc(t.name)}" readonly
+      <span class="team-grip" title="拖曳調整陣容順序">⠿</span><input class="ld-name" data-team="${esc(t.id)}" value="${esc(peakContext.teamLabel(t.name))}" readonly
         maxlength="16" aria-label="陣容名稱（按上方改名可修改）" spellcheck="false">
     </div>`).join("");
   box.innerHTML = `<div class="ld-teams"><div class="ld-tlist">${teams}
       <button type="button" class="ld-add" id="ldAdd"><span class="p" aria-hidden="true">＋</span><span>加陣容</span></button>
     </div></div>
     <div class="ld-board" id="ldBoard">${ldGridHtml(cur)}</div>
-    <div class="ld-foot" title="拖拽左側精靈到已有頭像上鬆開即可替換；長按左側陣容名可上下拖動調整順序"><span>替換精靈 · 長按陣容可排序</span></div>
+    <div class="ld-foot" title="拖拽左側精靈到已有頭像上鬆開即可替換；長按左側陣容名可上下拖動調整順序"><span>替換精靈 · 拖曳 ⠿ 排序</span></div>
     <div class="ld-bench" id="ldBench">${ldBenchHtml(cur)}</div>`;
   const nextList = box.querySelector(".ld-tlist");
   if(nextList && keepScroll) nextList.scrollTop = keepScroll;
@@ -5459,16 +5463,26 @@ function ldHideMenu(){
 function ldShowMenu(x, y, ctx){
   const m = $("ldMenu"); if(!m) return;
   ldMenuCtx = ctx;
-  m.innerHTML = '<button type="button" class="danger" data-act="slot">移出陣容</button>';
+  m.innerHTML = ctx.kind==="team"
+    ? '<button type="button" data-act="ldRename">改名</button><button type="button" data-act="ldExport">匯出陣容</button><button type="button" data-act="ldImport">匯入陣容</button><button type="button" class="danger" data-act="ldDelete">刪除陣容</button>'
+    : '<button type="button" class="danger" data-act="slot">移出陣容</button>';
   m.hidden = false;
   const w = m.offsetWidth, h = m.offsetHeight;
   m.style.left = Math.max(8, Math.min(x, window.innerWidth - w - 8)) + "px";
   m.style.top = Math.max(8, Math.min(y, window.innerHeight - h - 8)) + "px";
 }
+function refreshTeamNames(){
+  for(const input of peakRoot.querySelectorAll(".ld-name[readonly]")){
+    const team=ldTeam(input.dataset.team);
+    if(team)input.value=peakContext.teamLabel(team.name);
+  }
+}
+new MutationObserver(refreshTeamNames).observe(peakPage,{attributes:true,attributeFilter:["lang"]});
 function ldStartRename(id){
   const inp = peakRoot.querySelector(`.ld-name[data-team="${CSS.escape(id)}"]`);
   if(!inp) return;
   if(id!==ldSelected) ldSelectTeam(id);
+  inp.value=ldTeam(id).name;
   inp.readOnly = false;
   inp.focus();
   inp.select();
@@ -5545,7 +5559,12 @@ function ldTeamPressStart(e){
   ldTeamPress = {id:row.getAttribute("data-team"), x:e.clientX, y:e.clientY,
     sx:e.clientX, sy:e.clientY, el:row};
   if(e.target.closest(".team-grip")){e.preventDefault();ldBeginTeamDrag();return;}
-  ldTeamTimer = setTimeout(() => { if(ldTeamPress) ldBeginTeamDrag(); }, 420);
+  ldTeamTimer = setTimeout(() => {
+    if(!ldTeamPress)return;
+    if(e.pointerType!=="touch")return ldBeginTeamDrag();
+    ldCancelTeamPress();ldSuppressClick=performance.now()+600;
+    ldShowMenu(e.clientX,e.clientY,{kind:"team",team:row.dataset.team});
+  },420);
 }
 function ldCancelTeamPress(){
   clearTimeout(ldTeamTimer); ldTeamTimer = 0; ldTeamPress = null;
@@ -5809,10 +5828,11 @@ async function lineupBoot(){
   $("ldRename").onclick=()=>ldStartRename(ldSelected);
   $("ldExport").onclick=()=>ldExportTeamFile(ldSelected);
   $("ldImport").onclick=ldImportTeamFile;
-  $("ldDelete").onclick=()=>{
-    const team=ldTeam(ldSelected);
-    if(team && confirm(`確定刪除「${team.name}」？`))ldRemoveTeam(team.id);
-  };
+  function ldConfirmDelete(id){
+    const team=ldTeam(id);
+    if(team && confirm("確定刪除「"+peakContext.teamLabel(team.name)+"」？"))ldRemoveTeam(id);
+  }
+  $("ldDelete").onclick=()=>ldConfirmDelete(ldSelected);
   $("ldPanel").addEventListener("click", e => {
     if(performance.now() < ldSuppressClick){ e.preventDefault(); e.stopPropagation(); return; }
     if(e.target.closest("#ldAdd")){ ldAddTeam(); return; }
@@ -5842,6 +5862,12 @@ async function lineupBoot(){
   $("ldPanel").addEventListener("pointerdown", ldSlotPressStart);
   $("ldPanel").addEventListener("pointerdown", ldTeamPressStart);
   $("ldPanel").addEventListener("contextmenu", e => {
+    const row=e.target.closest(".ld-titem");
+    if(row && row.querySelector(".ld-name").readOnly){
+      e.preventDefault();ldCancelTeamPress();
+      ldShowMenu(e.clientX,e.clientY,{kind:"team",team:row.dataset.team});
+      return;
+    }
     const slot = e.target.closest(".ld-slot.filled");
     if(!slot)return;
     e.preventDefault();
@@ -5877,7 +5903,7 @@ async function lineupBoot(){
   $("ldPanel").addEventListener("focusout", e => {
     const inp = e.target.closest(".ld-name"); if(!inp) return;
     const t = ldTeam(inp.getAttribute("data-team"));
-    if(t && !inp.value.trim()) inp.value = t.name;
+    if(t) inp.value=peakContext.teamLabel(t.name);
     inp.readOnly = true;
   });
   $("ldPanel").addEventListener("focusin", e => {
@@ -5931,7 +5957,13 @@ async function lineupBoot(){
     if(!btn) return;
     const ctx=ldMenuCtx;
     ldHideMenu();
-    if(ctx)ldRemoveSlot(ctx.team,ctx.slot,ctx.area);
+    if(ctx?.kind==="team"){
+      if(!ldTeam(ctx.team))return;
+      if(btn.dataset.act==="ldRename")ldStartRename(ctx.team);
+      if(btn.dataset.act==="ldExport")ldExportTeamFile(ctx.team);
+      if(btn.dataset.act==="ldImport")$("ldImport").click();
+      if(btn.dataset.act==="ldDelete")ldConfirmDelete(ctx.team);
+    }else if(ctx)ldRemoveSlot(ctx.team,ctx.slot,ctx.area);
   });
   peakRoot.addEventListener("pointerdown", e => {
     if(!e.target.closest("#ldMenu")) ldHideMenu();
@@ -7994,10 +8026,10 @@ window.addEventListener("hashchange", () => {
 });
 
 /* ---------- 手機豎屏：列表頁 ⇄ 圖鑑頁 兩頁導航 ---------- */
-const PHONE_MQ = matchMedia("(max-width:640px)");
+const PHONE_MQ = matchMedia("(max-width:960px)");
 let phoneBooting = true;          // 首屏渲染期間不自動跳圖鑑，手機端先進列表
 let phoneScrollY = 0;             // 進圖鑑前的列表滾動位置，返回時復原
-function isPhone(){ return PHONE_MQ.matches && peakPage.clientWidth<=640; }
+function isPhone(){ return PHONE_MQ.matches && peakPage.clientWidth<=960; }
 function phoneView(){ return peakBody.getAttribute("data-mview") === "detail" ? "detail" : "list"; }
 function phoneIsList(){ return isPhone() && phoneView() === "list"; }
 function setPhoneView(v){
@@ -8011,6 +8043,17 @@ function setPhoneView(v){
   }
   syncMHead();
 }
+
+$("showPicker").onclick=()=>{ldClose();if(!phoneIsList())setPhoneView("list")};
+$("showDetail").onclick=()=>{ldClose();if(phoneIsList())setPhoneView("detail");peakPage.scrollTo(0,0)};
+$("showSystems").onclick=()=>{
+  ldClose();
+  if(phoneIsList())setPhoneView("detail");
+  $("systemsView").scrollIntoView({block:"start"});
+};
+PHONE_MQ.addEventListener("change", applyGraphZoomAll);
+$("showTeam").onclick=()=>ldToggle();
+PHONE_MQ.addEventListener("change",()=>{if(isPhone())setPhoneView("detail")});
 function phonePushHash(k, fromList){
   try{
     if(isPhone()){
@@ -8090,7 +8133,7 @@ async function bootPage(){
   else if(DATA.default && nodeOf(DATA.default)) select(DATA.default, false);
   else renderAll();                     // 空資料也要渲染一次空態提示
   phoneBooting = false;
-  if(isPhone()) setPhoneView(first && nodeOf(first) ? "detail" : "list");
+  if(isPhone()) setPhoneView(state.sel ? "detail" : "list");
   syncMHead();
   syncPickerTop();              // 名單渲染完再量一次列表可用高度
   // 用構建裏的畫布修正過舊的頁面副本時提示一次，別讓用戶以為「更新沒生效」

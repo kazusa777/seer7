@@ -44,10 +44,9 @@ async function activateTab(id) {
 }
 async function choose(mode) {
  if(!Object.hasOwn(sections,mode))mode='pet';
- try{localStorage.setItem('seer7.lastCatalog',mode)}catch{}
+ try{if(window.parent===window)localStorage.setItem('seer7.lastCatalog',mode)}catch{}
  current=mode;document.body.dataset.catalog=mode;
- density.disabled=mode!=='pet' && mode!=='skin';
- density.title=density.disabled?'僅精靈與皮膚圖鑑可切換疏密':'切換清單疏密';
+ updateDensityButton();
  document.title=`${labels[mode]} · seer7`;
  document.getElementById('atlas-feedback').hidden=true;
  for(const id of new Set(Object.values(sections)))document.getElementById(id).hidden=id!==sections[mode];
@@ -81,9 +80,63 @@ let dark=false;
 try{dark=localStorage.getItem('seer-theme')==='dark'}catch{}
 setTheme(dark);
 themeButton.addEventListener('click',()=>setTheme(document.body.dataset.theme!=='dark'));
-function setDensity(compact){document.body.dataset.density=compact?'compact':'comfortable';density.setAttribute('aria-pressed',String(compact));density.textContent=compact?'舒適模式':'緊湊模式';try{localStorage.setItem('seer-ui-density',compact?'compact':'comfortable');}catch{}}
-try{setDensity(localStorage.getItem('seer-ui-density')==='compact');}catch{setDensity(false);}
-density.addEventListener('click',()=>setDensity(document.body.dataset.density!=='compact'));
+const mobileDensity = matchMedia('(max-width: 960px)');
+const densityKey = () => mobileDensity.matches ? 'seer-ui-density-mobile' : 'seer-ui-density';
+function setDensity(compact) {
+ document.body.dataset.density = compact ? 'compact' : 'comfortable';
+ density.setAttribute('aria-pressed', String(compact));
+ density.textContent = compact ? '舒適模式' : '緊湊模式';
+}
+function restoreDensity() {
+ let saved;
+ try { saved = localStorage.getItem(densityKey()); } catch {}
+ setDensity(saved === 'compact');
+}
+restoreDensity();
+function updateDensityButton(){
+ density.disabled=current==='peak'||(!mobileDensity.matches&&!['pet','skin'].includes(current));
+ density.title=density.disabled?'此頁面不支援切換疏密':'切換清單疏密';
+}
+mobileDensity.addEventListener('change',()=>{restoreDensity();updateDensityButton()});
+const tileSelector='.seal-grid > article.seal-card,.abnormal-grid > article.abnormal-card';
+function prepareTile(card){
+ if(mobileDensity.matches){
+  card.tabIndex=0;
+  card.setAttribute('role','button');
+  card.setAttribute('aria-haspopup','dialog');
+ }else for(const key of ['role','tabindex','aria-haspopup'])card.removeAttribute(key);
+}
+for(const grid of document.querySelectorAll('#seal-encyclopedia-content,#abnormal-encyclopedia-content')){
+ const refresh=()=>grid.querySelectorAll(tileSelector).forEach(prepareTile);
+ mobileDensity.addEventListener('change',refresh);
+ new MutationObserver(changes=>{
+  if(changes.some(c=>c.target.matches('.seal-grid,.abnormal-grid')||c.target===grid))refresh();
+ }).observe(grid,{childList:true,subtree:true});
+ grid.addEventListener('keydown',event=>{
+  if(event.target.matches(tileSelector)&&mobileDensity.matches&&['Enter',' '].includes(event.key)){
+   event.preventDefault();event.target.click();
+  }
+ });
+ grid.addEventListener('click',event=>{
+  const card=event.target.closest(tileSelector);
+  if(!mobileDensity.matches||!card)return;
+  const dialog=document.createElement('dialog'),close=document.createElement('button');
+  dialog.className='catalog-detail';
+  dialog.setAttribute('aria-label',card.querySelector('strong').textContent);
+  close.textContent='關閉';close.type='button';
+  close.onclick=()=>dialog.close();
+  const detail=card.cloneNode(true);
+  for(const key of ['role','tabindex','aria-haspopup'])detail.removeAttribute(key);
+  dialog.append(detail,close);grid.append(dialog);
+  dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
+  dialog.onclose=()=>dialog.remove();
+  dialog.showModal();
+ });
+}
+density.addEventListener('click', () => {
+ setDensity(document.body.dataset.density !== 'compact');
+ try { localStorage.setItem(densityKey(), document.body.dataset.density); } catch {}
+});
 document.addEventListener('keydown',event=>{
  if(current==='peak')return;
  const editing=event.target.matches('input,textarea,select,[contenteditable=true]');
@@ -110,6 +163,9 @@ if(route.searchParams.get('catalog')==='peak'){
  history.replaceState(history.state,'',route);
 }
 const syncLanguage=initLanguage(converters);
+if(window.parent!==window && route.searchParams.get('preview')==='peak'){
+ initialCatalog='peak';setDensity(false);
+}
 void choose(initialCatalog);
 
 // Warm static resources only. Read personal data on first visit.
