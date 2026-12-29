@@ -1653,7 +1653,7 @@ const listImages = typeof IntersectionObserver==='function' ? new IntersectionOb
   }
 },{root:$("list"),rootMargin:'160px 0px'}) : null;
 let lightForm="3311";
-function renderList(){
+function renderList(reveal=true){
   state.visible = filtered();
   if(state.cursor >= state.visible.length) state.cursor = 0;
   $("count").textContent = "共 " + state.visible.length + " 隻" +
@@ -1669,40 +1669,21 @@ function renderList(){
   $("list").innerHTML = (listImages ? body.replace(/<img\b([^>]*?) src="/g,'<img$1 data-list-src="') : body)
     + `<li class="addrow" id="addSpirit" title="從精靈庫添加新精靈">＋</li>`;
   const cur = peakRoot.querySelector("#list li.on");
-  if(cur) cur.scrollIntoView({block:"nearest"});
+  if(reveal && cur) cur.scrollIntoView({block:"nearest"});
   if(listImages)for(const card of $("list").querySelectorAll("li[data-k]"))listImages.observe(card);
-  requestAnimationFrame(snapPickerScroll);
-}
-/* 自動滾到選中行後，把列表頂部對齊到整行，避免首行被裁掉半截 */
-function snapPickerScroll(){
-  const list = $("list");
-  if(!list) return;
-  const lr = list.getBoundingClientRect();
-  const rows = list.querySelectorAll("li[data-k]");
-  for(const row of rows){
-    const rr = row.getBoundingClientRect();
-    if(rr.top >= lr.top - 1){
-      const delta = rr.top - lr.top;
-      if(delta > .5 && list.scrollTop + delta <= list.scrollHeight - list.clientHeight){
-        list.scrollTop += delta;
-      }
-      return;
-    }
-  }
 }
 /* 選中不重建列表：當前名單行 × 頭像，每換一隻就 innerHTML 一次要 30ms。
    這裏只翻轉 .on，列表行數對不上（篩選/搜尋變了）才退回整繪。 */
-function renderListSelection(){
+function renderListSelection(reveal){
   const rows = peakRoot.querySelectorAll("#list li[data-k]");
   // 首屏 select() 早於第一次 renderList：visible 為空時先把列表鋪出來
-  if(!state.visible.length || rows.length !== state.visible.length){ renderList(); return; }
+  if(!state.visible.length || rows.length !== state.visible.length){ renderList(reveal); return; }
   rows.forEach(el => {
     el.classList.toggle("on", peakBaseKey(el.dataset.k) === peakBaseKey(state.sel));
     el.classList.toggle("cursor", state.kbd && Number(el.getAttribute("data-i")) === state.cursor);
   });
   const on = peakRoot.querySelector("#list li.on");
-  if(on) on.scrollIntoView({block:"nearest"});
-  requestAnimationFrame(snapPickerScroll);
+  if(reveal && on) on.scrollIntoView({block:"nearest"});
 }
 /* ↑↓ 只換 cursor 高亮，不重繪列表 */
 function renderCursor(){
@@ -1712,7 +1693,6 @@ function renderCursor(){
   });
   const cur = peakRoot.querySelector("#list li.cursor");
   if(cur) cur.scrollIntoView({block:"nearest"});
-  requestAnimationFrame(snapPickerScroll);
 }
 
 /* ---------- detail ---------- */
@@ -2431,17 +2411,17 @@ function rememberPeakVisit(){
   if(!state.sel || !list.clientHeight || !inListOf(state.sel)) return;
   saveJSON(peakVisitKey,{grid:true,sel:state.sel,top:state.q ? null : list.scrollTop});
 }
-function select(k, push){
+function select(k, push, {reveal=true}={}){
   const n = nodeOf(k); if(!n) return;
   const fromList = phoneIsList();      // 從列表點進卡片才壓歷史棧，詳情裏換選中不疊層
   state.sel = String(k);
-  if(peakBaseKey(k)==="3311" && lightForm!==state.sel){lightForm=state.sel;renderList()}
+  if(peakBaseKey(k)==="3311" && lightForm!==state.sel){lightForm=state.sel;renderList(reveal)}
   if(!phoneBooting) requestAnimationFrame(rememberPeakVisit);
   const i = state.visible.findIndex(x => String(x.k) === peakBaseKey(state.sel));
   if(i >= 0) state.cursor = i;      // 點選/回車後 cursor 跟着走，↑↓ 別從別處開始
   state.kbd = false;                // 選中後撤掉鍵盤框，只留 .on
   if(push !== false) phonePushHash(state.sel, fromList);
-  renderListSelection(); renderHero(); renderSystems(); renderRoles(); renderCounters();
+  renderListSelection(reveal); renderHero(); renderSystems(); renderRoles(); renderCounters();
   if(isPhone() && fromList && !phoneBooting) setPhoneView("detail");
 }
 
@@ -5968,7 +5948,7 @@ async function lineupBoot(){
 $("list").addEventListener("click", e => {
   if(performance.now() < ldSuppressClick){ e.preventDefault(); e.stopPropagation(); return; }
   if(e.target.closest("#addSpirit")){ libContext = "list"; openLibrary(); return; }
-  const li = e.target.closest("li[data-k]"); if(li) select(li.dataset.k);
+  const li = e.target.closest("li[data-k]"); if(li) select(li.dataset.k, true, {reveal:false});
 });
 
 $("systemsView").addEventListener("click", e => {

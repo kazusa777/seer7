@@ -1255,7 +1255,7 @@ h4.sub::before{height:18px}
 @container peak (min-width:1180px){
  .layout{--peak-slot:clamp(62px,4.9vw,100px);grid-template-columns:calc(4 * var(--peak-slot) + 56px) minmax(0,1fr) clamp(300px,23vw,460px)}
  .layout .lineup-drawer{position:sticky;top:14px;right:auto;width:100%;z-index:5;--ld-col:0px;--ld-slot:calc((100% - 24px)/4)}
- .layout #ldPanel{width:100%;height:calc(var(--peak-height) - 30px);max-height:none;box-shadow:var(--sh-1);border-radius:var(--r-lg);scrollbar-width:thin}
+ .layout #ldPanel{width:100%;height:auto;max-height:calc(var(--peak-height) - 30px);box-shadow:var(--sh-1);border-radius:var(--r-lg);scrollbar-width:thin}
  #ldClose,#ldHandle{display:none}
  #ldPanel .ld-head{padding:14px 14px 10px}
  #ldTitle{font-size:19px}
@@ -1625,7 +1625,13 @@ h4.sub::before{height:18px}
 :is(#list li[data-k],#ldRows .ld-slot.filled) .meta:has(.pk-cost) .pk-cost{position:absolute;right:4px;top:22px;font-size:10px;line-height:13px;padding:0 2px}
 
 #ldRows .ld-slot{height:auto;aspect-ratio:auto;min-height:0}
-#ldRows .ld-slot:not(.filled){aspect-ratio:1/1.36}
+/* Reserve the same portrait, name and rating space even in completely empty rows. */
+#ldRows .ld-slot{padding:3px;border-radius:8px;align-self:stretch}
+#ldRows .ld-slot:not(.filled)::before{content:"";display:block;width:100%;aspect-ratio:1;margin-bottom:calc(12px * 1.45 + 17px + 4px)}
+#ldRows .ld-slot .ld-plus{position:absolute;inset:0;display:grid;place-items:center}
+@container peak (min-width:1180px){
+ #ldRows .ld-slot:not(.filled)::before{height:calc(var(--peak-slot) - 14px);aspect-ratio:auto}
+}
 #ldRows .ld-slot.filled{font:inherit;justify-content:flex-start;box-shadow:none;transform:none}
 #ldRows .ld-slot .av{overflow:hidden}
 #ldRows .ld-slot .av img{display:block;width:100%;height:100%;border-radius:0}
