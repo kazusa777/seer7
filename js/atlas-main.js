@@ -47,7 +47,7 @@ async function choose(mode) {
  try{if(window.parent===window)localStorage.setItem('seer7.lastCatalog',mode)}catch{}
  current=mode;document.body.dataset.catalog=mode;
  updateDensityButton();
- document.title=`${labels[mode]} · seer7`;
+ document.title=`${labels[mode]}｜賽爾號圖鑑 · seer7`;
  document.getElementById('atlas-feedback').hidden=true;
  for(const id of new Set(Object.values(sections)))document.getElementById(id).hidden=id!==sections[mode];
  for(const button of document.querySelectorAll('[data-lookup-mode]')){
@@ -65,6 +65,10 @@ async function choose(mode) {
  }
 }
 document.querySelectorAll('[data-lookup-mode]').forEach(button=>button.addEventListener('click',()=>void choose(button.dataset.lookupMode)));
+document.addEventListener('atlas:systems',async ({detail})=>{
+ await choose('peak');
+ if(current==='peak')instances.get('peak')?.showSystems(detail);
+});
 const query=document.getElementById('seer-lookup-id'),clear=document.getElementById('atlas-clear-query');
 function syncClear(){clear.hidden=!query.value;}
 query.addEventListener('input',syncClear);

@@ -124,12 +124,13 @@ const COUNTER_ADDS_BASE = (DATA.counter_adds && DATA.counter_adds.groups) || {};
 let counterAdds = loadPickGroups(COUNTER_KEY, DATA.counter_adds?.savedGroups, COUNTER_ADDS_BASE);
 let counterDirty = false;
 let libContext = "list";        // "list"＝列表末尾＋；"role"＝同定位；"counter"＝被剋制；"lineup"＝陣容空位
-const nodeOf = k => allMap.get(String(k)) || null;
+let catalogPreview=null;
+const nodeOf = k => allMap.get(String(k)) || (catalogPreview?.k===String(k)?catalogPreview:null);
 /* 「這隻精靈現在在不在左側列表」的唯一判定：資料層存在 **且** 沒被軟刪除。
    注意 nodeOf() 對已刪精靈仍然為真（刪除只寫 deletions 標記、不刪節點），
    所以庫面板的「已添加」／「只看未添加」／重複添加攔截／標籤浮層跳轉／hash 選擇
    一律用 inListOf()；只有「畫布成員／連線端點／導入缺員」這類看資料層的地方纔用 nodeOf()。 */
-const inListOf = k => { const n = nodeOf(k); return !!n && !isDeleted(n.k); };
+const inListOf = k => { const n = nodeOf(k); return !!n && n!==catalogPreview && !isDeleted(n.k); };
 const ratingOf = n => String((n && n.rating) || "").trim() || "未評級";
 /* ---------- 小工具（全文件共用） ---------- */
 const peakControls = new Map([...peakRoot.querySelectorAll('main > header button')].map(btn=>[btn.id,btn]));
@@ -2295,7 +2296,7 @@ function renderSystems(){
   refreshCanvasSkills(systems,()=>{if(state.sel===n.k||String(state.sel)===String(n.k))renderSystems()});
   const parts = [];
   parts.push(`<h4 class="sub">所屬體系 / 聯動 · ${systems.length}</h4>`);
-  if(!systems.length) parts.push(emptyPlus("systems", "把這隻精靈加入體系"));  // 唯一剩餘的＋空框
+  if(!systems.length) parts.push(`<p class="system-empty-name">${esc(n.name)} 尚未加入任何體系</p>`,emptyPlus("systems", "把這隻精靈加入體系"));  // 唯一剩餘的＋空框
   systems.forEach(s => {
     // 畫布節點只由成員（core/support/counter）決定：chain_edges 裏指向非成員的懸空邊
     // （例如「二選一」的備選位）不再順手補出一張卡，否則圖鑑會比體系本身多一隻精靈。
@@ -8045,11 +8046,34 @@ function setPhoneView(v){
 }
 
 $("showPicker").onclick=()=>{ldClose();if(!phoneIsList())setPhoneView("list")};
-$("showDetail").onclick=()=>{ldClose();if(phoneIsList())setPhoneView("detail");peakPage.scrollTo(0,0)};
+const phoneMotion=matchMedia("(prefers-reduced-motion: reduce)");
+function syncPhoneArrow(){
+  $("showDetail").classList.toggle("can-return",isPhone()&&!phoneIsList()&&peakPage.scrollTop>32);
+}
+peakPage.addEventListener("scroll",syncPhoneArrow,{passive:true});
+$("showDetail").onclick=()=>{
+  ldClose();
+  if(phoneIsList())setPhoneView("detail");
+  peakPage.scrollTo({top:0,behavior:phoneMotion.matches?"instant":"smooth"});
+};
 $("showSystems").onclick=()=>{
   ldClose();
   if(phoneIsList())setPhoneView("detail");
-  $("systemsView").scrollIntoView({block:"start"});
+  const offset=$("systemsView").getBoundingClientRect().top-$("peakPhoneNav").getBoundingClientRect().bottom;
+  peakPage.scrollTo({top:peakPage.scrollTop+offset-5,behavior:phoneMotion.matches?"instant":"smooth"});
+};
+peakContext.showSystems=({id,name})=>{
+  const key=String(id);
+  catalogPreview=null;
+  if(!nodeOf(key))catalogPreview=libraryNode(id)||{k:key,id:Number(id),name,attr:"",skills:[],systems:[],aliases:[],custom_fields:[],audit:{},rating:"暫無評級"};
+  ldClose();
+  select(key);
+  const reveal=()=>{
+    if(panel.hidden||state.sel!==key)return;
+    const offset=$("systemsView").getBoundingClientRect().top-peakPage.getBoundingClientRect().top-$("peakPhoneNav").offsetHeight;
+    peakPage.scrollBy({top:offset-8,behavior:"instant"});
+  };
+  requestAnimationFrame(()=>requestAnimationFrame(reveal));
 };
 PHONE_MQ.addEventListener("change", applyGraphZoomAll);
 $("showTeam").onclick=()=>ldToggle();

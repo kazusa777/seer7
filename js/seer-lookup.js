@@ -1446,6 +1446,12 @@ export function initSeerLookup(dependencies) {
     });
 
     seerLookupPetSkinsButton.addEventListener("click", openSeerSkinSearchForCurrentPet);
+    document.getElementById('seer-pet-info-systems').addEventListener('click',()=>{
+        if(!dialogPetId)return;
+        const detail={id:dialogPetId,name:dialogPetData.name};
+        closeSeerPetInfoModal();
+        document.dispatchEvent(new CustomEvent('atlas:systems',{detail}));
+    });
     seerPetInfoSkinsButton.addEventListener("click", openSeerRelatedSkinsModal);
     seerPetInfoFormButton.addEventListener("click", event => {
         if (event.target.closest("button")?.dataset.form !== String(relatedPetForms[dialogPetId]?.id)) return;

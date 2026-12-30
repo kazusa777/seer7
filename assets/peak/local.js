@@ -435,7 +435,7 @@ export async function mountPeak(panel,converters,syncLanguage){
    window.dispatchEvent(new Event('resize'));
    window.addEventListener('pagehide',()=>tools.remove(),{once:true});
  }
- return {load(){size();requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')))}};
+ return {showSystems:peakContext.showSystems,load(){size();requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')))}};
 }
 // Mirror the atlas stats panel and reuse its matchup calculations and dialogs.
 function renderStats(root,pet,advanceStats,advanceLoadError,linked){

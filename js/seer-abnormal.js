@@ -58,7 +58,7 @@ export function initSeerAbnormal(section, { normalize = value => value, fetchImp
         const results = filterAbnormals(catalog.abnormals, query, category, normalize);
         const pagination = getAbnormalPage(results, page);
         page = pagination.page;
-        content.querySelector(".abnormal-count").textContent = `顯示 ${pagination.start}–${pagination.end} / 符合 ${results.length} 種 · 共 ${catalog.abnormals.length} 種`;
+        content.querySelector(".abnormal-count").textContent = `共 ${results.length} 種異常狀態` + (pagination.pages > 1 ? ` · 顯示 ${pagination.start}–${pagination.end} 種` : "");
         content.querySelector(".abnormal-grid").innerHTML = pagination.items.map(item => `<article class="seal-card abnormal-card" data-abnormal-id="${escapeHtml(item.id)}"><span class="seal-card-header">${identity(item)}<span><strong>${escapeHtml(item.name)}</strong><span class="abnormal-badges">${badges(item)}</span></span></span><span class="seal-card-description">${escapeHtml(item.summary)}</span>${item.verificationStatus === "pending" ? '<small class="abnormal-verification">效果待確認</small>' : ""}</article>`).join("");
         content.querySelector(".abnormal-empty").hidden = results.length > 0;
         const navigation = content.querySelector(".abnormal-pagination");

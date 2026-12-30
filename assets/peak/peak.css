@@ -733,9 +733,9 @@ label.fl{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}
 .gseg{padding:14px 0 2px;border-top:1px solid var(--line-soft);margin-bottom:14px}
 .gseg:first-of-type{border-top:0;padding-top:0}
 .ghead{display:flex;align-items:center;gap:8px;margin:0 0 8px;flex-wrap:wrap}
-.ghead b{font-size:13.5px;font-weight:680}
+.ghead b{font-size:15px;font-weight:680}
 .ghead .edit-system{margin-left:auto;padding:5px 10px;font-size:13px;min-height:32px}
-.ghead span{color:var(--muted);font-size:11px}
+.ghead span{color:var(--muted);font-size:13px}
 .ghead span+span::before{content:"·";margin-right:6px;color:var(--faint)}
 /* ---------- 右鍵菜單 / 連線模式 / 隱藏精靈庫 ---------- */
 .linkhint{position:absolute;left:12px;top:10px;z-index:6;background:var(--hint-bg);border:1px solid var(--hint-line);color:var(--hint-ink);border-radius:7px;padding:4px 9px;font-size:11.5px;box-shadow:0 2px 8px rgba(15,23,42,.08)}
@@ -1901,7 +1901,7 @@ h4.sub::before{height:18px}
 @media(max-width:960px){
  :host{min-width:0;width:100%}
  .peak-page{scrollbar-gutter:auto}
- #peakPhoneNav{display:grid;grid-template-columns:1.2fr 1.1fr .85fr .85fr;position:sticky;top:0;z-index:75;gap:4px;padding:6px 8px;background:var(--bg)}
+ #peakPhoneNav{display:grid;grid-template-columns:1.15fr 1.25fr .8fr .8fr;position:sticky;top:0;z-index:50;gap:4px;padding:6px 8px;background:var(--bg)}
  #systemsView{scroll-margin-top:54px}
  #peakPhoneNav button{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:9px 2px;color:var(--text);font:600 clamp(12px,3.6vw,14px)/1.3 system-ui}
  .peak-body[data-mview=list]:not(:has(.lineup-drawer.open)) #showPicker,
@@ -1911,7 +1911,7 @@ h4.sub::before{height:18px}
  .layout{grid-template-columns:minmax(0,1fr);gap:0}
  .layout>main,.layout>.picker{min-width:0;width:100%}
  .peak-body[data-mview=list] .layout>main,.peak-body[data-mview=detail] .layout>.picker,#mBackFloat,#ldHandle,.layout .lineup-drawer:not(.open){display:none}
- .layout .lineup-drawer.open{position:fixed;top:auto;bottom:6px;left:6px;right:6px;width:auto;z-index:85}
+ .layout .lineup-drawer.open{position:fixed;top:auto;bottom:6px;left:6px;right:6px;width:auto;z-index:55}
  .layout .lineup-drawer.open #ldPanel{width:100%;max-height:calc(var(--peak-height) - 60px);overflow:auto}
  #ldPanel .ld-head{position:sticky;top:0;z-index:4;background:var(--card);padding:8px;gap:5px}
  #ldRows .ld-grid,#ldRows .ld-bench{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
@@ -1938,3 +1938,27 @@ h4.sub::before{height:18px}
  #ldRows .ld-foot{padding:6px;font-size:11px}
  #peak-switches .peak-controls,#ld-switches{flex-wrap:wrap}
 }
+@media(max-width:960px){
+ #peakPhoneNav button{white-space:nowrap;transition:background-color .18s,color .18s,transform .16s}
+ #peakPhoneNav button:active{transform:scale(.95)}
+ #showDetail::after{content:"↑";display:inline-block;width:0;opacity:0;transform:translateY(4px);transition:width .2s,opacity .2s,transform .2s}
+ #showDetail.can-return::after{width:1.1em;opacity:1;transform:none}
+ .peak-body:has(.modal.on,dialog:modal) :is(#peakPhoneNav,.lineup-drawer){visibility:hidden;pointer-events:none}
+ #libModal .libbox{padding:12px 10px;min-width:0;gap:8px}
+ #libModal .libsearch{display:flex;min-width:0;gap:6px}
+ #libModal #libQ{flex:1;min-width:0;width:0;font-size:16px;height:44px}
+ #libModal #libFilterBtn{flex:none;min-height:44px}
+ #libModal .libbar{flex-wrap:wrap;gap:6px}
+ #libModal .libopts{width:100%;justify-content:space-between}
+ #libModal .libcount{font-size:13px}
+ #libModal #libResults{scrollbar-gutter:auto;padding:2px;min-height:0}
+ #libModal #libResults .lrow{min-width:0}
+ #libModal #libResults .lname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #libModal #libResults button{min-height:32px;font-size:14px}
+}
+@media(max-width:960px) and (prefers-reduced-motion:no-preference){
+ @keyframes phonePanelIn{from{opacity:.5;translate:0 6px}to{opacity:1;translate:0 0}}
+ .layout>.picker,.layout>main,.lineup-drawer.open #ldPanel,#libModal.on .libbox{animation:phonePanelIn .2s ease-out}
+}
+@media(prefers-reduced-motion:reduce){#peakPhoneNav button,#showDetail::after{transition:none}}
+.system-empty-name{font-size:15px;line-height:1.6;color:var(--muted);margin:0 0 12px}

@@ -20,7 +20,7 @@ export function selectMintmarks(records, { query = "", type = "3", sort = "id", 
         && (maxId === null || record.id <= maxId)
         && (type === "all" || String(record.type?.id) === type)
         && (corners === "all" || (corners === "none" ? mintmarkCornerCount(record) === null : mintmarkCornerCount(record) === Number(corners)))
-        && (series === "all" || (series === "none" ? !record.mintmark_class?.id : String(record.mintmark_class?.id) === String(series)))
+        && (series === "all" || (series instanceof Set ? series.has(String(record.mintmark_class?.id || "none")) : series === "none" ? !record.mintmark_class?.id : String(record.mintmark_class?.id) === String(series)))
         && (showExclusive || !isExclusiveMintmark(record))
         && (!key || String(record.id).includes(key) || record.name.toLocaleLowerCase().includes(key) || record.searchName?.toLocaleLowerCase().includes(key)))
         .sort((a, b) => sort === "id" ? b.id - a.id

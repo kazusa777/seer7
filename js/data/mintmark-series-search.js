@@ -1,4 +1,5 @@
-let nextListId = 0;
+import { positionPickerMenu } from "../shared/selection-picker.js";
+
 
 export function matchingMintmarkSeries(choices, query) {
     const key = query.trim().toLocaleLowerCase();
@@ -6,139 +7,75 @@ export function matchingMintmarkSeries(choices, query) {
         || choice.label.toLocaleLowerCase().includes(key) || choice.value.includes(key));
 }
 
-// 單一欄位同時支援輸入系列名稱／編號與點選清單；原 select 保留篩選值供既有流程使用。
 export function createMintmarkSeriesSearch(container) {
-    const input = container.querySelector("input");
-    const select = container.querySelector("select");
-    const list = container.querySelector('[role="listbox"]');
-    const listId = `mint-series-options-${++nextListId}`;
-    list.id = listId;
-    input.setAttribute("aria-controls",listId);
-    const toggle = document.createElement("button");
-    toggle.type = "button";
-    toggle.className = "mint-series-toggle";
-    toggle.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
-    toggle.setAttribute("aria-label","展開或收合系列選單");
-    toggle.setAttribute("role","combobox");
-    toggle.setAttribute("aria-haspopup","listbox");
-    toggle.setAttribute("aria-controls",listId);
-    toggle.setAttribute("aria-expanded","false");
-    input.after(toggle);
-    let focusTarget = input;
-    let choices = [{value:"all",label:"全部系列"}], ready = false, errorText = "", searching = false, activeIndex = -1, suppressFocus = false;
-    const labelFor = value => choices.find(choice => choice.value === value)?.label || choices[0].label;
-    function close() {
-        list.hidden = true;
-        input.setAttribute("aria-expanded","false");
-        toggle.setAttribute("aria-expanded","false");
-        input.removeAttribute("aria-activedescendant");
-        toggle.removeAttribute("aria-activedescendant");
-        searching = false;
-        input.value = labelFor(select.value);
-    }
-    function highlight(index) {
-        const buttons = [...list.querySelectorAll('[role="option"]')];
-        activeIndex = index;
-        buttons.forEach((button,i) => button.classList.toggle("is-active",i === index));
-        if (index >= 0 && buttons[index]) {
-            focusTarget.setAttribute("aria-activedescendant",buttons[index].id);
-            buttons[index].scrollIntoView({block:"nearest"});
-        } else {
-            input.removeAttribute("aria-activedescendant");
-            toggle.removeAttribute("aria-activedescendant");
+    const trigger = container.querySelector("button");
+    const menu = document.createElement("div");
+    menu.id = trigger.getAttribute("popovertarget");
+    menu.popover = "auto";
+    menu.className = "site-picker-options seal-picker-options";
+    menu.innerHTML = '<input type="search" id="seal-series-search" aria-label="搜尋系列名稱或編號" placeholder="搜尋系列或編號"><div role="listbox" aria-label="系列" aria-multiselectable="true"></div>';
+    document.body.append(menu);
+    const [input,list] = menu.children;
+    const selected = new Set();
+    let choices = [{value:"all",label:"全部系列"}], message = "系列載入中…";
+    function sync() {
+        const labels = choices.filter(c => selected.has(c.value)).map(c => c.label);
+        trigger.firstElementChild.textContent = labels.length > 1 ? "已選 " + labels.length + " 個系列" : labels[0] || "全部系列";
+        trigger.title = labels.join("、") || "全部系列";
+        for (const button of list.querySelectorAll("button")) {
+            button.setAttribute("aria-selected", String(button.value === "all" ? !selected.size : selected.has(button.value)));
         }
     }
-    function choose(value) {
-        if (select.value !== value) {
-            select.value = value;
-            select.dispatchEvent(new Event("change",{bubbles:true}));
-        }
-        close();
-        suppressFocus = true;
-        focusTarget.focus({preventScroll:true});
-        suppressFocus = false;
-    }
-    function renderList() {
-        const matches = matchingMintmarkSeries(choices,searching ? input.value : "");
-        const options = matches.map((choice,index) => {
+    function render() {
+        list.replaceChildren(...matchingMintmarkSeries(choices,input.value).map(choice => {
             const button = document.createElement("button");
             button.type = "button";
-            button.id = `${listId}-${index}`;
-            button.setAttribute("role","option");
-            button.setAttribute("aria-selected",String(choice.value === select.value));
+            button.role = "option";
+            button.value = choice.value;
             button.textContent = choice.label;
-            button.addEventListener("click",() => choose(choice.value));
+            button.onclick = () => {
+                if (choice.value === "all") selected.clear();
+                else if (!selected.delete(choice.value)) selected.add(choice.value);
+                sync();
+                container.dispatchEvent(new Event("change",{bubbles:true}));
+            };
             return button;
-        });
-        if (!ready || errorText) {
-            const loading = document.createElement("span");
-            loading.className = "mint-series-loading";
-            loading.textContent = errorText || "系列載入中…";
-            options.push(loading);
-        }
-        list.replaceChildren(...options);
-        list.hidden = false;
-        input.setAttribute("aria-expanded","true");
-        toggle.setAttribute("aria-expanded","true");
-        highlight(searching && input.value.trim() && matches.length > 1 ? 1 : -1);
+        }));
+        if (message) list.append(message);
+        sync();
     }
-    input.addEventListener("focus",() => {
-        focusTarget = input;
-        if (suppressFocus) return;
-        input.select();
-        renderList();
-    });
-    input.addEventListener("click",() => {if (list.hidden) {input.select();renderList();}});
-    input.addEventListener("input",() => {searching = true;renderList();});
-    toggle.addEventListener("click",() => {
-        focusTarget = toggle;
-        toggle.focus({preventScroll:true});
-        if (list.hidden) { searching = false; renderList(); }
-        else close();
-    });
-    function onKeydown(event) {
-        focusTarget = event.currentTarget;
-        if (event.key === "Escape") {close();return;}
-        if (event.key === "Tab") {close();return;}
-        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    input.oninput = render;
+    menu.onkeydown = event => {
+        const buttons = [...list.querySelectorAll("button")];
+        if (event.key === "Enter" && event.target === input) {
             event.preventDefault();
-            if (list.hidden) renderList();
-            const count = list.querySelectorAll('[role="option"]').length;
-            highlight(activeIndex < 0 ? (event.key === "ArrowDown" ? 0 : count - 1)
-                : (activeIndex + (event.key === "ArrowDown" ? 1 : count - 1)) % count);
-        } else if (event.key === "Enter" && !list.hidden) {
-            event.preventDefault();
-            list.querySelectorAll('[role="option"]')[activeIndex >= 0 ? activeIndex : 0]?.click();
+            if (input.value.trim()) buttons[1]?.click();
         }
+        if (["ArrowDown","ArrowUp"].includes(event.key)) {
+            event.preventDefault();
+            const i = buttons.indexOf(event.target);
+            buttons[event.key === "ArrowDown" ? (i+1)%buttons.length : i<=0 ? buttons.length-1 : i-1]?.focus();
+        }
+    };
+    menu.onbeforetoggle = event => {
+        const open = event.newState === "open";
+        trigger.setAttribute("aria-expanded",String(open));
+        if (open) {
+            input.value = "";
+            render();
+            positionPickerMenu(trigger,menu);
+            menu.scrollTop = 0;
+        }
+    };
+    function reposition() {
+        if (menu.matches(":popover-open")) positionPickerMenu(trigger,menu);
     }
-    input.addEventListener("keydown",onKeydown);
-    toggle.addEventListener("keydown",onKeydown);
-    // 點擊清單捲軸可能讓輸入框失焦，但仍是在操作清單，不應因此關閉。
-    document.addEventListener("pointerdown",event => {
-        if (container.contains(event.target)) return;
-        if (!list.hidden) {
-            const bounds = list.getBoundingClientRect();
-            if (event.clientX >= bounds.left && event.clientX <= bounds.right
-                && event.clientY >= bounds.top && event.clientY <= bounds.bottom) return;
-        }
-        close();
-    });
+    window.addEventListener("resize",reposition);
+    window.addEventListener("scroll",reposition,true);
     return {
-        setOptions(next) {
-            const wasOpen = !list.hidden;
-            const selected = select.value;
-            choices = next;
-            ready = true;
-            errorText = "";
-            select.replaceChildren(...choices.map(choice => new Option(choice.label,choice.value)));
-            select.value = choices.some(choice => choice.value === selected) ? selected : "all";
-            if (wasOpen) renderList();
-            else close();
-        },
-        setError(message) {
-            ready = true;
-            errorText = message;
-            if (!list.hidden) renderList();
-        }
+        get value() { return selected.size ? selected : "all"; },
+        reset() { selected.clear(); sync(); },
+        setOptions(next) { choices = next; message = ""; render(); },
+        setError(text) { message = text; render(); }
     };
 }

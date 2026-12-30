@@ -1,3 +1,10 @@
+export function positionPickerMenu(trigger, menu) {
+    const box = trigger.getBoundingClientRect();
+    const below = innerHeight - box.bottom - 12;
+    const above = box.top - 12;
+    const down = below >= 180 || below >= above;
+    Object.assign(menu.style, { width: `${box.width}px`, left: `${Math.max(8, Math.min(box.left, innerWidth - box.width - 8))}px`, top: down ? `${box.bottom + 5}px` : "auto", bottom: down ? "auto" : `${innerHeight - box.top + 5}px`, maxHeight: `${Math.max(44, Math.min(menu.classList.contains("seal-picker-options") && innerWidth>=961 ? 480 : 240, down ? below : above))}px` });
+}
 let nextId = 0;
 const instances = new WeakMap();
 
@@ -15,6 +22,7 @@ export function createSelectionPicker(select, { triggerId, menuId, label } = {})
     const menu = document.createElement("div");
     menu.id = menuId || `site-picker-options-${id}`;
     menu.className = "site-picker-options";
+    if (select.matches("[data-seal-type],[data-seal-sort]")) menu.classList.add("seal-picker-options");
     menu.role = "listbox";
     menu.setAttribute("popover", "auto");
     trigger.setAttribute("aria-controls", menu.id);
@@ -63,13 +71,7 @@ export function createSelectionPicker(select, { triggerId, menuId, label } = {})
             if (button.getAttribute("aria-selected") !== selected) button.setAttribute("aria-selected", selected);
         }
     }
-    function position() {
-        const box = trigger.getBoundingClientRect();
-        const below = innerHeight - box.bottom - 12;
-        const above = box.top - 12;
-        const down = below >= 180 || below >= above;
-        Object.assign(menu.style, { width: `${box.width}px`, left: `${Math.max(8, Math.min(box.left, innerWidth - box.width - 8))}px`, top: down ? `${box.bottom + 5}px` : "auto", bottom: down ? "auto" : `${innerHeight - box.top + 5}px`, maxHeight: `${Math.max(44, Math.min(240, down ? below : above))}px` });
-    }
+    const position = () => positionPickerMenu(trigger, menu);
     function open() {
         sync(); position(); menu.showPopover(); trigger.setAttribute("aria-expanded", "true");
         (buttons.find(button => button.dataset.value === select.value && !button.disabled) || buttons.find(button => !button.disabled))?.focus({ preventScroll: true });

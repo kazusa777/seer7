@@ -13,22 +13,22 @@ const STATS = [["atk", "攻擊"], ["sp_atk", "特攻"], ["def", "防禦"], ["sp_
 export function initSeerMintmarks(root, { convertToTraditionalChinese = value => value, getSeerServerSettings }) {
     const pageSize = matchMedia('(max-width: 760px)').matches ? 30 : 72;
     const content = root.querySelector("#seal-encyclopedia-content");
-    content.innerHTML = `<div class="seal-toolbar">
-        <label class="seal-search">搜尋<input type="search" placeholder="搜尋名稱或序號" autocomplete="off"></label>
-        <div class="seal-series-filter"><label for="seal-series-search">系列</label><div class="mint-series-combobox" data-seal-series-combobox><input id="seal-series-search" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" autocomplete="off" value="全部系列" placeholder="搜尋或選擇系列…"><div class="mint-series-options" role="listbox" hidden></div><select data-seal-series hidden aria-hidden="true" tabindex="-1"><option value="all">全部系列</option></select></div></div>
-        <label>分類<select data-seal-type><option value="3">全能刻印</option><option value="0">能力刻印</option><option value="1">技能刻印</option><option value="all">全部刻印</option></select></label>
-        <label>排序<select data-seal-sort><option value="id">ID 由大到小</option><option value="total">能力總和</option>${STATS.map(([key, label]) => `<option value="${key}">${label}由高到低</option>`).join("")}</select></label>
+    content.innerHTML = `<div class="seal-controls"><div class="seal-toolbar">
+        <label class="seal-search"><input aria-label="搜尋刻印名稱或序號" type="search" placeholder="搜尋名稱或序號" autocomplete="off"></label>
+        <div class="seal-series-filter" data-seal-series><button type="button" class="site-picker-trigger" aria-label="系列" aria-expanded="false" aria-haspopup="listbox" popovertarget="seal-series-menu"><span>全部系列</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
+        <label><select aria-label="刻印分類" data-seal-type><option value="3">全能刻印</option><option value="0">能力刻印</option><option value="1">技能刻印</option><option value="all">全部刻印</option></select></label>
+        <label><select aria-label="刻印排序" data-seal-sort><option value="id">ID 由大到小</option><option value="total">能力總和</option>${STATS.map(([key, label]) => `<option value="${key}">${label}由高到低</option>`).join("")}</select></label>
     </div><div class="seal-filter-options">
         <div class="seal-corner-filter" role="group" aria-label="角數" title="能力與全能刻印依非零能力項目數計算"><span>角數</span><div class="seal-corner-buttons">${[["all", "全部"], [2, "二角"], [3, "三角"], [4, "四角"], [5, "五角"]].map(([count, label]) => `<button type="button" data-seal-corner="${count}" aria-pressed="${count === "all"}">${label}</button>`).join("")}</div></div>
         <div class="seal-filter-toggles"><label class="seal-exclusive-toggle"><input type="checkbox" data-seal-exclusive>顯示專屬刻印</label></div>
-    </div><div class="seal-status-row"><p class="seal-status" role="status" aria-live="polite"></p><button type="button" data-seal-retry hidden>重新載入</button></div>
+    </div></div><div class="seal-status-row"><p class="seal-status" role="status" aria-live="polite"></p><button type="button" data-seal-retry hidden>重新載入</button></div>
     <div class="seal-grid"></div><nav class="seal-pagination" aria-label="刻印分頁" hidden><button type="button" data-seal-prev>上一頁</button><span></span><button type="button" data-seal-next>下一頁</button></nav>`;
     const input = content.querySelector("input");
     const type = content.querySelector("[data-seal-type]");
     const sort = content.querySelector("[data-seal-sort]");
     const cornerButtons = [...content.querySelectorAll("[data-seal-corner]")];
     const series = content.querySelector("[data-seal-series]");
-    const seriesSearch = createMintmarkSeriesSearch(content.querySelector("[data-seal-series-combobox]"));
+    const seriesSearch = createMintmarkSeriesSearch(series);
     const exclusive = content.querySelector("[data-seal-exclusive]");
     const taiwanOnly = root.querySelector("#seal-taiwan-progress-only");
     if (taiwanOnly) content.querySelector(".seal-filter-toggles").prepend(taiwanOnly.closest("label"));
@@ -54,7 +54,7 @@ export function initSeerMintmarks(root, { convertToTraditionalChinese = value =>
 
     function currentMatches() {
         const eligible = taiwanOnly?.checked ? records.filter(record => !isTaiwanExcluded(record.id, excludedMintmarkRanges)) : records;
-        return selectMintmarks(eligible, { query: input.value, type: type.value, sort: sort.value, corners: selectedCorners, series: series.value, showExclusive: exclusive.checked, maxId: taiwanOnly?.checked ? latestMintmarkId : null });
+        return selectMintmarks(eligible, { query: input.value, type: type.value, sort: sort.value, corners: selectedCorners, series: seriesSearch.value, showExclusive: exclusive.checked, maxId: taiwanOnly?.checked ? latestMintmarkId : null });
     }
     function updateCornerButtons() {
         cornerButtons.forEach(button => {
@@ -70,7 +70,7 @@ export function initSeerMintmarks(root, { convertToTraditionalChinese = value =>
     }));
 
     function populateSeries() {
-        const ids = [...new Set([...seriesNames.keys(), ...records.map(record => record.mintmark_class?.id)].filter(id => Number.isSafeInteger(id) && id > 0))].sort((a, b) => a - b);
+        const ids = [...new Set([...seriesNames.keys(), ...records.map(record => record.mintmark_class?.id)].filter(id => Number.isSafeInteger(id) && id > 0))].sort((a, b) => b - a);
         const choices = [{value:"all",label:"全部系列"},...ids.map(id => ({value:String(id),label:seriesNames.get(id) || `系列 #${id}`}))];
         choices.push({value:"none",label:"未分類"});
         seriesSearch.setOptions(choices);
@@ -151,7 +151,7 @@ export function initSeerMintmarks(root, { convertToTraditionalChinese = value =>
             card.append(header, body, footer);
             grid.append(card);
         });
-        status.textContent = matches.length ? `${matches.length.toLocaleString()} 個刻印${taiwanOnly?.checked ? ` · 台服進度至 #${latestMintmarkId}` : ""}` : taiwanOnly?.checked ? "找不到符合台服進度及目前條件的刻印。" : "找不到符合條件的刻印。";
+        status.textContent = matches.length ? `共 ${matches.length.toLocaleString()} 個刻印${taiwanOnly?.checked ? ` · 台服進度至 #${latestMintmarkId}` : ""}` : taiwanOnly?.checked ? "找不到符合台服進度及目前條件的刻印。" : "找不到符合條件的刻印。";
         pagination.hidden = pages <= 1;
         pagination.querySelector("span").textContent = `${page} / ${pages}`;
         previous.disabled = page === 1;
@@ -234,7 +234,7 @@ export function initSeerMintmarks(root, { convertToTraditionalChinese = value =>
         const id = String(value || '').trim();
         if (!/^[1-9][0-9]{0,9}$/.test(id)) return;
         const request = ++routeRequest;
-        input.value = id; type.value = 'all'; series.value = 'all'; sort.value = 'id';
+        input.value = id; type.value = 'all'; seriesSearch.reset(); sort.value = 'id';
         selectedCorners = 'all'; exclusive.checked = true;
         setTaiwanProgressOnly(false);
         await load();

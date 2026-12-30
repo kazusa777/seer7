@@ -105,7 +105,7 @@ main.atlas-content { padding:18px; }.site-header.atlas-topbar { padding:14px 20p
 
 body.atlas-app[data-catalog=pet] {  }
 
-body.atlas-app[data-catalog=pet] main.atlas-content { padding:18px; max-width:none; }
+body.atlas-app:is([data-catalog=pet],[data-catalog=skin]) main.atlas-content { padding:18px; max-width:none; }
 .atlas-app #seer-lookup-section[data-lookup-mode=pet][data-pet-presentation] { display:flex; flex-direction:column; gap:0; padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; }
 .atlas-app #seer-lookup-section[data-lookup-mode=pet] .panel-header { width:100%; margin:0 0 10px; }
 .atlas-app #seer-lookup-section[data-lookup-mode=pet] :is(#seer-lookup-title,#seer-lookup-description,#seer-lookup-input-label) { display:none; }
@@ -128,7 +128,7 @@ body.atlas-app[data-catalog=pet] main.atlas-content { padding:18px; max-width:no
 .atlas-app[data-density=compact] #seer-lookup-section[data-lookup-mode=pet] #seer-lookup-results { grid-template-columns:repeat(auto-fill,minmax(90px,1fr)); gap:8px; }
 @media(max-width:760px) {
  body.atlas-app[data-catalog=pet] {  }
- body.atlas-app[data-catalog=pet] main.atlas-content { padding:12px; }
+ body.atlas-app:is([data-catalog=pet],[data-catalog=skin]) main.atlas-content { padding:12px; }
  .atlas-app #seer-lookup-section[data-lookup-mode=pet] #seer-lookup-results { grid-template-columns:repeat(auto-fill,minmax(104px,1fr)); gap:10px; }
  .atlas-app #seer-lookup-section[data-lookup-mode=pet] #seer-lookup-results .seer-lookup-result-name { font-size:14px; }
  .atlas-app #seer-lookup-section[data-lookup-mode=pet] #seer-lookup-results .seer-lookup-result-id { font-size:14px; }
@@ -491,7 +491,7 @@ body.atlas-app[data-catalog=pet] {
 .atlas-app .atlas-header-actions { gap: 8px; margin-left: auto; }
 
 .atlas-app main.atlas-content,
-body.atlas-app[data-catalog=pet] main.atlas-content { margin: 0; max-width: none; padding: 14px 18px 28px; }
+body.atlas-app:is([data-catalog=pet],[data-catalog=skin]) main.atlas-content { margin: 0; max-width: none; padding: 14px 18px 28px; }
 
 .atlas-app #seer-lookup-section[data-lookup-mode=pet] #seer-pet-search-toolbar { flex-wrap: wrap; }
 .atlas-app #seer-lookup-section[data-lookup-mode=pet] #seer-lookup-form { flex: 1 1 420px; min-width: 220px; width: auto; max-width: none; }
@@ -504,7 +504,7 @@ body.atlas-app[data-catalog=pet] main.atlas-content { margin: 0; max-width: none
     .atlas-app .atlas-header-actions { width: 100%; justify-content: flex-end; }
 
     .atlas-app main.atlas-content,
-    body.atlas-app[data-catalog=pet] main.atlas-content { padding: 12px; }
+    body.atlas-app:is([data-catalog=pet],[data-catalog=skin]) main.atlas-content { padding: 12px; }
     .atlas-app #seer-lookup-section[data-lookup-mode=pet] #seer-lookup-form { flex-basis: 100%; min-width: 0; width: 100%; }
 }
 
@@ -1024,16 +1024,7 @@ body.atlas-app[data-theme=light] #seer-pet-sort-trigger svg{color:#285d99}
 #seer-pet-sort-trigger[value=id-desc] svg{transform:scaleY(-1)}
 @media(prefers-reduced-motion:reduce){body.atlas-app #seer-pet-sort-trigger svg{transition:none}}
 
-body.atlas-app #seer-lookup-section[data-lookup-mode=pet] #seer-lookup-form #seer-lookup-id{
- height:40px;min-height:40px;padding:0 31px;border:1px solid var(--edge);border-radius:9px;
- background:var(--soft);color:var(--text);font-size:15px;box-shadow:none
-}
-body.atlas-app #seer-lookup-section[data-lookup-mode=pet] #seer-lookup-form #seer-lookup-id::placeholder{color:var(--text);opacity:.55}
-body.atlas-app #seer-lookup-section[data-lookup-mode=pet] #seer-lookup-form #seer-lookup-id:focus{border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 12%,transparent)}
-#seer-lookup-section[data-lookup-mode=pet] #seer-lookup-form::before{
- content:"";position:absolute;left:10px;top:50%;transform:translateY(-50%);width:14px;height:14px;pointer-events:none;background:var(--muted);z-index:1;
- mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6'%3E%3Ccircle cx='7' cy='7' r='4.4'/%3E%3Cpath d='M10.4 10.4 14 14' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat
-}
+
 body.atlas-app #seer-lookup-section[data-lookup-mode=pet] #atlas-clear-query{right:6px;width:20px;height:20px;font-size:16px;border-radius:50%;line-height:1}
 
 body.atlas-app #atlas-content > .panel::before{content:none}
@@ -1090,4 +1081,113 @@ body.atlas-app dialog.catalog-detail>button{display:block;width:calc(100% - 24px
  #seal-encyclopedia-content .seal-toolbar :is(input,.site-picker-trigger){min-width:0;width:100%;min-height:38px;padding-inline:8px}
  #seal-encyclopedia-content .seal-filter-options{margin-top:10px;gap:8px}
  #seal-encyclopedia-content .seal-status-row{margin:8px 0}
+}
+
+/* Phone search controls: two stable rows with matching touch targets. */
+@media(max-width:660px),(max-width:960px) and (pointer:coarse){
+ body.atlas-app #seer-lookup-section[data-lookup-mode=skin] #seer-pet-search-toolbar{row-gap:8px!important}
+ body.atlas-app #seer-lookup-section[data-lookup-mode=pet] #seer-pet-search-toolbar{
+  display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1fr) minmax(0,1.13fr);gap:8px;align-items:center
+ }
+ body.atlas-app #seer-lookup-section[data-lookup-mode=pet] #seer-pet-search-toolbar #seer-pet-type-filter{display:contents}
+ body.atlas-app #seer-lookup-section[data-lookup-mode=pet] #seer-pet-search-toolbar #seer-lookup-form{grid-area:1/1/2/3;min-width:0;width:100%}
+ body.atlas-app #seer-lookup-section[data-lookup-mode=pet] #seer-pet-search-toolbar .seer-pet-attribute-control{grid-area:1/3}
+ body.atlas-app #seer-lookup-section[data-lookup-mode=pet] #seer-pet-search-toolbar .seer-taiwan-progress-filter:has(#seer-taiwan-progress-only){grid-area:2/1}
+ body.atlas-app #seer-lookup-section[data-lookup-mode=pet] #seer-pet-search-toolbar .seer-taiwan-progress-filter:has(#seer-multi-form-only){grid-area:2/2}
+ body.atlas-app #seer-lookup-section[data-lookup-mode=pet] #seer-pet-search-toolbar #seer-pet-sort-label{grid-area:2/3}
+ body.atlas-app #seer-lookup-section[data-lookup-mode=pet] #seer-pet-search-toolbar :is(.seer-pet-attribute-control,#seer-pet-sort-label,#seer-pet-sort-trigger,.seer-taiwan-progress-filter){width:100%;min-width:0;justify-content:center;padding-inline:3px;gap:5px}
+ body.atlas-app #seer-lookup-section[data-lookup-mode=pet] #seer-pet-search-toolbar #seer-pet-type-open-modal{width:100%;min-width:0;padding-inline:3px;justify-content:center;gap:3px}
+ body.atlas-app #seer-lookup-section[data-lookup-mode] #seer-pet-search-toolbar :is(#seer-lookup-id,#seer-pet-sort-trigger,.seer-pet-attribute-control,.seer-taiwan-progress-filter,.site-picker-trigger),
+ body.atlas-app #seal-encyclopedia-content .seal-toolbar :is(input,.site-picker-trigger),
+ body.atlas-app #abnormal-encyclopedia-content .abnormal-filters button{
+  height:46px;min-height:46px;font-size:16px;border-radius:10px
+ }
+ body.atlas-app #seer-lookup-section[data-lookup-mode] #seer-pet-search-toolbar :is(.seer-taiwan-progress-filter span,#seer-pet-sort-trigger span,#seer-pet-type-open-modal #seer-pet-type-current-name),
+ body.atlas-app #seal-encyclopedia-content :is(.site-picker-trigger span,.seal-filter-options button,.seal-filter-options label){
+  font-size:clamp(14px,4.35vw,17px)!important
+ }
+ body.atlas-app #seer-lookup-section[data-lookup-mode] #seer-pet-search-toolbar input[type=checkbox]{width:17px;height:17px;flex:none}
+ body.atlas-app #seal-encyclopedia-content .seal-toolbar{align-items:end}
+ body.atlas-app #seal-encyclopedia-content .seal-toolbar label{font-size:15px}
+ body.atlas-app #abnormal-encyclopedia-content .abnormal-filters button{padding-inline:6px}
+}
+@media(max-width:660px),(max-width:960px) and (pointer:coarse){
+ body.atlas-app #seer-lookup-section[data-lookup-mode] #seer-pet-search-toolbar #seer-lookup-form #seer-lookup-id,
+ body.atlas-app #seal-encyclopedia-section #seal-encyclopedia-content .seal-toolbar .seal-search input,
+ body.atlas-app #seer-pet-type-modal #seer-pet-type-search[type=search]{height:46px;min-height:46px;font-size:16px}
+ body.atlas-app #seer-lookup-section[data-lookup-mode=pet] #seer-pet-search-toolbar .seer-pet-attribute-control{padding-inline:0}
+ body.atlas-app #seer-lookup-section[data-lookup-mode=skin] #seer-pet-search-toolbar .seer-taiwan-progress-filter{min-width:78px;justify-content:center}
+ body.atlas-app #abnormal-encyclopedia-content .abnormal-filters button{flex:1 1 calc(25% - 8px);min-width:0;white-space:nowrap}
+}
+@media(max-width:660px),(max-width:960px) and (pointer:coarse){
+ body.atlas-app #seal-encyclopedia-content .seal-search input[type=search],
+ body.atlas-app #seer-pet-type-modal #seer-pet-type-search{height:46px!important;min-height:46px!important;font-size:16px!important;padding-right:6px!important}
+ body.atlas-app #seer-lookup-section[data-lookup-mode=skin] #seer-pet-search-toolbar .seer-taiwan-progress-filter{min-width:78px!important;padding-inline:6px!important;flex:0 0 78px}
+}
+
+/* Match the pet catalog's search row and results baseline. */
+body.atlas-app[data-catalog=seal] main.atlas-content{max-width:none;padding:14px 18px 28px;margin:0}
+body.atlas-app #seal-encyclopedia-section{border:0;padding:10px 0 0;box-shadow:none;background:none;overflow:visible}
+#seal-encyclopedia-section>.panel-header,#seal-encyclopedia-content .seal-series-filter>label{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;padding:0;margin:0}
+#seal-encyclopedia-content .seal-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#seal-encyclopedia-content .seal-toolbar{flex:1 1 650px;display:grid;grid-template-columns:minmax(160px,1fr) 170px 132px 164px;gap:8px;align-items:center}
+#seal-encyclopedia-content .seal-toolbar>*{margin:0;min-width:0;display:block}
+#seal-encyclopedia-content .seal-toolbar :is(.site-picker-trigger,#seal-series-search){height:46px;min-width:0;width:100%;padding-inline:12px;font-size:16px;border-radius:10px}
+#seal-encyclopedia-content .seal-toolbar #seal-series-search{padding-right:36px}
+#seal-encyclopedia-content .seal-filter-options{flex:0 1 auto;display:flex;gap:10px;margin:0;align-items:center;flex-wrap:wrap}
+#seal-encyclopedia-content .seal-filter-toggles{gap:8px}
+#seal-encyclopedia-content .seal-filter-toggles label{background:var(--paper);color:var(--text);border:1px solid var(--edge);height:46px;padding:0 12px;border-radius:10px;font-size:16px;font-weight:600}
+#seal-encyclopedia-content .seal-filter-toggles input{width:17px;height:17px}
+#seal-encyclopedia-content .seal-corner-filter{gap:6px}
+#seal-encyclopedia-content .seal-corner-buttons button{padding:0 9px;min-height:44px;white-space:nowrap;font-size:15px}
+#seal-encyclopedia-content .seal-status-row{margin:0;display:flex;align-items:flex-start;padding:8px 0 12px}
+#seal-encyclopedia-content .seal-status{margin:0;min-height:22px;letter-spacing:.02em;font-size:13px;color:var(--muted)}
+@media(max-width:960px){
+ body.atlas-app[data-catalog=seal] main.atlas-content{padding:12px}
+ #seal-encyclopedia-content .seal-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #seal-encyclopedia-content .seal-filter-options{width:100%}
+ #seal-encyclopedia-content .seal-toolbar :is(.site-picker-trigger,#seal-series-search){padding-inline:8px}
+}
+@media(max-width:660px){
+ #seal-encyclopedia-content .seal-controls,#seal-encyclopedia-content .seal-filter-options{gap:8px}
+ #seal-encyclopedia-content .seal-corner-filter,#seal-encyclopedia-content .seal-filter-toggles{width:100%}
+ #seal-encyclopedia-content .seal-corner-filter>span{display:none}
+ #seal-encyclopedia-content .seal-corner-buttons{display:grid;grid-template-columns:repeat(5,1fr);width:100%}
+ #seal-encyclopedia-content .seal-corner-buttons button{padding:0 2px}
+ #seal-encyclopedia-content .seal-filter-toggles label{flex:auto;justify-content:center}
+}
+body.atlas-app[data-theme] #seal-encyclopedia-content .mint-series-combobox .mint-series-toggle{background:transparent!important;border:0;box-shadow:none}
+body.atlas-app #seal-encyclopedia-content .seal-toolbar :is(.site-picker-trigger,#seal-series-search){font-weight:600}
+#contact-dialog .visit-summary{margin-top:18px}
+#contact-dialog .visit-summary h3{font-size:15px;margin:0 0 8px}
+#contact-dialog .visit-summary div{display:flex;gap:4px;padding:12px 0;border:1px solid var(--edge);border-radius:12px;background:var(--soft);justify-content:center}
+#contact-dialog .visit-summary span{flex:1;text-align:center;font-size:13px}
+#contact-dialog .visit-summary span+span{border-left:1px solid var(--edge)}
+#contact-dialog .visit-summary b{display:block;font-size:clamp(16px,4vw,21px);color:var(--text);overflow-wrap:anywhere}
+#contact-dialog .visit-summary small{margin-top:8px}
+.seal-picker-options button[role=option]{white-space:normal;overflow-wrap:anywhere}
+body.atlas-app[data-theme] #seer-pet-info-modal .seer-pet-info-header-actions :is(#seer-pet-info-skins,#seer-pet-info-systems){
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;height:38px;min-width:0;padding:0 13px;border-radius:11px;border:1px solid var(--edge);box-shadow:none;background:var(--paper);color:var(--text);font:600 15px/1 system-ui;white-space:nowrap;cursor:pointer
+}
+#seer-pet-info-modal .seer-pet-info-action svg{width:18px;height:18px;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;fill:none;stroke-width:1.8}
+body.atlas-app[data-theme] #seer-pet-info-modal .seer-pet-info-header-actions :is(#seer-pet-info-skins,#seer-pet-info-systems):is(:hover,:focus-visible){background:var(--soft);border-color:var(--primary)}
+@media(max-width:660px){
+ body.atlas-app[data-theme] #seer-pet-info-modal .seer-pet-info-header-actions :is(#seer-pet-info-skins,#seer-pet-info-systems){padding:0 9px;font-size:14px;gap:4px}
+}
+@media(max-width:660px){
+ body.atlas-app #seer-pet-info-modal .seer-pet-info-header-actions{padding-right:0;align-items:center;gap:7px}
+ body.atlas-app #seer-pet-info-modal #seer-pet-info-close{position:static;flex:none}
+}
+#seal-series-menu #seal-series-search{position:sticky;top:0;z-index:1;box-sizing:border-box;width:100%;min-width:0;padding:7px;border:1px solid var(--edge);border-radius:7px;background:var(--soft);color:var(--text);font:inherit;font-size:13px;margin-bottom:4px}
+#seal-encyclopedia-content .seal-filter-toggles input[type=checkbox]{
+ appearance:auto;display:inline-block;flex:0 0 16px;width:16px;height:16px;
+ background:transparent;accent-color:var(--menu-active)
+}
+#seal-encyclopedia-content .seal-filter-toggles input[type=checkbox]::before{content:none}
+#seal-series-menu{scrollbar-width:thin;scrollbar-color:var(--muted) transparent}
+#abnormal-encyclopedia-content .abnormal-count{margin:8px 0 12px;min-height:22px;font-size:13px;line-height:1.6;letter-spacing:.02em;color:var(--muted)}
+@media(min-width:961px){
+ body.atlas-app #abnormal-encyclopedia-section{border:0;padding:10px 0 0;box-shadow:none;background:none}
+ #abnormal-encyclopedia-content .abnormal-filters{margin-top:0}
+ #abnormal-encyclopedia-content .abnormal-filters button{min-height:46px}
 }
