@@ -4,16 +4,33 @@
 <head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script>
+(()=>{
+ const params=new URLSearchParams(location.search);
+ let mode='peak';
+ try{mode=localStorage.getItem('seer7.lastCatalog')||mode}catch{}
+ if(params.get('catalog')==='peak'||params.get('preview')==='peak')mode='peak';
+ document.documentElement.dataset.initialCatalog=mode;
+ if(mode!=='peak')return;
+ window.seerPeakCore=import('./assets/peak/packed.js').then(m=>m.preloadCore());window.seerPeakCore.catch(()=>{});
+ for(const file of ['defaults.json','panel.html','peak.css']){
+   const link=document.createElement('link');
+   link.rel='preload';link.as='fetch';link.crossOrigin='anonymous';
+   link.href='./assets/peak/'+file;
+   document.head.append(link);
+ }
+})();
+</script>
 <title>賽爾號圖鑑｜精靈、刻印查詢與巔峰陣容搭配 · seer7</title>
 <meta name="description" content="在 seer7 賽爾號圖鑑查詢精靈技能、皮膚、刻印能力與異常狀態，查看巔峰對戰體系與陣容搭配，支援台服進度篩選。"/>
 <link rel="canonical" href="https://kazusa777.github.io/seer7/"/>
 <meta name="google-site-verification" content="nkioiv7Pd3jtEjd5YfAJz_cQQu6_qBp3iY-6KFd4OWI" />
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"seer7 賽爾號圖鑑","inLanguage":"zh-Hant","url":"https://kazusa777.github.io/seer7/"}</script>
-<link rel="icon" type="image/svg+xml" href="./assets/site/favicon.svg">
+<link rel="icon" type="image/svg+xml" href="./assets/site/favicon.svg?v=69735e6edc">
 <link href="./assets/site/apple-touch-icon.png?v=20261217" rel="apple-touch-icon" sizes="180x180"/>
 
 <meta content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://seer7-visitors.lolikazusa.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'" http-equiv="Content-Security-Policy"/>
-<style>
+<link rel="stylesheet" href="./css/site-5a3de4a0c0d6.css"/><style>
 #diamond-dialog{margin:auto;width:min(1680px,97vw);height:min(1040px,96dvh);max-width:none;max-height:none;padding:0;border:1px solid var(--edge);border-radius:16px;background:#0a1b30;color:var(--text);overflow:hidden}
 #diamond-dialog::backdrop{background:#07153099}
 body:has(#diamond-dialog[open]){overflow:hidden}
@@ -66,15 +83,117 @@ body:has(#diamond-dialog[open]){overflow:hidden}
  & .notice:empty{display:none}
 }
 @media(max-width:1350px){#diamond-open span{display:none}body.atlas-app .atlas-topbar #diamond-open{width:36px;padding:0}}
-</style><link rel="stylesheet" href="./css/site-931640c333df.css"/><link rel="modulepreload" href="./js/runtime/app-OXAA4U5E.js"/><link rel="preload" as="fetch" crossorigin href="./data/offline/catalog/pet.index.json"/><link rel="preload" as="fetch" crossorigin href="./data/offline/element_type_combination.json"/><link data-atlas-hint rel="modulepreload" href="./js/runtime/chunk-D3U5JJN3.js"/><link data-atlas-hint rel="modulepreload" href="./js/runtime/chunk-ABGS3B3L.js"/><link data-atlas-hint rel="modulepreload" href="./js/runtime/chunk-AFF3PB63.js"/><link data-atlas-hint rel="modulepreload" href="./js/runtime/chunk-WAUE4EC3.js"/></head>
+</style>
+
+
+<style>
+body.atlas-app .atlas-topbar :is(#atlas-contact,#diamond-open){display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;background:transparent;color:var(--muted);font:600 14px/1.2 system-ui,"Microsoft JhengHei",sans-serif;min-height:38px;height:38px;padding:0 13px;border:0;border-radius:9px;box-shadow:none;cursor:pointer;transition:background .18s,color .18s}
+body.atlas-app .atlas-topbar :is(#atlas-contact,#diamond-open):hover{background:var(--hover);color:var(--text)}
+:is(#atlas-contact,#diamond-open) svg{width:18px;height:18px}
+#contact-dialog{box-sizing:border-box;width:min(416px,92vw);margin:auto;padding:22px;border-radius:16px;border:1px solid var(--edge);color:var(--text);background:var(--panel,var(--soft));box-shadow:0 18px 55px #0003}
+#contact-dialog::backdrop{background:#08152988}
+#contact-dialog h2{font-size:20px;margin:0}
+#contact-dialog p{font-size:15px;line-height:1.75;margin:16px 0;color:var(--text)}
+#contact-dialog form,#contact-dialog .contact-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0}
+#contact-dialog .contact-row{background:var(--soft);border:1px solid var(--edge);border-radius:12px;padding:12px}
+#contact-dialog small{display:block;font-size:13px;color:var(--muted)}
+#contact-dialog strong{font:650 18px/1.6 system-ui;user-select:all}
+#contact-dialog button{border:0;cursor:pointer;border-radius:9px;font:600 14px system-ui;color:var(--ink);background:var(--chosen);padding:9px 12px}
+#contact-dialog form button{font:22px/1 system-ui;padding:5px 9px;background:var(--soft);color:var(--text)}
+#contact-dialog button:hover{filter:brightness(1.15)}
+@media(max-width:1190px){body.atlas-app .atlas-topbar :is(#atlas-contact,#diamond-open){padding:0;width:36px;flex:none}:is(#atlas-contact,#diamond-open) span{display:none}}
+@media(max-width:600px){body.atlas-app .atlas-topbar :is(#atlas-contact,#diamond-open){height:32px;min-height:32px;width:32px}}
+.contact-actions{display:flex;align-items:center;gap:10px;flex:none}
+body.atlas-app .atlas-topbar :is(#atlas-contact,#diamond-open){background:var(--soft);border:1px solid var(--edge);color:var(--text)}
+body.atlas-app .atlas-topbar :is(#atlas-contact,#diamond-open):hover{background:var(--hover)}
+#contact-dialog .contact-row{justify-content:center}
+@media(max-width:600px){
+ body.atlas-app .atlas-topbar .contact-actions{width:100%;min-width:0;gap:8px}
+ body.atlas-app .atlas-topbar .contact-actions :is(#atlas-contact,#diamond-open){width:36px;height:36px}
+ body.atlas-app .atlas-topbar .contact-actions .atlas-header-actions{
+   display:grid;grid-template-columns:minmax(0,1fr) 54px minmax(0,1fr);
+   gap:3px;min-width:0;width:auto;flex:1;margin:0;padding:2px;background:var(--soft);border-radius:10px
+ }
+ body.atlas-app .atlas-topbar .contact-actions .atlas-header-actions::before{display:none}
+ body.atlas-app .atlas-topbar .contact-actions :is(#atlas-theme,#atlas-density,#atlas-language){
+   width:100%;height:32px;min-height:32px;gap:5px;margin:0;padding:0;white-space:nowrap;font-size:13px
+ }
+}
+@media(max-width:350px){
+ body.atlas-app .atlas-topbar .contact-actions #atlas-theme svg,
+ body.atlas-app .atlas-topbar .contact-actions #atlas-density::before{display:none}
+}
+
+
+body.atlas-app #seer-lookup-section[data-lookup-mode=skin] #seer-pet-search-toolbar{align-items:center;flex-wrap:wrap;gap:8px}
+body.atlas-app #seer-lookup-section[data-lookup-mode=skin] #seer-lookup-form{flex:1 1 280px;min-width:0;width:auto}
+
+body.atlas-app #seer-lookup-section[data-lookup-mode=skin] .seer-taiwan-progress-filter{flex:none;width:auto;margin:0;position:static;display:inline-flex;align-items:center}
+@media(max-width:680px){
+
+ body.atlas-app #seer-lookup-section[data-lookup-mode=skin] #seer-pet-search-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+ body.atlas-app #seer-lookup-section[data-lookup-mode=skin] #seer-lookup-form{grid-area:1/1/2/3;width:100%}
+
+ body.atlas-app #seer-lookup-section[data-lookup-mode=skin] #seer-pet-search-toolbar .seer-taiwan-progress-filter{grid-area:2/2;min-width:0;width:57px;padding:0;gap:3px;justify-content:center}
+
+
+
+
+ body.atlas-app #seer-lookup-section[data-lookup-mode=skin] .seer-taiwan-progress-filter{padding-inline:5px}
+}
+
+body.atlas-app :is(#seer-lookup-section:is([data-lookup-mode=pet],[data-lookup-mode=skin]) #seer-lookup-form #seer-lookup-id,#seer-pet-type-modal #seer-pet-type-search,.seal-toolbar .seal-search input){
+ box-sizing:border-box;height:40px;min-height:40px;padding:0 31px;border:1px solid var(--edge);border-radius:9px;
+ background:var(--soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23536b8e' stroke-width='1.6'%3E%3Ccircle cx='7' cy='7' r='4.4'/%3E%3Cpath d='M10.4 10.4 14 14' stroke-linecap='round'/%3E%3C/svg%3E") 10px center/14px 14px no-repeat;color:var(--text);font-size:15px;font-weight:400;box-shadow:none
+}
+body.atlas-app[data-theme=dark] :is(#seer-lookup-section:is([data-lookup-mode=pet],[data-lookup-mode=skin]) #seer-lookup-form #seer-lookup-id,#seer-pet-type-modal #seer-pet-type-search,.seal-toolbar .seal-search input){background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%239db2cd' stroke-width='1.6'%3E%3Ccircle cx='7' cy='7' r='4.4'/%3E%3Cpath d='M10.4 10.4 14 14' stroke-linecap='round'/%3E%3C/svg%3E")}
+body.atlas-app :is(#seer-lookup-section:is([data-lookup-mode=pet],[data-lookup-mode=skin]) #seer-lookup-form #seer-lookup-id,#seer-pet-type-modal #seer-pet-type-search,.seal-toolbar .seal-search input)::placeholder{color:var(--text);opacity:.55}
+body.atlas-app :is(#seer-lookup-section:is([data-lookup-mode=pet],[data-lookup-mode=skin]) #seer-lookup-form #seer-lookup-id,#seer-pet-type-modal #seer-pet-type-search,.seal-toolbar .seal-search input):focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 12%,transparent)}
+
+body.atlas-app #seer-lookup-section[data-lookup-mode=skin] #atlas-clear-query{right:6px;width:20px;height:20px;font-size:16px;border-radius:50%;line-height:1}
+
+body.atlas-app #seer-lookup-section[data-lookup-mode=skin] #skin-mode + .site-picker-trigger{
+ appearance:none;box-sizing:border-box;width:auto;min-width:126px;height:46px;gap:10px;white-space:nowrap;
+ font:inherit;font-size:16px;font-weight:600;
+ color:var(--text);border:1px solid var(--edge);border-radius:10px;cursor:pointer;
+ background:var(--paper);color:var(--text);padding-inline:14px;flex:none;
+ box-shadow:0 1px 3px #1726450d
+}
+#skin-mode[hidden] + .site-picker-trigger{display:none!important}
+body.atlas-app #seer-lookup-section #skin-mode + .site-picker-trigger:is(:hover,:focus-visible){border-color:var(--primary)}
+@media(max-width:680px){body.atlas-app #seer-lookup-section[data-lookup-mode=skin] #skin-mode + .site-picker-trigger{grid-area:2/1;width:100%;min-width:0}}
+
+body.atlas-app #seer-lookup-section #skin-mode + button span{font:inherit}
+body.atlas-app[data-theme] :is(.site-picker-options[id]:is(#skin-mode-menu,.site-picker-options):has(> button[data-value="skin"]):has(> button[data-value="category"]),.seal-picker-options,.mint-series-options){padding:4px;border-radius:11px;background:var(--paper);border:1px solid var(--edge);box-shadow:0 6px 20px #0c183321}
+body.atlas-app[data-theme] :is(.site-picker-options[id]:is(#skin-mode-menu,.site-picker-options):has(> button[data-value="skin"]):has(> button[data-value="category"]),.seal-picker-options,.mint-series-options) button[role=option]{display:flex;align-items:center;justify-content:flex-start;gap:5px;height:37px;min-height:37px;padding:0 6px;color:var(--text)!important;background:transparent!important;font:inherit!important;font-size:15px!important;font-weight:500!important;white-space:nowrap;border-radius:7px;transition:background-color .14s}
+body.atlas-app[data-theme] :is(.site-picker-options[id]:is(#skin-mode-menu,.site-picker-options):has(> button[data-value="skin"]):has(> button[data-value="category"]),.seal-picker-options,.mint-series-options) button[role=option]::before{content:"";width:13px;flex:none}
+body.atlas-app[data-theme] :is(.site-picker-options[id]:is(#skin-mode-menu,.site-picker-options):has(> button[data-value="skin"]):has(> button[data-value="category"]),.seal-picker-options,.mint-series-options) button[aria-selected=true]::before{content:"\2713";color:var(--primary)}
+body.atlas-app[data-theme] :is(.site-picker-options[id]:is(#skin-mode-menu,.site-picker-options):has(> button[data-value="skin"]):has(> button[data-value="category"]),.seal-picker-options,.mint-series-options) button[role=option]:is(:hover,:focus-visible,.is-active,[aria-selected=true]){background:var(--soft)!important}
+body.atlas-app[data-theme] :is(.site-picker-options[id]:is(#skin-mode-menu,.site-picker-options):has(> button[data-value="skin"]):has(> button[data-value="category"]),.seal-picker-options,.mint-series-options):is(:popover-open,.mint-series-options:not([hidden])){animation:skinOpen .14s ease-out}
+@keyframes skinOpen{from{opacity:0;translate:0 -3px}}
+@media(prefers-reduced-motion:reduce){body.atlas-app[data-theme] :is(.site-picker-options[id]:is(#skin-mode-menu,.site-picker-options):has(> button[data-value="skin"]):has(> button[data-value="category"]),.seal-picker-options,.mint-series-options):is(:popover-open,.mint-series-options:not([hidden])){animation:none}}
+</style>
+<style>
+body.atlas-app .atlas-topbar .contact-actions :is(#diamond-open,#atlas-contact,#atlas-theme,#atlas-language,#atlas-density),
+body.atlas-app .atlas-topbar .contact-actions :is(#diamond-open,#atlas-contact,#atlas-theme,#atlas-language,#atlas-density) span{
+ font-family:inherit;font-size:14px;font-weight:500;line-height:1.4;letter-spacing:normal
+}
+</style>
+<link rel="modulepreload" href="./js/runtime/app-JUXF4EHR.js"/><link rel="preload" as="fetch" crossorigin href="./data/offline/catalog/pet.index.json"/><link rel="preload" as="fetch" crossorigin href="./data/offline/element_type_combination.json"/><link data-atlas-hint rel="modulepreload" href="./js/runtime/chunk-I7DDUKYI.js"/><link data-atlas-hint rel="modulepreload" href="./js/runtime/chunk-ONUPQJCU.js"/><link data-atlas-hint rel="modulepreload" href="./js/runtime/chunk-AFF3PB63.js"/><link data-atlas-hint rel="modulepreload" href="./js/runtime/chunk-WAUE4EC3.js"/></head>
 <body data-theme="light" class="atlas-app"><header class="site-header atlas-topbar"><nav aria-label="圖鑑種類" class="atlas-navigation" id="encyclopedia-sub-tabs" role="tablist">
-<button aria-controls="seer-lookup-section" aria-selected="true" class="main-tab is-active" data-lookup-mode="pet" role="tab" type="button"><span class="atlas-nav-icon"><svg aria-hidden="true" viewBox="0 0 36 36" fill="currentColor" stroke="none"><path fill-rule="evenodd" d="M18 1Q22 6 24 11L27 5C30 10 33 16 33 22C33 30 27 35 18 35S3 30 3 22C3 16 6 10 9 5L12 11Q14 6 18 1ZM7 19Q18 21 29 19C32 27 25 32 18 32S4 27 7 19Z"/><ellipse cx="12.8" cy="25.2" rx="2.7" ry="3.1" transform="rotate(-22 12.8 25.2)"/><ellipse cx="23.2" cy="25.2" rx="2.7" ry="3.1" transform="rotate(22 23.2 25.2)"/></svg></span><span class="atlas-nav-label">精靈圖鑑</span></button>
+<button aria-controls="seer-lookup-section" aria-selected="false" class="main-tab" data-lookup-mode="pet" role="tab" type="button"><span class="atlas-nav-icon"><svg aria-hidden="true" viewBox="0 0 36 36" fill="currentColor" stroke="none"><path fill-rule="evenodd" d="M18 1Q22 6 24 11L27 5C30 10 33 16 33 22C33 30 27 35 18 35S3 30 3 22C3 16 6 10 9 5L12 11Q14 6 18 1ZM7 19Q18 21 29 19C32 27 25 32 18 32S4 27 7 19Z"/><ellipse cx="12.8" cy="25.2" rx="2.7" ry="3.1" transform="rotate(-22 12.8 25.2)"/><ellipse cx="23.2" cy="25.2" rx="2.7" ry="3.1" transform="rotate(22 23.2 25.2)"/></svg></span><span class="atlas-nav-label">精靈圖鑑</span></button>
 <button aria-controls="seer-lookup-section" aria-selected="false" class="main-tab" data-lookup-mode="skin" role="tab" type="button"><span class="atlas-nav-icon"><svg aria-hidden="true" viewBox="0 0 56 48" fill="currentColor" stroke="none"><path fill-rule="evenodd" d="M10 1 17 3Q20 12 28 12T39 3L46 1 55 15 47 20 44 15 47 40Q28 51 9 40L12 15 9 20 1 15ZM19 4Q28 6 37 4Q28 14 19 4ZM16 24Q17 21 21 23Q28 26 35 23Q39 21 40 24C44 36 38 39 28 39S12 36 16 24ZM19 28C21 23 27 27 24 32C21 36 17 33 19 28ZM37 28C35 23 29 27 32 32C35 36 39 33 37 28Z"/></svg></span><span class="atlas-nav-label">皮膚圖鑑</span></button>
 <button aria-controls="seal-encyclopedia-section" aria-selected="false" class="main-tab" data-lookup-mode="seal" role="tab" type="button"><span class="atlas-nav-icon"><svg aria-hidden="true" viewBox="0 0 60 60" fill="currentColor" stroke="none"><path transform="rotate(0 30 31)" d="M21 18 30 1 39 18 34 17 30 10 26 17Z"/><path transform="rotate(72 30 31)" d="M21 18 30 1 39 18 34 17 30 10 26 17Z"/><path transform="rotate(144 30 31)" d="M21 18 30 1 39 18 34 17 30 10 26 17Z"/><path transform="rotate(216 30 31)" d="M21 18 30 1 39 18 34 17 30 10 26 17Z"/><path transform="rotate(288 30 31)" d="M21 18 30 1 39 18 34 17 30 10 26 17Z"/><circle cx="30" cy="31" r="13" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="30" cy="31" r="8"/></svg></span><span class="atlas-nav-label">刻印圖鑑</span></button>
 
 <button aria-controls="abnormal-encyclopedia-section" aria-selected="false" class="main-tab" data-lookup-mode="abnormal" role="tab" type="button"><span class="atlas-nav-icon"><svg aria-hidden="true" viewBox="0 0 60 60" fill="currentColor" stroke="none"><g transform="rotate(45 30 30)"><path d="M0 30Q27 7 57 26L52 30Q28 16 5 35ZM60 30Q33 53 3 34L8 30Q32 44 55 25ZM17 15Q20 8 27 5L29 13ZM31 5Q38 7 43 15L32 13ZM17 45L28 47 26 55Q20 52 17 45ZM32 47L43 45Q39 52 32 55Z"/><ellipse cx="30" cy="30" rx="11" ry="5.6"/></g></svg></span><span class="atlas-nav-label">抗性圖鑑</span></button>
-<button aria-controls="atlas-peak" aria-selected="false" class="main-tab" data-lookup-mode="peak" role="tab" type="button"><span class="atlas-nav-icon"><svg aria-hidden="true" viewBox="0 0 32 32"><defs><linearGradient id="peakCup"><stop stop-color="#ce7411"/><stop offset=".32" stop-color="#fff2a1"/><stop offset=".65" stop-color="#ffc342"/><stop offset="1" stop-color="#db8114"/></linearGradient></defs><path d="M9 6H2q0 10 10 11M23 6h7q0 10-10 11" fill="none" stroke="#e6a123" stroke-width="3" stroke-linejoin="round"/><path fill="url(#peakCup)" stroke="#a96513" stroke-linejoin="round" d="M7 3h18c0 9-1 15-7 17v4l5 2v3H9v-3l5-2v-4C8 18 7 12 7 3Z"/><path fill="#995215" d="m16 6 1.6 3.2 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5Z"/><path stroke="#ffda68" stroke-width="2" stroke-linecap="round" d="M7 3h18M9 29h14"/></svg></span><span class="atlas-nav-label">巔峰圖鑑</span></button></nav><div class="contact-actions"><button id="diamond-open" type="button" aria-haspopup="dialog" aria-controls="diamond-dialog" aria-label="鑽石換算" title="鑽石換算">
-<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M2 9 7 3h10l5 6-10 12Z M2 9h20M12 3 8 9l4 12 4-12Z"/></svg><span>鑽石換算</span></button><button id="atlas-contact" type="button" aria-label="問題與建議" title="問題與建議" aria-haspopup="dialog" aria-controls="contact-dialog"><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-8l-5 4v-4a3 3 0 0 1-2-3V7a3 3 0 0 1 3-3Z M8 9h8m-8 4h5"/></svg><span>問題與建議</span></button><div class="atlas-header-actions"><button id="atlas-theme" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 14a9 9 0 0 1-10-11 9 9 0 1 0 10 11Z"/></svg>深色模式</button><button aria-pressed="false" id="atlas-density" title="切換清單疏密" type="button">緊湊模式</button></div></div></header>
+<button aria-controls="atlas-peak" aria-selected="true" class="main-tab is-active" data-lookup-mode="peak" role="tab" type="button"><span class="atlas-nav-icon"><svg aria-hidden="true" viewBox="0 0 32 32"><defs><linearGradient id="peakCup"><stop stop-color="#ce7411"/><stop offset=".32" stop-color="#fff2a1"/><stop offset=".65" stop-color="#ffc342"/><stop offset="1" stop-color="#db8114"/></linearGradient></defs><path d="M9 6H2q0 10 10 11M23 6h7q0 10-10 11" fill="none" stroke="#e6a123" stroke-width="3" stroke-linejoin="round"/><path fill="url(#peakCup)" stroke="#a96513" stroke-linejoin="round" d="M7 3h18c0 9-1 15-7 17v4l5 2v3H9v-3l5-2v-4C8 18 7 12 7 3Z"/><path fill="#995215" d="m16 6 1.6 3.2 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5Z"/><path stroke="#ffda68" stroke-width="2" stroke-linecap="round" d="M7 3h18M9 29h14"/></svg></span><span class="atlas-nav-label">巔峰圖鑑</span></button></nav><script>
+for(const tab of document.querySelectorAll('#encyclopedia-sub-tabs .main-tab')){
+ const selected=tab.dataset.lookupMode===document.documentElement.dataset.initialCatalog;
+ tab.classList.toggle('is-active',selected);
+ tab.setAttribute('aria-selected',String(selected));
+}
+</script><div class="contact-actions"><button id="diamond-open" type="button" aria-haspopup="dialog" aria-controls="diamond-dialog" aria-label="鑽石換算" title="鑽石換算">
+<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M2 9 7 3h10l5 6-10 12Z M2 9h20M12 3 8 9l4 12 4-12Z"/></svg><span>鑽石換算</span></button><button id="atlas-contact" type="button" aria-label="問題與建議" title="問題與建議" aria-haspopup="dialog" aria-controls="contact-dialog"><svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-8l-5 4v-4a3 3 0 0 1-2-3V7a3 3 0 0 1 3-3Z M8 9h8m-8 4h5"/></svg><span>問題與建議</span></button><div class="atlas-header-actions"><button id="atlas-theme" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 14a9 9 0 0 1-10-11 9 9 0 1 0 10 11Z"/></svg>深色模式</button><button aria-pressed="false" id="atlas-density" title="切換清單疏密" type="button">緊湊模式</button></div></div></header>
 <!-- ==================== -->
 <!-- Header -->
 <!-- ==================== -->
@@ -239,93 +358,7 @@ body:has(#diamond-dialog[open]){overflow:hidden}
 
 
 
-<script type="module" src="./js/runtime/app-OXAA4U5E.js"></script><style>
-body.atlas-app .atlas-topbar :is(#atlas-contact,#diamond-open){display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;background:transparent;color:var(--muted);font:600 14px/1.2 system-ui,"Microsoft JhengHei",sans-serif;min-height:38px;height:38px;padding:0 13px;border:0;border-radius:9px;box-shadow:none;cursor:pointer;transition:background .18s,color .18s}
-body.atlas-app .atlas-topbar :is(#atlas-contact,#diamond-open):hover{background:var(--hover);color:var(--text)}
-:is(#atlas-contact,#diamond-open) svg{width:18px;height:18px}
-#contact-dialog{box-sizing:border-box;width:min(416px,92vw);margin:auto;padding:22px;border-radius:16px;border:1px solid var(--edge);color:var(--text);background:var(--panel,var(--soft));box-shadow:0 18px 55px #0003}
-#contact-dialog::backdrop{background:#08152988}
-#contact-dialog h2{font-size:20px;margin:0}
-#contact-dialog p{font-size:15px;line-height:1.75;margin:16px 0;color:var(--text)}
-#contact-dialog form,#contact-dialog .contact-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0}
-#contact-dialog .contact-row{background:var(--soft);border:1px solid var(--edge);border-radius:12px;padding:12px}
-#contact-dialog small{display:block;font-size:13px;color:var(--muted)}
-#contact-dialog strong{font:650 18px/1.6 system-ui;user-select:all}
-#contact-dialog button{border:0;cursor:pointer;border-radius:9px;font:600 14px system-ui;color:var(--ink);background:var(--chosen);padding:9px 12px}
-#contact-dialog form button{font:22px/1 system-ui;padding:5px 9px;background:var(--soft);color:var(--text)}
-#contact-dialog button:hover{filter:brightness(1.15)}
-@media(max-width:1190px){body.atlas-app .atlas-topbar :is(#atlas-contact,#diamond-open){padding:0;width:36px;flex:none}:is(#atlas-contact,#diamond-open) span{display:none}}
-@media(max-width:600px){body.atlas-app .atlas-topbar :is(#atlas-contact,#diamond-open){height:32px;min-height:32px;width:32px}}
-.contact-actions{display:flex;align-items:center;gap:10px;flex:none}
-body.atlas-app .atlas-topbar :is(#atlas-contact,#diamond-open){background:var(--soft);border:1px solid var(--edge);color:var(--text)}
-body.atlas-app .atlas-topbar :is(#atlas-contact,#diamond-open):hover{background:var(--hover)}
-#contact-dialog .contact-row{justify-content:center}
-@media(max-width:600px){
- body.atlas-app .atlas-topbar .contact-actions{width:100%;min-width:0;gap:8px}
- body.atlas-app .atlas-topbar .contact-actions :is(#atlas-contact,#diamond-open){width:36px;height:36px}
- body.atlas-app .atlas-topbar .contact-actions .atlas-header-actions{
-   display:grid;grid-template-columns:minmax(0,1fr) 54px minmax(0,1fr);
-   gap:3px;min-width:0;width:auto;flex:1;margin:0;padding:2px;background:var(--soft);border-radius:10px
- }
- body.atlas-app .atlas-topbar .contact-actions .atlas-header-actions::before{display:none}
- body.atlas-app .atlas-topbar .contact-actions :is(#atlas-theme,#atlas-density,#atlas-language){
-   width:100%;height:32px;min-height:32px;gap:5px;margin:0;padding:0;white-space:nowrap;font-size:13px
- }
-}
-@media(max-width:350px){
- body.atlas-app .atlas-topbar .contact-actions #atlas-theme svg,
- body.atlas-app .atlas-topbar .contact-actions #atlas-density::before{display:none}
-}
-
-
-body.atlas-app #seer-lookup-section[data-lookup-mode=skin] #seer-pet-search-toolbar{align-items:center;flex-wrap:wrap;gap:8px}
-body.atlas-app #seer-lookup-section[data-lookup-mode=skin] #seer-lookup-form{flex:1 1 280px;min-width:0;width:auto}
-
-body.atlas-app #seer-lookup-section[data-lookup-mode=skin] .seer-taiwan-progress-filter{flex:none;width:auto;margin:0;position:static;display:inline-flex;align-items:center}
-@media(max-width:680px){
-
- body.atlas-app #seer-lookup-section[data-lookup-mode=skin] #seer-pet-search-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
- body.atlas-app #seer-lookup-section[data-lookup-mode=skin] #seer-lookup-form{grid-area:1/1/2/3;width:100%}
-
- body.atlas-app #seer-lookup-section[data-lookup-mode=skin] #seer-pet-search-toolbar .seer-taiwan-progress-filter{grid-area:2/2;min-width:0;width:57px;padding:0;gap:3px;justify-content:center}
-
-
-
-
- body.atlas-app #seer-lookup-section[data-lookup-mode=skin] .seer-taiwan-progress-filter{padding-inline:5px}
-}
-
-body.atlas-app :is(#seer-lookup-section:is([data-lookup-mode=pet],[data-lookup-mode=skin]) #seer-lookup-form #seer-lookup-id,#seer-pet-type-modal #seer-pet-type-search,.seal-toolbar .seal-search input){
- box-sizing:border-box;height:40px;min-height:40px;padding:0 31px;border:1px solid var(--edge);border-radius:9px;
- background:var(--soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23536b8e' stroke-width='1.6'%3E%3Ccircle cx='7' cy='7' r='4.4'/%3E%3Cpath d='M10.4 10.4 14 14' stroke-linecap='round'/%3E%3C/svg%3E") 10px center/14px 14px no-repeat;color:var(--text);font-size:15px;font-weight:400;box-shadow:none
-}
-body.atlas-app[data-theme=dark] :is(#seer-lookup-section:is([data-lookup-mode=pet],[data-lookup-mode=skin]) #seer-lookup-form #seer-lookup-id,#seer-pet-type-modal #seer-pet-type-search,.seal-toolbar .seal-search input){background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%239db2cd' stroke-width='1.6'%3E%3Ccircle cx='7' cy='7' r='4.4'/%3E%3Cpath d='M10.4 10.4 14 14' stroke-linecap='round'/%3E%3C/svg%3E")}
-body.atlas-app :is(#seer-lookup-section:is([data-lookup-mode=pet],[data-lookup-mode=skin]) #seer-lookup-form #seer-lookup-id,#seer-pet-type-modal #seer-pet-type-search,.seal-toolbar .seal-search input)::placeholder{color:var(--text);opacity:.55}
-body.atlas-app :is(#seer-lookup-section:is([data-lookup-mode=pet],[data-lookup-mode=skin]) #seer-lookup-form #seer-lookup-id,#seer-pet-type-modal #seer-pet-type-search,.seal-toolbar .seal-search input):focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 12%,transparent)}
-
-body.atlas-app #seer-lookup-section[data-lookup-mode=skin] #atlas-clear-query{right:6px;width:20px;height:20px;font-size:16px;border-radius:50%;line-height:1}
-
-body.atlas-app #seer-lookup-section[data-lookup-mode=skin] #skin-mode + .site-picker-trigger{
- appearance:none;box-sizing:border-box;width:auto;min-width:126px;height:46px;gap:10px;white-space:nowrap;
- font:inherit;font-size:16px;font-weight:600;
- color:var(--text);border:1px solid var(--edge);border-radius:10px;cursor:pointer;
- background:var(--paper);color:var(--text);padding-inline:14px;flex:none;
- box-shadow:0 1px 3px #1726450d
-}
-#skin-mode[hidden] + .site-picker-trigger{display:none!important}
-body.atlas-app #seer-lookup-section #skin-mode + .site-picker-trigger:is(:hover,:focus-visible){border-color:var(--primary)}
-@media(max-width:680px){body.atlas-app #seer-lookup-section[data-lookup-mode=skin] #skin-mode + .site-picker-trigger{grid-area:2/1;width:100%;min-width:0}}
-
-body.atlas-app #seer-lookup-section #skin-mode + button span{font:inherit}
-body.atlas-app[data-theme] :is(.site-picker-options[id]:is(#skin-mode-menu,.site-picker-options):has(> button[data-value="skin"]):has(> button[data-value="category"]),.seal-picker-options,.mint-series-options){padding:4px;border-radius:11px;background:var(--paper);border:1px solid var(--edge);box-shadow:0 6px 20px #0c183321}
-body.atlas-app[data-theme] :is(.site-picker-options[id]:is(#skin-mode-menu,.site-picker-options):has(> button[data-value="skin"]):has(> button[data-value="category"]),.seal-picker-options,.mint-series-options) button[role=option]{display:flex;align-items:center;justify-content:flex-start;gap:5px;height:37px;min-height:37px;padding:0 6px;color:var(--text)!important;background:transparent!important;font:inherit!important;font-size:15px!important;font-weight:500!important;white-space:nowrap;border-radius:7px;transition:background-color .14s}
-body.atlas-app[data-theme] :is(.site-picker-options[id]:is(#skin-mode-menu,.site-picker-options):has(> button[data-value="skin"]):has(> button[data-value="category"]),.seal-picker-options,.mint-series-options) button[role=option]::before{content:"";width:13px;flex:none}
-body.atlas-app[data-theme] :is(.site-picker-options[id]:is(#skin-mode-menu,.site-picker-options):has(> button[data-value="skin"]):has(> button[data-value="category"]),.seal-picker-options,.mint-series-options) button[aria-selected=true]::before{content:"\2713";color:var(--primary)}
-body.atlas-app[data-theme] :is(.site-picker-options[id]:is(#skin-mode-menu,.site-picker-options):has(> button[data-value="skin"]):has(> button[data-value="category"]),.seal-picker-options,.mint-series-options) button[role=option]:is(:hover,:focus-visible,.is-active,[aria-selected=true]){background:var(--soft)!important}
-body.atlas-app[data-theme] :is(.site-picker-options[id]:is(#skin-mode-menu,.site-picker-options):has(> button[data-value="skin"]):has(> button[data-value="category"]),.seal-picker-options,.mint-series-options):is(:popover-open,.mint-series-options:not([hidden])){animation:skinOpen .14s ease-out}
-@keyframes skinOpen{from{opacity:0;translate:0 -3px}}
-@media(prefers-reduced-motion:reduce){body.atlas-app[data-theme] :is(.site-picker-options[id]:is(#skin-mode-menu,.site-picker-options):has(> button[data-value="skin"]):has(> button[data-value="category"]),.seal-picker-options,.mint-series-options):is(:popover-open,.mint-series-options:not([hidden])){animation:none}}
-</style>
+<script type="module" src="./js/runtime/app-JUXF4EHR.js"></script>
 <dialog id="contact-dialog" aria-labelledby="contact-title">
 <form method="dialog"><h2 id="contact-title">問題與建議</h2><button aria-label="關閉" autofocus>×</button></form>
 <p>發現圖鑑資料有誤、功能異常，或是建議</p>
@@ -335,10 +368,5 @@ body.atlas-app[data-theme] :is(.site-picker-options[id]:is(#skin-mode-menu,.site
 <form method="dialog"><strong>鑽石換算</strong><button aria-label="關閉" autofocus>×</button></form>
 <div class="diamond-tool"></div>
 </dialog>
-<script type="module" src="./js/diamond-dialog.js"></script><style>
-body.atlas-app .atlas-topbar .contact-actions :is(#diamond-open,#atlas-contact,#atlas-theme,#atlas-language,#atlas-density),
-body.atlas-app .atlas-topbar .contact-actions :is(#diamond-open,#atlas-contact,#atlas-theme,#atlas-language,#atlas-density) span{
- font-family:inherit;font-size:14px;font-weight:500;line-height:1.4;letter-spacing:normal
-}
-</style></body>
+<script type="module" src="./js/diamond-dialog.js"></script></body>
 </html>

@@ -158,8 +158,7 @@ document.getElementById('seer-lookup-results').addEventListener('keydown',event=
  buttons[next]?.focus();
 });
 initSelectionPickers();
-let initialCatalog='peak';
-try{initialCatalog=localStorage.getItem('seer7.lastCatalog')||'peak'}catch{}
+let initialCatalog=document.documentElement.dataset.initialCatalog||'peak';
 const route=new URL(location.href);
 if(route.searchParams.get('catalog')==='peak'){
  initialCatalog='peak';

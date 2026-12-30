@@ -1,6 +1,6 @@
 import {ASSETS, typeIconUrl} from '../shared/assets.js';
 
-export function createSkillSection(pet, skills, activationItemsById, convertToTraditionalChinese) {
+export function createSkillSection(pet, skills, activationItemsById, convertToTraditionalChinese, setIcon = (img,src)=>{img.src=src}) {
     const skillsSection = document.createElement("section");
     skillsSection.className = "seer-pet-info-section";
     const skillsTitle = document.createElement("h3");
@@ -45,9 +45,9 @@ export function createSkillSection(pet, skills, activationItemsById, convertToTr
                 if (Number.isSafeInteger(typeId) && typeId > 0) {
                     const typeIcon = document.createElement("img");
                     typeIcon.className = "seer-pet-skill-type-icon";
-                    typeIcon.src = Number(record && record.category && record.category.id) === 4
+                    setIcon(typeIcon, Number(record && record.category && record.category.id) === 4
                         ? ASSETS.attributeSkill
-                        : typeIconUrl(typeId);
+                        : typeIconUrl(typeId));
                     typeIcon.alt = "";
                     typeIcon.setAttribute("aria-hidden", "true");
                     typeIcon.loading = "lazy";

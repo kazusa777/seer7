@@ -97,9 +97,9 @@ function node(tag, text, className) {
     if (className) el.className = className;
     return el;
 }
-function icon(type, multiplier) {
+function icon(type, multiplier, setIcon = (img,src)=>{img.src=src}) {
     const img = new Image(26,26);
-    img.src = typeIconUrl(type.id);
+    setIcon(img,typeIconUrl(type.id));
     img.alt = type.name;
     img.title = type.name + ' ' + multiplier + '×';
     return img;
@@ -144,7 +144,7 @@ function showList(active, label, rows) {
     dialog.addEventListener('close',()=>dialog.remove(),{once:true});
     dialog.showModal();
 }
-export function appendMatchups(parent,id) {
+export function appendMatchups(parent,id,setIcon) {
     if (!combinationsById.has(id)) return;
     const {activeType,attackResults,defenseResults}=getTypeMatchupAnalysis(id);
     const box=node('div','','matchup-box');
@@ -158,7 +158,7 @@ export function appendMatchups(parent,id) {
             for(const {type,multiplier} of rows.slice(0,11)){
                 const tile=node('span','','matchup-tile');
                 tile.title=type.name+' '+multiplier+'×';
-                tile.append(icon(type,multiplier),node('span',String(multiplier)));
+                tile.append(icon(type,multiplier,setIcon),node('span',String(multiplier)));
                 icons.append(tile);
             }
             row.append(icons,node('span','全部 '+rows.length+' ›','matchup-more'));

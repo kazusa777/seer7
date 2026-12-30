@@ -12,9 +12,19 @@ import {catalog,localJson} from '../../js/local-data.js';
 const read=async path=>{const r=await fetch(path);if(!r.ok)throw Error(path);return r.json()};
 const key='seer7.peak.workspace.v1';
 import {mountView} from './view.js';
+import {readPacked} from './packed.js';
+async function readCore(){
+ try{
+   const data=await (window.seerPeakCore || readPacked('core'));
+   if(!Array.isArray(data.library?.spirits)||!Array.isArray(data.nodes))throw Error('巔峰資料不完整');
+   return data;
+ }catch{
+   return fetch('./assets/peak/catalog.json.bin').then(unpack);
+ }
+}
 let resources;
 export function preparePeak(){
- return resources??=Promise.all([fetch('./assets/peak/catalog.json.bin').then(unpack),read('./assets/peak/defaults.json'),catalog('pet'),catalog('element_type_combination'),read('./data/offline/soulmark-images.json').catch(()=>({})),read('./data/offline/peak-rules.json'),
+ return resources??=Promise.all([readCore(),read('./assets/peak/defaults.json'),catalog('pet'),catalog('element_type_combination'),read('./data/offline/soulmark-images.json').catch(()=>({})),read('./data/offline/peak-rules.json'),
   fetch('./assets/peak/panel.html').then(r=>{if(!r.ok)throw Error('巔峰版面');return r.text()}),
   fetch('./assets/peak/peak.css').then(r=>{if(!r.ok)throw Error('巔峰樣式');return r.text()})
  ]).catch(error=>{resources=null;throw error});
@@ -128,9 +138,9 @@ export async function mountPeak(panel,converters,syncLanguage){
    storage.index=index;
  };
  const presets={...seed.state,...state};
+ if(Array.isArray(presets['view_edges.json']))data.edges=presets['view_edges.json'];
  Object.assign(data.editor.persisted,seed.edits,storage.edits);
  for(const {id,key,...vals} of state.edits?.edits||[])data.editor.persisted[key??id]=vals;
- if(Array.isArray(presets['view_edges.json']))data.edges=presets['view_edges.json'];
  data.systems=Object.values(systems).map(x=>x.system||x);
  for(const x of data.systems)x.key||=x.name;
  for(const name of ['role_adds','counter_adds']){
@@ -217,7 +227,7 @@ export async function mountPeak(panel,converters,syncLanguage){
      record:{name:sk.n,power:sk.p,max_pp:sk.pp,priority:sk.pr,info:sk.d,skill_effect:[{info:sk.e}]}
    }));
    const target=root.getElementById('peak-skills');
-   target.replaceChildren(createSkillSection({id},rows,profile?.items||new Map(),profile?.skills?tw:String));
+   target.replaceChildren(createSkillSection({id},rows,profile?.items||new Map(),profile?.skills?tw:String,peakContext.setIcon));
    for(const list of target.querySelectorAll('.seer-pet-skill-list')){
      const cards=[...list.querySelectorAll(':scope > .seer-pet-skill')];
      if(!cards.length)continue;
@@ -246,23 +256,49 @@ export async function mountPeak(panel,converters,syncLanguage){
  };
  peakContext.renderPeakStats=(id, linked)=>{
    const profile=profiles.get(Number(id));
-   if(profile)return renderStats(root,profile.pet,profile.advanceStats,profile.advanceLoadError,linked);
+   if(profile)return renderStats(root,profile.pet,profile.advanceStats,profile.advanceLoadError,linked,peakContext.setIcon);
    // Display the snapshot while the full skill and awakening records are in flight.
    const race=data.race[id], row=existing.get(Number(id));
    if(row && race?.length===7){
      const [hp,atk,def,sp_atk,sp_def,spd,total]=race;
-     renderStats(root,{id,type:{id:row.typeId},base_stats:{hp,atk,def,sp_atk,sp_def,spd,total}});
+     renderStats(root,{id,type:{id:row.typeId},base_stats:{hp,atk,def,sp_atk,sp_def,spd,total}},null,null,linked,peakContext.setIcon);
    }
  };
  const matchedTerms=new Map();
  peakContext.matchedTerms=matchedTerms;
  peakContext.warmPet=id=>local('pet/'+id).catch(()=>{});
+ const skillGroups=new Map();
+ let fullLibrary;
+ async function restoreSnapshot(id){
+   const row=existing.get(id);
+   const group=row?.skillGroup;
+   if(group==null)return;
+   if(fullLibrary){
+     row.skills=(await fullLibrary).get(id)||[];
+     delete row.skillGroup;
+     return;
+   }
+   try{
+     if(!skillGroups.has(group))skillGroups.set(group,readPacked('skills-'+group));
+     const skills=(await skillGroups.get(group))[id];
+     if(!Array.isArray(skills))throw Error('技能分組缺少精靈');
+     row.skills=skills;
+   }catch{
+     skillGroups.delete(group);
+     fullLibrary??=fetch('./assets/peak/catalog.json.bin').then(unpack).then(d=>new Map(d.library.spirits.map(p=>[p.id,p.skills]))).catch(e=>{fullLibrary=null;throw e});
+     row.skills=(await fullLibrary).get(id)||[];
+   }
+   delete row.skillGroup;
+ }
  const loaded=new Set();
  peakContext.readPeakPet=async id=>{
    id=Number(id);if(loaded.has(id))return;
    loaded.add(id);
    try{
-    const pet=await local('pet/'+id),s=pet.base_stats;
+    const [record]=await Promise.allSettled([local('pet/'+id),restoreSnapshot(id)]);
+    if(record.status==='rejected')throw record.reason;
+    const pet=record.value;
+    const s=pet.base_stats;
     if(s)data.race[id]=[s.hp,s.atk,s.def,s.sp_atk,s.sp_def,s.spd,s.total];
     const profile={pet,advanceStats:null,advanceLoadError:null};
     profiles.set(id,profile);
@@ -409,6 +445,7 @@ export async function mountPeak(panel,converters,syncLanguage){
    advice.className='guide-tip';
    advice.innerHTML='<strong>建議使用電腦瀏覽巔峰圖鑑</strong><br>電腦螢幕能同時顯示精靈列表、詳情與陣容，拖曳配隊和編輯體系也更方便。手機仍可繼續瀏覽。';
    function showGuide(){
+     if(window.parent!==window && new URL(location.href).searchParams.get('preview')==='peak')return;
      if(host.body.dataset.catalog!=='peak')return;
      if(firstVisit){
        if(phone.matches){
@@ -438,7 +475,7 @@ export async function mountPeak(panel,converters,syncLanguage){
  return {showSystems:peakContext.showSystems,load(){size();requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')))}};
 }
 // Mirror the atlas stats panel and reuse its matchup calculations and dialogs.
-function renderStats(root,pet,advanceStats,advanceLoadError,linked){
+function renderStats(root,pet,advanceStats,advanceLoadError,linked,setIcon){
   const statsSection = document.createElement("section");
   statsSection.className = "seer-pet-info-section";
   const statNames = [
@@ -550,7 +587,7 @@ function renderStats(root,pet,advanceStats,advanceLoadError,linked){
           statsSection.append(advanceMessage);
       }
   }
-  appendMatchups(statsSection, Number(pet.type?.id));
+  appendMatchups(statsSection, Number(pet.type?.id),setIcon);
   root.getElementById('atlas-stats').replaceChildren(statsSection);
 }
 

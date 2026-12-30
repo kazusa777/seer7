@@ -935,7 +935,7 @@ export function initSeerLookup(dependencies) {
                     await renderSeerSkinPreview(entry, requestId);
                     if (requestId === seerLookupRequestId) {
                         petName.textContent = `綁定精靈：${convertToTraditionalChinese(currentSeerPetData.name)}`;
-                        seerLookupMessage.textContent = `共 ${resultButtons.length} 款皮膚`;
+                        seerLookupMessage.textContent = '';
                         revealMobilePetPreview();
                     }
                 } catch (error) {

@@ -212,7 +212,7 @@ export function createLookupBrowseController({
                 seerLookupResults.append(sentinel);
                 seerBrowseObserver.observe(sentinel);
             }
-            seerLookupMessage.textContent = `共 ${state.pets.length} 隻精靈 · 已顯示 ${state.nextIndex} 隻`;
+            seerLookupMessage.textContent = '';
         }
 
     function sortSeerPetResults(requestId) {
@@ -286,7 +286,7 @@ export function createLookupBrowseController({
                 state.hasMore = false;
                 state.loading = false;
                 seerLookupResults.hidden = !state.entries.length;
-                seerLookupMessage.textContent = `共 ${entries.length} 款皮膚`;
+                seerLookupMessage.textContent = '';
                 updateSeerBrowseSentinel(state);
                 return;
             }

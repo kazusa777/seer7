@@ -58,7 +58,7 @@ export function initSeerAbnormal(section, { normalize = value => value, fetchImp
         const results = filterAbnormals(catalog.abnormals, query, category, normalize);
         const pagination = getAbnormalPage(results, page);
         page = pagination.page;
-        content.querySelector(".abnormal-count").textContent = `共 ${results.length} 種異常狀態` + (pagination.pages > 1 ? ` · 顯示 ${pagination.start}–${pagination.end} 種` : "");
+
         content.querySelector(".abnormal-grid").innerHTML = pagination.items.map(item => `<article class="seal-card abnormal-card" data-abnormal-id="${escapeHtml(item.id)}"><span class="seal-card-header">${identity(item)}<span><strong>${escapeHtml(item.name)}</strong><span class="abnormal-badges">${badges(item)}</span></span></span><span class="seal-card-description">${escapeHtml(item.summary)}</span>${item.verificationStatus === "pending" ? '<small class="abnormal-verification">效果待確認</small>' : ""}</article>`).join("");
         content.querySelector(".abnormal-empty").hidden = results.length > 0;
         const navigation = content.querySelector(".abnormal-pagination");
@@ -68,7 +68,7 @@ export function initSeerAbnormal(section, { normalize = value => value, fetchImp
         navigation.querySelector('[data-abnormal-page-step="1"]').disabled = page === pagination.pages;
     }
     function mount() {
-        content.innerHTML = `<div class="abnormal-toolbar"><div class="abnormal-filters" role="group" aria-label="異常狀態分類">${ABNORMAL_FILTERS.map(value => `<button type="button" data-abnormal-filter="${value}" aria-pressed="${value === category}">${value}</button>`).join("")}</div></div><p class="abnormal-count" role="status" aria-live="polite"></p><div class="abnormal-grid"></div><p class="abnormal-empty" hidden>找不到符合條件的狀態，請調整分類。</p><nav class="seal-pagination abnormal-pagination" aria-label="異常狀態分頁" hidden><button type="button" data-abnormal-page-step="-1">上一頁</button><span aria-live="polite"></span><button type="button" data-abnormal-page-step="1">下一頁</button></nav>`;
+        content.innerHTML = `<div class="abnormal-toolbar"><div class="abnormal-filters" role="group" aria-label="異常狀態分類">${ABNORMAL_FILTERS.map(value => `<button type="button" data-abnormal-filter="${value}" aria-pressed="${value === category}">${value}</button>`).join("")}</div></div><div class="abnormal-grid"></div><p class="abnormal-empty" role="status" hidden>找不到符合條件的狀態，請調整分類。</p><nav class="seal-pagination abnormal-pagination" aria-label="異常狀態分頁" hidden><button type="button" data-abnormal-page-step="-1">上一頁</button><span aria-live="polite"></span><button type="button" data-abnormal-page-step="1">下一頁</button></nav>`;
         content.addEventListener("click", event => {
             const filter = event.target.closest("[data-abnormal-filter]");
             if (filter) {

@@ -1,3 +1,4 @@
+import {assignPeakImage} from './portraits.js';
 export function mountView(peakRoot,peakPage,peakBody,panel,peakContext){
 peakRoot.addEventListener('error',e=>{if(e.target.hasAttribute?.('data-hide-missing'))e.target.hidden=true;else if(e.target.hasAttribute?.('data-peak-fallback'))imgFallback(e.target)},true);
 peakRoot.addEventListener('contextmenu',e=>{if(e.target.closest('[data-edit-note]')&&editNoteFromHero(e)===false)e.preventDefault()});
@@ -1643,22 +1644,60 @@ function peakCardHtml(n){
       <span class="meta"><span class="rt${[...ratingOf(effective(n.k)||n)].length>4?" rt-long":""}" title="${esc(ratingOf(effective(n.k)||n))}">${esc(ratingOf(effective(n.k)||n))}</span>${pc}</span>`;
 }
 // Native lazy loading can fetch several screens of portraits ahead of the selection.
-const listImages = typeof IntersectionObserver==='function' ? new IntersectionObserver(entries=>{
-  for(const {target,isIntersecting} of entries){
-    if(!isIntersecting || !target.isConnected)continue;
-    listImages.unobserve(target);
-    for(const img of target.querySelectorAll('img[data-list-src]')){
-      img.src=img.dataset.listSrc;
-      img.removeAttribute('data-list-src');
+// Only enqueue cards inside the viewport and their scroll container.
+// A new selection's high-priority portrait starts before these batches.
+const imageBatches = [new Set(),new Set(),new Set()];
+let imageFrame = 0;
+function drainImages(){
+  imageFrame = 0;
+  let remaining = 20;
+  for(const batch of imageBatches){
+    for(const img of batch){
+      batch.delete(img);
+      if(!img.isConnected || !img.dataset.peakSrc)continue;
+      img.decoding = "async";
+      img.fetchPriority = batch===imageBatches[2] ? "low" : "auto";
+      assignPeakImage(img,img.dataset.peakSrc);
+      delete img.dataset.peakSrc;
+      if(!--remaining){
+        imageFrame=requestAnimationFrame(drainImages);
+        return;
+      }
     }
   }
-},{root:$("list"),rootMargin:'160px 0px'}) : null;
+}
+function visibleImages(priority){
+  if(typeof IntersectionObserver!=="function")return null;
+  return new IntersectionObserver(entries=>{
+    for(const {target,isIntersecting} of entries){
+      for(const img of target.tagName==="IMG" ? [target] : target.querySelectorAll("img[data-peak-src]")){
+        const batch=imageBatches[img.closest(".av") ? priority : 2];
+        if(isIntersecting && target.isConnected && img.dataset.peakSrc)batch.add(img);
+        else batch.delete(img);
+      }
+    }
+    if(!imageFrame && imageBatches.some(batch=>batch.size))imageFrame=requestAnimationFrame(drainImages);
+  });
+}
+const listImages=visibleImages(0),teamImages=visibleImages(1),systemImages=visibleImages(2);
+const iconImages=visibleImages(2);
+peakContext.setIcon=(img,src)=>{
+  if(!iconImages){img.src=src;return}
+  img.dataset.peakSrc=src;
+  iconImages.observe(img);
+};
+function deferImages(html,observer){
+  return observer ? html.replace(/<img\b([^>]*?) src="/g,'<img$1 data-peak-src="') : html;
+}
+function watchTeamImages(){
+  teamImages?.disconnect();
+  if(teamImages)for(const slot of peakRoot.querySelectorAll(".ld-slot.filled"))teamImages.observe(slot);
+}
 let lightForm="3311";
 function renderList(reveal=true){
   state.visible = filtered();
   if(state.cursor >= state.visible.length) state.cursor = 0;
-  $("count").textContent = "共 " + state.visible.length + " 隻" +
-    (tagOnly ? "（僅同標籤：" + tagOnly + "）" : "");
+  $("count").textContent = tagOnly ? "僅同標籤：" + tagOnly : "";
   const body = state.visible.length ? state.visible.map((n, i) => {
     const cls = ((n.k === peakBaseKey(state.sel) ? "on" : "") + (state.kbd && i === state.cursor ? " cursor" : "")).trim();
     if(String(n.id)==="3311")n=nodeOf(lightForm)||n;
@@ -1667,7 +1706,7 @@ function renderList(reveal=true){
   }).join("")
     : `<li class="empty">${(DATA.nodes||[]).length ? "沒有匹配" : "暫無精靈，點下方 ＋ 從精靈庫添加"}</li>`;
   listImages?.disconnect();
-  $("list").innerHTML = (listImages ? body.replace(/<img\b([^>]*?) src="/g,'<img$1 data-list-src="') : body)
+  $("list").innerHTML = deferImages(body,listImages)
     + `<li class="addrow" id="addSpirit" title="從精靈庫添加新精靈">＋</li>`;
   const cur = peakRoot.querySelector("#list li.on");
   if(reveal && cur) cur.scrollIntoView({block:"nearest"});
@@ -1803,6 +1842,7 @@ function openSystemWithSpirit(){
   $("sysName").focus();   // 畫布已經起好手，直接讓用戶填名字
 }
 function renderHero(){
+  iconImages?.disconnect();
   const selected=state.sel;
   if(selected)hydrateSkills(selected);
 
@@ -2316,7 +2356,9 @@ function renderSystems(){
       ${uniq.length ? graphView(uniq, edges, s.canvas, s.key) : `<div class="empty">成員未進入總表。</div>`}
     </div>`);
   });
-  box.innerHTML = parts.join("");
+  systemImages?.disconnect();
+  box.innerHTML = deferImages(parts.join(""),systemImages);
+  if(systemImages)for(const node of box.querySelectorAll(".gseg img[data-peak-src]"))systemImages.observe(node.parentElement);
   applyGraphZoomAll();
 }
 /* 縮放按鈕：詳情頁每個體系圖各一套，狀態按體系 key 記在本機 */
@@ -2377,7 +2419,11 @@ function memberCardHtml(c){
 }
 /* 相似定位 / 被剋制 兩塊只差一個 store 與文案，渲染走同一條路：
    有成員 → 卡片列表；沒有成員 → 與「所屬體系 / 聯動」同款的虛線＋空框（整塊可點＝添加）。 */
+const memberImages=new Map();
 function renderPickBlock(kind, boxId, title, addText){
+  if(!memberImages.has(boxId))memberImages.set(boxId,visibleImages(2));
+  const memberObserver=memberImages.get(boxId);
+  memberObserver?.disconnect();
   const n = nodeOf(state.sel);
   const box = $(boxId);
   if(!n){ box.innerHTML = ""; return; }
@@ -2398,9 +2444,10 @@ function renderPickBlock(kind, boxId, title, addText){
   }
   box.innerHTML = head +
     '<div class="rolecards">' +
-    cards.map(memberCardHtml).join("") +
+    deferImages(cards.map(memberCardHtml).join(""),memberObserver) +
     `<div class="addtile" data-plus="${esc(boxId)}" role="button" tabindex="0" title="${esc(addText)}" aria-label="${esc(addText)}"><span>＋</span></div>` +
     `</div>`;
+  if(memberObserver)for(const img of box.querySelectorAll("img[data-peak-src]"))memberObserver.observe(img.parentElement);
 }
 function renderRoles(){
   renderPickBlock("role", "roles", "相似定位", "添加同定位精靈");
@@ -4870,7 +4917,10 @@ function refreshCanvasSkills(systems,refresh){
 }
 async function loadAtlasSkills(id){
   const got=await peakContext.readPeakPet(id);
-  if(!got)return;
+  if(!got){
+    if(String(state.sel)===String(id))renderHero();
+    return;
+  }
   const row=LIB_MAP.get(Number(id));
   const media=DATA.media.spirits[id];
   const node=nodeOf(String(id));
@@ -5336,7 +5386,7 @@ function ldSlotHtml(t, si, area){
   }
   return `<button type="button" class="ld-slot filled${bench ? " bench" : ""}" data-team="${esc(t.id)}" data-slot="${si}" data-area="${bench ? "bench" : "main"}" data-k="${esc(n.k)}"
     title="${esc(n.name)} · 點選查看圖鑑，右鍵移出，拖拽換位或替換">
-    ${peakCardHtml(n)}
+    ${deferImages(peakCardHtml(n),teamImages)}
   </button>`;
 }
 function ldGridHtml(t){
@@ -5429,6 +5479,7 @@ function ldRender(){
     <div class="ld-board" id="ldBoard">${ldGridHtml(cur)}</div>
     <div class="ld-foot" title="拖拽左側精靈到已有頭像上鬆開即可替換；長按左側陣容名可上下拖動調整順序"><span>替換精靈 · 拖曳 ⠿ 排序</span></div>
     <div class="ld-bench" id="ldBench">${ldBenchHtml(cur)}</div>`;
+  watchTeamImages();
   const nextList = box.querySelector(".ld-tlist");
   if(nextList && keepScroll) nextList.scrollTop = keepScroll;
   ldRenderStats();
@@ -5440,6 +5491,7 @@ function ldRenderGrid(){
   const cur = ldTeam(ldSelected) || ldTeams[0];
   board.innerHTML = ldGridHtml(cur);
   const bench = $("ldBench"); if(bench) bench.innerHTML = ldBenchHtml(cur);
+  watchTeamImages();
   ldRenderStats();
   ldFitPanel();   // 統計條多一行/少一行都會改佔用高度，格子尺寸跟着重算
 }

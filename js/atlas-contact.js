@@ -14,7 +14,7 @@ if(location.origin==='https://kazusa777.github.io' && location.pathname.startsWi
  const day=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'}).format(new Date());
  const panel=document.createElement('section');
  panel.className='visit-summary';
- panel.innerHTML='<h3>訪客統計</h3><div aria-live="polite">載入中…</div><small>依瀏覽器估算，台灣時間每日歸零。清除網站資料後會重新計人。</small>';
+ panel.innerHTML='<h3>訪客統計</h3><div aria-live="polite">載入中…</div>';
  dialog.append(panel);
  const row=panel.querySelector('div');
  async function load(record){

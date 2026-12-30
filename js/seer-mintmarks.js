@@ -151,7 +151,7 @@ export function initSeerMintmarks(root, { convertToTraditionalChinese = value =>
             card.append(header, body, footer);
             grid.append(card);
         });
-        status.textContent = matches.length ? `共 ${matches.length.toLocaleString()} 個刻印${taiwanOnly?.checked ? ` · 台服進度至 #${latestMintmarkId}` : ""}` : taiwanOnly?.checked ? "找不到符合台服進度及目前條件的刻印。" : "找不到符合條件的刻印。";
+        status.textContent = matches.length ? '' : taiwanOnly?.checked ? "找不到符合台服進度及目前條件的刻印。" : "找不到符合條件的刻印。";
         pagination.hidden = pages <= 1;
         pagination.querySelector("span").textContent = `${page} / ${pages}`;
         previous.disabled = page === 1;

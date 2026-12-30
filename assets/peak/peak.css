@@ -1651,8 +1651,9 @@ h4.sub::before{height:18px}
  #peak-quick button:active{transform:scale(.94)}
 }
 #peak-switches{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:6px 0;container-type:inline-size}
+#peak-switches #count:empty{display:none}
 #peak-switches #count{margin-right:auto;font-size:12px}
-.peak-controls{display:flex;gap:5px;flex:1 0 min(100%,276px);max-width:350px}
+.peak-controls{display:flex;gap:5px;flex:1 0 min(100%,276px);max-width:100%}
 .peak-toggle{display:grid;grid-template-columns:repeat(var(--n),1fr);isolation:isolate;position:relative;background:var(--field);border-radius:9px;padding:3px;min-width:0}
 #peak-region,#ld-region{--n:2;flex:4}
 #peak-mode,#ld-mode{--n:3;flex:10}
