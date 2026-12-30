@@ -88,8 +88,8 @@ try { document.documentElement.dataset.theme=localStorage.getItem('seer-theme') 
 <section class="card"><h2 style="margin:0 0 14px;font-size:19px">換算結果</h2><div class="results"><div class="result"><small>台幣估算</small><strong class="gold" id="outNtd">—</strong></div><div class="result"><small>台服鑽石</small><strong class="accent" id="outTw">—</strong></div><div class="result"><small>陸服鑽石</small><strong id="outCn">—</strong></div></div></section>
 </div><div class="right-column"><section class="card"><div class="split" style="align-items:center;justify-content:space-between"><div><h2 style="margin:0;font-size:19px">預算清單</h2><div class="hint">勾選項目計算總預算；妙時天女可選大禮包。</div></div><label style="display:flex;align-items:center;gap:8px"><input id="bundle" type="checkbox" style="accent-color:var(--accent);width:17px;height:17px">妙時天女大禮包</label></div><div class="card" style="background:var(--paper);box-shadow:none"><div class="field"><label class="label" for="currentTw">目前台服鑽石數量</label><input id="currentTw" type="number" min="0" step="1" placeholder="輸入目前持有的台服鑽石"></div><div class="results" style="margin-top:14px"><div class="result"><small>目前台服鑽石</small><strong class="accent" id="haveTw">0 鑽</strong></div><div class="result"><small>還需要台服鑽石</small><strong class="gold" id="needTw">0 鑽</strong></div><div class="result"><small>還需要台幣</small><strong class="gold" id="needNtd">NT$0</strong></div></div><div class="hint" id="remainingNote">輸入目前持有量後，會依勾選的預算項目即時扣除。</div></div><div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>項目</th><th>陸服鑽石</th><th>台服折合</th><th>台幣預估</th><th>計入</th></tr></thead><tbody id="rows"></tbody><tfoot><tr class="total"><td>勾選總計</td><td id="sumCn">0 鑽</td><td id="sumTw">0 鑽</td><td id="sumNtd">NT$0</td><td></td></tr></tfoot></table></div><div class="foot" id="roundNote"></div></section></div></div>
 </main><script>
-const builtInProfiles=[{id:'c',name:'預設：陸服 498 鑽 = 台服 60 鑽',cn:498,tw:60},{id:'a',name:'方案一：陸服 680 鑽 = 台服 78 鑽',cn:680,tw:78},{id:'b',name:'方案二：陸服 998 鑽 = 台服 140 鑽',cn:998,tw:140}];
-const storageKey='seercn-diamond-rate-profiles-v1';
+const builtInProfiles=[{id:'c',name:'預設',cn:998,tw:128,note:'雲境歸真·始祖靈獸'},{id:'a',name:'方案一',cn:498,tw:60,note:'聖誕造型'}];
+const storageKey='seercn-diamond-rate-profiles-v2';
 const embeddedProfiles=[];
 const embeddedSelected='c';
 let customProfiles=[...embeddedProfiles];
@@ -102,7 +102,7 @@ function rateLabel(profile){
   const ratio=profile.cn/profile.tw;
   const rounded=Number(ratio.toFixed(2));
   const label=rounded===0?ratio.toPrecision(3):rounded;
-  return profile.name+'（'+(ratio===rounded?'':'約 ')+label+'：1）';
+  return profile.name+'：陸服 '+profile.cn+' 鑽 = 台服 '+profile.tw+' 鑽（'+(ratio===rounded?'':'約 ')+label+'：1）'+(profile.note?' '+profile.note:'');
 }
 function refreshProfileOptions(selectedId){const select=$('rate');select.replaceChildren();for(const profile of allProfiles()){const option=document.createElement('option');option.value=profile.id;option.textContent=rateLabel(profile);select.appendChild(option)}if(selectedId&&allProfiles().some(x=>x.id===selectedId))select.value=selectedId}
 function updateDeleteButton(){const isBuiltIn=builtInProfiles.some(x=>x.id===$('rate').value);$('deleteRate').disabled=isBuiltIn;$('deleteRate').style.opacity=isBuiltIn?'.45':'1';$('deleteRate').style.cursor=isBuiltIn?'not-allowed':'pointer'}
