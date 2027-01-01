@@ -1,5 +1,6 @@
 """Read the three official Seer ConfigPackage TextAssets, independently per mode."""
 import http.client
+import subprocess, shutil, urllib.parse
 import urllib.error
 import gzip
 import hashlib
@@ -125,17 +126,33 @@ def parse(stream, mode):
 
 
 def download(url, limit):
+    parsed = urllib.parse.urlsplit(url)
+    official = parsed.scheme == 'https' and parsed.netloc in HOSTS.values()
+    clean = url.split('?')[0]
     for attempt in range(3):
         try:
-            with urllib.request.urlopen(url, timeout=25) as r:
+            target = url
+            if official:
+                target = urllib.request.Request(clean if attempt == 1 else url,
+                    headers={'Cache-Control':'no-cache', 'User-Agent':'seer7-atlas/1.0'})
+            with urllib.request.urlopen(target, timeout=25) as r:
                 data = r.read(limit+1)
             break
-        except urllib.error.HTTPError as exc:
-            if exc.code not in (408, 429, 500, 502, 503, 504) or attempt == 2:
+        except (OSError, EOFError, http.client.IncompleteRead) as exc:
+            if isinstance(exc, urllib.error.HTTPError) and exc.code not in (408,429,500,502,503,504):
                 raise
-        except (OSError, EOFError, http.client.IncompleteRead):
             if attempt == 2:
-                raise
+                curl = shutil.which('curl') if official else None
+                if not curl:
+                    raise
+                result = subprocess.run([curl, '-q', '-4', '--http1.1', '-fsS',
+                    '--connect-timeout', '10', '--max-time', '25', '--max-filesize', str(limit),
+                    '-H', 'Cache-Control: no-cache', clean], capture_output=True, timeout=30)
+                if result.returncode:
+                    reason = result.stderr.decode(errors='replace').strip()[:200]
+                    raise OSError(f'{parsed.hostname} {type(exc).__name__} {exc} / IPv4 {reason}') from exc
+                data = result.stdout
+                break
         time.sleep(2 ** attempt)
     require(0 < len(data) <= limit, 'download size')
     return data

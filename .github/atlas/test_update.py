@@ -30,6 +30,44 @@ class UpdateTests(unittest.TestCase):
             download('test', 8)
         self.assertEqual(fetch.call_count, 3)
 
+    @patch('peak.time.sleep')
+    @patch('peak.urllib.request.urlopen', side_effect=TimeoutError())
+    @patch('peak.shutil.which', return_value='curl')
+    @patch('peak.subprocess.run')
+    def test_transport(self, run, which, fetch, sleep):
+        url = 'https://seerdf.61.com.tw/Assets/test?t=123'
+        run.return_value.returncode = 0
+        run.return_value.stdout = b'ok'
+        self.assertEqual(download(url, 2), b'ok')
+        self.assertEqual(run.call_args.args[0][-1], url.split('?')[0])
+        with self.assertRaises(ValueError):
+            download(url, 1)
+
+    def test_type_icons(self):
+        from type_icons import decode, repair
+        source = Path('assets/icons/types/10.png').read_bytes()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            folder = root/'assets/icons/types'
+            folder.mkdir(parents=True)
+            rows = [{'id':i, 'is_double':False} for i in (10,18)]
+            rows.append(dict(id=134, is_double=True, primary=dict(id=10), secondary=dict(id=18)))
+            catalog = root/'data/offline/element_type_combination.json'
+            catalog.parent.mkdir(parents=True)
+            catalog.write_text(json.dumps(rows))
+            icon = folder/'134.png'
+            icon.write_bytes(b'broken')
+            with self.assertRaises(ValueError):
+                repair(root, str, lambda url:b'bad')
+            for i in (10,18):
+                (folder/f'{i}.png').write_bytes(source)
+            repair(root, str, lambda url:b'bad')
+            self.assertTrue(decode(icon.read_bytes())[1])
+            repair(root, str, lambda url:source if 'api.github.com' in url else b'bad')
+            self.assertEqual(icon.read_bytes(), source)
+            repair(root, str, lambda url:self.fail(url))
+            public_path('assets/icons/types/134.png')
+
     def test_privacy(self):
         for path in ('assets/peak/defaults.json', 'assets/peak/workspace.json',
                      'data/offline/seer7-private-backup.json', 'js/local-visitors.js'):

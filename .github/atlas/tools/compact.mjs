@@ -91,8 +91,9 @@ for(const [p,target] of pending){
 }
 for(const [p] of pending)unlinkSync(p);
 const active=new Set(Object.keys(built.metafile.outputs).map(p=>resolve(p)));
+const retained=new Set(JSON.parse(process.env.ATLAS_RETAIN_RUNTIME || '[]'));
 for(const file of readdirSync('js/runtime')){
  const p=resolve('js/runtime',file);
- if(!process.env.GITHUB_ACTIONS && /^(app|chunk)-[A-Z0-9]{8}\.js$/.test(file)&&!active.has(p)&&realpathSync(p)===p)unlinkSync(p);
+ if(!retained.has(file) && /^(app|chunk)-[A-Z0-9]{8}\.js$/.test(file)&&!active.has(p)&&realpathSync(p)===p)unlinkSync(p);
 }
 console.log('Active entry',entry,'saved',saved);

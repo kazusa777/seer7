@@ -9,7 +9,7 @@ from pathlib import Path
 
 DEFAULTS = 'assets/peak/defaults.json'
 PRIVATE_ID_HASH = '5b05df4dbf6c31b6185cacd9032bfc217c1d7de99d429ad21ae8a6d597db2abb'
-ROOTS = ('assets/icons/soulmarks/', 'assets/offline/', 'data/offline/', 'data/mintmarks/', 'js/', 'css/')
+ROOTS = ('assets/icons/types/', 'assets/icons/soulmarks/', 'assets/offline/', 'data/offline/', 'data/mintmarks/', 'js/', 'css/')
 FILES = ('index.html', 'assets/vendor/opencc-fast.mjs', 'assets/peak/catalog.json.bin')
 
 
@@ -47,6 +47,10 @@ def check_packs(root):
         public_content(data)
 
 
+def stage_candidate():
+    subprocess.run(['git', 'add', '-A', '--', *ROOTS, *FILES], check=True)
+
+
 def check_index():
     def git(*args):
         return subprocess.check_output(['git', *args])
@@ -71,4 +75,7 @@ def check_index():
 
 
 if __name__ == '__main__':
+    import sys
+    if '--stage' in sys.argv:
+        stage_candidate()
     check_index()

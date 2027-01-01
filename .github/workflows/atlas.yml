@@ -30,7 +30,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - run: python3 -m pip install lz4==4.4.5
+      - run: python3 -m pip install lz4==4.4.5 Pillow
       - run: python3 .github/atlas/test_peak.py
       - run: python3 .github/atlas/test_update.py
       - name: 比對上游版本
@@ -43,7 +43,6 @@ jobs:
           cd "$RUNNER_TEMP/atlas"
           npm install --no-audit --no-fund --ignore-scripts esbuild@0.28.2 playwright@1.58.2
           echo "ATLAS_CHROME=$(command -v google-chrome)" >> "$GITHUB_ENV"
-          python3 -m pip install Pillow
       - name: 匯入、壓縮、建置與瀏覽器測試
         if: inputs.mode != '檢查新版'
         env:
@@ -52,9 +51,7 @@ jobs:
         run: python3 "$RUNNER_TEMP/atlas/update.py" build
       - name: 核對公開檔案及載入優化
         if: inputs.mode != '檢查新版'
-        run: |
-          git add -A -- css assets/peak/catalog.json.bin assets/icons/soulmarks assets/offline assets/vendor/opencc-fast.mjs data/offline data/mintmarks js index.html
-          python3 .github/atlas/guard.py
+        run: python3 .github/atlas/guard.py --stage
       - name: 僅推送通過測試的候選版本
         if: inputs.mode == '建立更新分支'
         env:

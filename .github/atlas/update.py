@@ -62,6 +62,7 @@ for p in ['index.html','data/abnormal.json','assets/vendor/opencc.js']:
     copy(site/p,work/p)
 shutil.copytree(site/'js',work/'js',ignore=shutil.ignore_patterns('runtime'))
 shutil.copytree(site/'data/mintmarks',work/'data/mintmarks')
+os.environ['ATLAS_RETAIN_RUNTIME'] = json.dumps([p.name for p in (site/'js/runtime').glob('*.js')])
 run('node','tools/compact.mjs',str(site),'expand')
 for p in base.glob('*.json'):
     copy(p,work/'data/offline'/p.name)
@@ -119,6 +120,8 @@ def prune():
         p.unlink()
     summary('清除過期生成檔 '+str(len(stale))+' 份')
 prune()
+from type_icons import repair as repair_types
+repair_types(site,summary)
 from soulmarks import repair
 repair(site,summary)
 run('node','tools/compact.mjs',str(site))
