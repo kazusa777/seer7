@@ -37,7 +37,14 @@ try {
  await page.goto(url);
  await page.click('#peakBackupGuide button');
  await page.locator('#ldRows .ld-titem.on').waitFor();
- assert.match(await page.locator('#ldRows .ld-titem.on .ld-name').inputValue(),/台服第一屆交流賽亞軍陣容/);
+ const preset=JSON.parse(await readFile(resolve(root,'assets/peak/defaults.json'),'utf8'));
+ assert.ok(Object.values(preset.teams).some(team=>team.id===preset.index.selected));
+ assert.equal(await page.locator('#ldRows .ld-titem.on .ld-name').getAttribute('data-team'),preset.index.selected);
+ await page.waitForFunction(()=>[...document.querySelectorAll('*')].some(e=>e.shadowRoot?.querySelector('#list .av img[src^="blob:"]')?.naturalWidth>0));
+ const first=requested.map(u=>new URL(u).pathname);
+ assert.equal(first.filter(p=>p.endsWith('/split/core.bin')).length,1,'Core must load only once');
+ assert.equal(first.filter(p=>p.includes('/split/portraits-')).length,1,'Expected one portrait pack');
+ assert.ok(!first.some(p=>p.endsWith('/catalog.json.bin')||p.endsWith('/workspace.json')),'Unexpected full/private catalog request');
  await page.click('button[data-lookup-mode=pet]');
  await page.waitForFunction(()=>document.querySelectorAll('#seer-lookup-results .seer-lookup-result').length>=72);
  await page.waitForFunction(()=>[...document.querySelectorAll('#seer-lookup-results .seer-lookup-result-thumbnail img')].slice(0,36).every(x=>x.complete&&x.naturalWidth>0&&x.src.endsWith('.webp')));
@@ -133,7 +140,7 @@ try {
  await page.click('button[data-lookup-mode=pet]');
  await page.click('button[data-lookup-mode=peak]');
  assert.equal(await peak.locator('.peak-page').count(),1);
- const known=new Set(JSON.parse(await readFile('data/offline/media-report.json','utf8')).failures.flatMap(x=>[x.path,x.path.replace(/\.png$/,'.webp')]));
+ const known=new Set(JSON.parse(await readFile(resolve(root,'data/offline/media-report.json'),'utf8')).failures.flatMap(x=>[x.path,x.path.replace(/\.png$/,'.webp')]));
  for(const file of missing)assert.ok(known.has(file),'Unexpected missing asset: '+file);
  assert.deepEqual(errors,[]);assert.deepEqual(escaped,[]);
  const report={errors,escaped,knownMissing:[...new Set(missing)],checks:['repository subpath','WebP portraits','WebP full artwork','WebP soulmarks','search','soul glossary','mintmark rendering','skin artwork','abnormal summary cards','mobile layout','peak rules and totals']};

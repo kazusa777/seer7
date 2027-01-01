@@ -1,4 +1,6 @@
 """Read the three official Seer ConfigPackage TextAssets, independently per mode."""
+import http.client
+import urllib.error
 import gzip
 import hashlib
 import json
@@ -123,8 +125,18 @@ def parse(stream, mode):
 
 
 def download(url, limit):
-    with urllib.request.urlopen(url, timeout=25) as r:
-        data = r.read(limit+1)
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(url, timeout=25) as r:
+                data = r.read(limit+1)
+            break
+        except urllib.error.HTTPError as exc:
+            if exc.code not in (408, 429, 500, 502, 503, 504) or attempt == 2:
+                raise
+        except (OSError, EOFError, http.client.IncompleteRead):
+            if attempt == 2:
+                raise
+        time.sleep(2 ** attempt)
     require(0 < len(data) <= limit, 'download size')
     return data
 
@@ -147,7 +159,7 @@ def fetch(region, platform):
         try:
             result[mode] = parse(stream, mode)
         except Exception as e:
-            result[mode] = str(e)
+            result[mode] = str(e) or type(e).__name__
     return dict(version=version, digest=digest, modes=result)
 
 def validate(row, mode, pets, previous):
@@ -185,7 +197,16 @@ def sync_peak(base, summary, apply=False, source=fetch):
                 old = snapshot[region][mode]
                 validate(old, mode, pets, old)
                 try:
-                    pc, android = [j.result() for j in pair]
+                    sources = []
+                    for platform, job in zip(('Windows', 'Android'), pair):
+                        try:
+                            data_source = job.result()
+                            parsed = data_source['modes'][mode]
+                            require(isinstance(parsed, dict), str(parsed) or '無法解析規則')
+                            sources.append(data_source)
+                        except Exception as err:
+                            raise ValueError(f'{platform}：{type(err).__name__} {err}') from err
+                    pc, android = sources
                     row = pc['modes'][mode]
                     validate(row, mode, pets, old)
                     require(row == android['modes'][mode], 'Windows 與 Android 不一致')
@@ -201,7 +222,7 @@ def sync_peak(base, summary, apply=False, source=fetch):
                     else:
                         summary(f"- {label} {old['display']} 無變更")
                 except Exception as e:
-                    summary(f"- ⚠️ {label} 保留原資料，{str(e)[:120]}")
+                    summary(f"- ⚠️ {label} 未能核對，保留原資料（{str(e)[:160] or type(e).__name__}）")
     payload = json.dumps(snapshot, sort_keys=True, indent=2)+'\n'
     digest = hashlib.sha256(payload.encode()).hexdigest()
     if apply:

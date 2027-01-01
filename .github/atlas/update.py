@@ -9,6 +9,8 @@ def load(path):
     return json.loads(path.read_text(encoding='utf8'))
 def summary(line):
     print(line, flush=True)
+    if '⚠️' in line and '保留' in line and os.getenv('GITHUB_ACTIONS'):
+        print('::warning::' + line.replace('%', '%25').replace('\r','%0D').replace('\n','%0A'), flush=True)
     if os.getenv('GITHUB_STEP_SUMMARY'):
         with open(os.environ['GITHUB_STEP_SUMMARY'],'a',encoding='utf8') as f:
             print(line,file=f)
@@ -25,13 +27,24 @@ with urllib.request.urlopen(url,timeout=40) as response:
 sha = asset['digest'].removeprefix('sha256:')
 assert len(sha)==64 and int(sha,16)
 same = sha == old['archiveSha256'] and all((base/f'{k}.json').exists() for k in ('glossary_entry','soulmark_tag'))
-summary('## seer7 ｜'+('已是最新版' if same else '有新版可更新'))
+summary('## SeerAPI 圖鑑資料 ｜'+('已是最新版' if same else '有新版可更新'))
 summary('上游發布時間（UTC） '+asset['updated_at'])
+from report import import_release, preview
 from peak import sync_peak
 from taiwan import sync
 if sys.argv[1]=='check':
-    sync_peak(base,summary)
-    sync(site,summary,False)
+    messages = []
+    def status(line):
+        messages.append(line)
+        summary(line)
+    sync_peak(base,status)
+    sync(site,status,False)
+    if any('⚠️' in line for line in messages):
+        summary('**部分來源未能核對，已保留原資料。請勿將警告解讀為無變更。**')
+    if not same:
+        preview(base,asset,sha,summary)
+    else:
+        summary('SeerAPI 版本一致，精靈、皮膚、刻印沒有新版資料包。')
     if os.getenv('GITHUB_OUTPUT'):
         with open(os.environ['GITHUB_OUTPUT'],'a') as f: print('sha='+sha,file=f)
     sys.exit()
@@ -53,13 +66,7 @@ run('node','tools/compact.mjs',str(site),'expand')
 for p in base.glob('*.json'):
     copy(p,work/'data/offline'/p.name)
 if not same:
-    archive=work/'tmp/offline-source/data.tar.gz'
-    archive.parent.mkdir(parents=True)
-    assert asset['browser_download_url'].startswith('https://github.com/SeerAPI/api-data/releases/')
-    with urllib.request.urlopen(asset['browser_download_url'],timeout=180) as response, archive.open('wb') as f:
-        shutil.copyfileobj(response,f)
-    assert hashlib.sha256(archive.read_bytes()).hexdigest()==sha
-    run(sys.executable,'tools/import-offline.py')
+    import_release(asset,sha,work)
 labels='精靈 皮膚 皮膚分類 屬性 技能 技能道具 魂印 進階 刻印 刻印系列 魂印詞條 魂印標籤'.split()
 kinds='pet pet_skin pet_skin_category element_type_combination skill skill_activation_item soulmark pet_advance mintmark mintmark_class glossary_entry soulmark_tag'.split()
 summary('|圖鑑|新增|修改|移除|\n|---|---:|---:|---:|')
@@ -101,9 +108,7 @@ def prune():
     for name in live:
         assert hashlib.sha256((marks/name).read_bytes()).hexdigest()==name.split('.')[1]
     stale=[p for p in marks.iterdir() if re.fullmatch(pattern,p.name) and p.name not in live]
-    html=(site/'index.html').read_text(encoding='utf8')
-    if re.search(r'site-[0-9a-f]{12}\.css',html):
-        stale.extend(p for p in (site/'css').glob('site-*.css') if re.fullmatch(r'site-[0-9a-f]{12}\.css',p.name) and p.name not in html)
+    # Keep cached stylesheet URLs from the previous publication.
     for kind in ('pet','skill','mintmark','soulmark'):
         ids={row['id'] for row in load(work/'data/offline'/(kind+'.json'))}
         for folder,expected in [(base/'catalog'/kind,{i//100 for i in ids})]+([(base/'details',ids)] if kind=='pet' else []):

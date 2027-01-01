@@ -24,14 +24,15 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - run: python3 -m pip install lz4==4.4.5
       - run: python3 .github/atlas/test_peak.py
+      - run: python3 .github/atlas/test_update.py
       - name: 比對上游版本
         id: check
         run: python3 .github/atlas/update.py check
@@ -49,12 +50,16 @@ jobs:
           PEAK_SHA: ${{ steps.check.outputs.peak_sha }}
           SHA256: ${{ steps.check.outputs.sha }}
         run: python3 "$RUNNER_TEMP/atlas/update.py" build
+      - name: 核對公開檔案及載入優化
+        if: inputs.mode != '檢查新版'
+        run: |
+          git add -A -- css assets/peak/catalog.json.bin assets/icons/soulmarks assets/offline assets/vendor/opencc-fast.mjs data/offline data/mintmarks js index.html
+          python3 .github/atlas/guard.py
       - name: 僅推送通過測試的候選版本
         if: inputs.mode == '建立更新分支'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git add -A -- css assets/peak/catalog.json.bin assets/icons/soulmarks assets/offline assets/vendor/opencc-fast.mjs data/offline data/mintmarks js index.html
           if git diff --cached --quiet; then
             echo "沒有待合併的變更。" >> "$GITHUB_STEP_SUMMARY"
             exit 0

@@ -10,7 +10,7 @@ process.chdir(root);
 assert(existsSync('js/runtime') && existsSync('assets/peak/local.js'));
 const groups={head:'monster/head',body:'monster/body',mark:'mintmarks',swf:'mintmarks'};
 const mapFile='js/media-map.js', prefix='const aliases=';
-const old=existsSync(mapFile)?JSON.parse(read(mapFile,'utf8').split('\n')[0].slice(prefix.length,-1)):{};
+const old=existsSync(mapFile)?JSON.parse(read(mapFile,'utf8').split('\n')[0].trimEnd().slice(prefix.length,-1)):{};
 const aliases={}, pending=[];
 let saved=0;
 for(const [kind,folder] of Object.entries(groups)){
@@ -93,6 +93,6 @@ for(const [p] of pending)unlinkSync(p);
 const active=new Set(Object.keys(built.metafile.outputs).map(p=>resolve(p)));
 for(const file of readdirSync('js/runtime')){
  const p=resolve('js/runtime',file);
- if(/^(app|chunk)-[A-Z0-9]{8}\.js$/.test(file)&&!active.has(p)&&realpathSync(p)===p)unlinkSync(p);
+ if(!process.env.GITHUB_ACTIONS && /^(app|chunk)-[A-Z0-9]{8}\.js$/.test(file)&&!active.has(p)&&realpathSync(p)===p)unlinkSync(p);
 }
 console.log('Active entry',entry,'saved',saved);
