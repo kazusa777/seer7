@@ -38,7 +38,7 @@ export function decorateSoul(card, description, record, convert) {
     content.append(text.slice(start));
     description.replaceChildren(content);
     const bar = element('div','soul-tools');
-    for (const tag of tags[record.id] || []) bar.append(element('span','soul-tag',tag));
+    if (card.id !== 'peak-soul') for (const tag of tags[record.id] || []) bar.append(element('span','soul-tag',tag));
     const button = element('button','soul-cycle');
     button.type = 'button';
     const ns = 'http://www.w3.org/2000/svg';
@@ -91,6 +91,34 @@ export function decorateSoul(card, description, record, convert) {
             }
         }
         button.onclick = next === index ? null : () => show(next);
+    }
+
+    if (card.id === 'peak-soul') {
+        function setAction(label, action) {
+            button.title = label;
+            button.setAttribute('aria-label', label);
+            button.onclick = action;
+        }
+        function closeGlossary() {
+            slide?.cancel();
+            panel.hidden = true;
+            panel.style.display = 'none';
+            button.className = 'soul-cycle tone-'+available[0];
+            button.setAttribute('aria-expanded','false');
+            setAction('展開'+headings[available[0]], () => openGlossary(0));
+        }
+        function openGlossary(i) {
+            panel.hidden = false;
+            panel.style.removeProperty('display');
+            button.setAttribute('aria-expanded','true');
+            show(i);
+            if (i+1 === available.length) setAction('收合名詞解釋', closeGlossary);
+            else button.onclick = () => openGlossary(i+1);
+        }
+        closeGlossary();
+        bar.append(button);
+        card.append(bar,panel);
+        return;
     }
     if (available.length === 1) button.setAttribute('aria-disabled','true');
     show(0);

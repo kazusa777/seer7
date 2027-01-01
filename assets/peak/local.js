@@ -152,7 +152,13 @@ export async function mountPeak(panel,converters,syncLanguage){
  if(presets['view_deletions.json'])data.deletions=Object.fromEntries(presets['view_deletions.json'].deleted.map(i=>[i,true]));
  if(presets['role_presets.json'])data.editor.role_presets=presets['role_presets.json'].role_presets;
  const names=new Map(types.map(x=>[x.id,tw(x.name)]));
- const existing=new Map(data.library.spirits.map(x=>[x.id,x]));
+
+   data.attr_types??={};
+   for(const [typeId,label] of names){
+     const key=String(label).replace(/[\s·・/、,，+]+/g,'');
+     if(key&&Number(typeId)>0)data.attr_types[key]=typeId;
+   }
+   const existing=new Map(data.library.spirits.map(x=>[x.id,x]));
  for(const x of index){
    const row=existing.get(x.id)||{id:x.id,skills:[],soulmarks:[],listed:false};
    row.typeId=x.type?.id;
@@ -188,6 +194,14 @@ export async function mountPeak(panel,converters,syncLanguage){
  peakContext.peakLocal=url=>localJson(url);
  data.sealImages=icons;
  const local=path=>localJson('https://api.seerapi.com/v1/'+path);
+ const readSouls=pet=>Promise.all((pet.soulmark||[]).map(async r=>{const sm=await local('soulmark/'+r.id);return {id:r.id,analyze_desc:sm.analyze_desc,text:tw([sm.desc,sm.desc_formatting_adjustment,sm.analyze_desc].find(x=>x?.trim())?.trim()||'').split(/\s*\|\s*|\n/).map(line=>line.trim().replace(/[;；]\s*$/u,'')).filter(Boolean).join('\n')}}));
+ peakContext.readLibrarySouls=async id=>{
+   const pet=await local('pet/'+id);
+   if(Number(pet?.id)!==Number(id)||!Array.isArray(pet.soulmark))throw Error('精靈資料不完整');
+   const rows=await readSouls(pet);
+   if(rows.some(row=>!row.text))throw Error('魂印內容不完整');
+   return rows;
+ };
  // Use the same glossary, category order and animations as the atlas.
  peakContext.stylePeakSoul=(text,record)=>{
    if(text && record)decorateSoul(root.getElementById('peak-soul'),text,record,tw);
@@ -318,7 +332,7 @@ export async function mountPeak(panel,converters,syncLanguage){
        })).filter(x=>x.t);
        return {id:sk.id,n:tw(sk.name),p:sk.power,pp:sk.max_pp,pr:sk.priority,cat:({1:'物理攻擊',2:'特殊攻擊',4:'屬性技能'})[sk.category?.id]||'',t:names.get(sk.type?.id)||'',effects,e:effects.map(x=>x.t).join('；'),d:tw(sk.info||''),f:+!!ref.is_fifth,a:+!!ref.is_advanced,sp:+!!ref.is_special,lv:ref.learning_level};
       })),
-      Promise.all((pet.soulmark||[]).map(async r=>{const sm=await local('soulmark/'+r.id);return {id:r.id,analyze_desc:sm.analyze_desc,text:tw([sm.desc,sm.desc_formatting_adjustment,sm.analyze_desc].find(x=>x?.trim())?.trim()||'').split(/\s*\|\s*|\n/).map(line=>line.trim().replace(/[;；]\s*$/u,'')).filter(Boolean).join('\n')}}))
+      readSouls(pet)
     ]);
     const found=new Set();
     for(const soul of souls)for(const hit of atlasMatches(soul.text,soul,tw))if(hit.group===0)found.add(hit.name);

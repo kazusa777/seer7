@@ -1,3 +1,4 @@
+import {tags as atlasSoulTags} from '../../js/lookup/soul-dictionary.js';
 import {assignPeakImage} from './portraits.js';
 export function mountView(peakRoot,peakPage,peakBody,panel,peakContext){
 peakRoot.addEventListener('error',e=>{if(e.target.hasAttribute?.('data-hide-missing'))e.target.hidden=true;else if(e.target.hasAttribute?.('data-peak-fallback'))imgFallback(e.target)},true);
@@ -470,11 +471,26 @@ function removeFromPick(kind, id){
   if(isMatchup(kind)) renderCounters(); else renderRoles();
   if($("libModal").classList.contains("on")) renderLibraryResults();   // 庫面板沒開就別白渲染一遍
 }
-function addFromLibrary(id){
+const loadingSouls=new Map();
+let librarySession=0;
+async function readLibrarySouls(id){
+  const sid=Number(id),row=LIB_MAP.get(sid);
+  if(!row)return false;
+  if(!loadingSouls.has(sid)){
+    const request=peakContext.readLibrarySouls(sid).then(souls=>{
+      if(!souls.length)return false;
+      row.soulmarks=souls;
+      row.soul=souls.at(-1).text;
+      soulCacheInvalidate();
+      return true;
+    }).finally(()=>loadingSouls.delete(sid));
+    loadingSouls.set(sid,request);
+  }
+  return loadingSouls.get(sid);
+}
+async function addFromLibrary(id,button){
   const sid = Number(id);
   if(!LIB_MAP.has(sid)) return;
-  const cand = libraryNode(sid);
-  const hasSoul = !!(cand && soulOf(cand).trim());   // 含資料層/庫魂印回落，別隻看 LIB_MAP.soul
   if(libContext === "lineup"){
     if(!ldPickTarget){ closeLibrary(); return; }
     if(!inListOf(String(sid))){ toast("請先把這隻精靈加入左側列表"); return; }
@@ -484,12 +500,22 @@ function addFromLibrary(id){
     closeLibrary();
     return;
   }
+  const session=librarySession,owner=state.sel;
+  const current=()=>session===librarySession && owner===state.sel && $("libModal").classList.contains("on");
+  let hasSoul;
+  if(button){button.disabled=true;button.textContent="讀取中…";}
+  try{
+    hasSoul=await readLibrarySouls(sid);
+  }catch{
+    if(current())toast("魂印資料載入失敗，請重試");
+    return;
+  }finally{
+    if(button){button.disabled=false;button.textContent="添加";}
+  }
+  if(!current())return;
+  if(!hasSoul){toast("這隻精靈沒有魂印，不加入列表");return;}
   if(libContext === "role" || isMatchup(libContext)){
     const kind = libContext;
-    // 先判能不能進列表再寫關係：無魂印的精靈 ensureInList 會返回 none，
-    // 以前是先 addToPick 再 ensureInList，於是關係寫進去了、列表沒進，
-    // 提示還照常說「已加入」——留下半截狀態。這裏把 none 擋在寫關係之前。
-    if(!hasSoul){ toast("這隻精靈沒有魂印，進不了列表，也就加不進" + pickLabel(kind)); return; }
     if(!addToPick(kind, sid)) return;
     const grown = ensureInList(sid, hasSoul);      // 不在列表就（恢復／）加入列表
     if(isMatchup(kind)) renderLibraryResults(false);
@@ -521,6 +547,7 @@ function ensureInList(id, hasSoul){
   return "added";
 }
 function openLibrary(){
+  librarySession++;
   $("libQ").value = "";
   const pick = isMatchup(libContext) || libContext === "role" ? pickLabel(libContext) : "";
   const lineupMode = libContext === "lineup";
@@ -541,6 +568,7 @@ function openLibrary(){
 function openRoleLibrary(){ libContext = "role"; openLibrary(); }
 function openCounterLibrary(kind = "counter"){ libContext = kind; openLibrary(); }
 function closeLibrary(){
+  librarySession++;
   closeLibFilterPanel();
   $("libModal").classList.remove("on");
   libContext = "list";
@@ -948,7 +976,9 @@ function heroSoulTags(n){
   return (v && Array.isArray(v.tags) && v.tags.length) ? v.tags : soulTagsOf(n);
 }
 function soulTagsHtml(n){
-  const tags = heroSoulTags(n);
+  const chosen = chosenSoulVersion(n);
+  const saved = heroSoulTags(n);
+  const tags = [...new Set(saved.length ? saved : atlasSoulTags[chosen?.id] || [])];
   if(!tags.length) return "";
   return `<div class="soultags">${tags.map(t =>
     `<span class="stag ${TAG_KIND[t] || "fun"}" data-tag="${esc(t)}" role="button" tabindex="0" title="查看有「${esc(t)}」的精靈">${esc(t.replace(/pp/gi,"PP"))}</span>`).join("")}</div>`;
@@ -2622,6 +2652,37 @@ function openEditor(focusKey){
     }
     return `<div class="frow"><label class="fl">${esc(spec.label)}</label>${ctrl}</div>`;
   }).join("");
+  (function ratingPresets(box){
+  const input=box.querySelector('input[data-f="rating"]');
+  if(!input)return;
+  const group=document.createElement('div');
+  group.className='rating-presets';
+  group.setAttribute('role','group');
+  group.setAttribute('aria-label','快速選擇評級');
+  group.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin-top:8px';
+  function sync(){
+    for(const button of group.children){
+      const active=input.value.trim()===button.textContent;
+      button.classList.toggle('primary',active);
+      button.setAttribute('aria-pressed',String(active));
+    }
+  }
+  for(const label of ['四星','四星半','五星','五星半','六星','六星半','七星','七星半','八星','八星半','九星','特殊','暫無評級']){
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='btn';
+    button.style.cssText='min-height:30px;padding:5px 10px;font-size:13px';
+    button.textContent=label;
+    button.addEventListener('click',()=>{
+      input.value=label;
+      input.dispatchEvent(new Event('input',{bubbles:true}));
+    });
+    group.append(button);
+  }
+  input.addEventListener('input',sync);
+  input.after(group);
+  sync();
+})(box);
   // 重點技能清單：篩選 + 已選計數 + 選中高亮
   const pick = box.querySelector(".skpick");
   if(pick){
@@ -6472,7 +6533,7 @@ $("libResults").addEventListener("click", e => {
   const rm = e.target.closest("button[data-remove]");
   if(rm){ removeFromPick(rm.getAttribute("data-pick") || "role", rm.getAttribute("data-remove")); return; }
   const b = e.target.closest("button[data-add]");
-  if(b && !b.disabled) addFromLibrary(b.getAttribute("data-add"));
+  if(b && !b.disabled) addFromLibrary(b.getAttribute("data-add"),b);
 });
 $("nodeMenu").addEventListener("click", e => {
   const b = e.target.closest("button[data-act]"); if(!b || nodeMenuId == null) return;
@@ -8197,6 +8258,12 @@ async function bootPage(){
   applySysZoom();              // 體系管理畫布：恢復上次的縮放比例
   loadPulledCache();          // 合併本機拉取緩存（全量新增 / 精選補全）
   refreshDirCount(false);     // 啟動時靜默讀一次目錄數量（有授權纔讀，不彈權限）
+  // Saved additions must have their descriptions before the list filter runs.
+  const pending=libraryAdds.filter(id=>LIB_MAP.has(Number(id))&&!soulOf(libraryNode(id)).trim());
+  for(let i=0;i<pending.length;i+=6){
+    const results=await Promise.allSettled(pending.slice(i,i+6).map(readLibrarySouls));
+    if(results.some(x=>x.status==="rejected"))toast("部分魂印載入失敗，已保留列表紀錄，請重新載入");
+  }
   applyLibraryAdds();          // 內部合併體系狀態；所屬體系由 systemsOfSpirit 現算，不再落節點
   imgCacheLoad();              // 異步讀回拉取時緩存的圖像（IndexedDB），到位後重繪
   const first = decodeURIComponent(location.hash.slice(1));

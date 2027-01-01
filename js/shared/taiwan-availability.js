@@ -40,7 +40,7 @@ export function matchesTaiwanPetProgress(pet, settings) {
     if (!settings) return true;
     const id = Number(pet?.id);
     return Number.isSafeInteger(id) && id > 0
-        && (id === 5000 || id <= settings.latestPetId)
+        && (id === 5000 || id === 4995 || id <= settings.latestPetId)
         && !isTaiwanExcluded(id, settings.excludedRanges?.pet);
 }
 

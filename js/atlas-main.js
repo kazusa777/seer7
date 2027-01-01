@@ -47,7 +47,7 @@ async function choose(mode) {
  try{if(window.parent===window)localStorage.setItem('seer7.lastCatalog',mode)}catch{}
  current=mode;document.body.dataset.catalog=mode;
  updateDensityButton();
- document.title=`${labels[mode]}｜賽爾號圖鑑 · seer7`;
+ document.title=mode==='peak'?'賽爾號圖鑑｜精靈、皮膚、刻印與巔峰圖鑑 seer7':`${labels[mode]}｜賽爾號圖鑑 · seer7`;
  document.getElementById('atlas-feedback').hidden=true;
  for(const id of new Set(Object.values(sections)))document.getElementById(id).hidden=id!==sections[mode];
  for(const button of document.querySelectorAll('[data-lookup-mode]')){
