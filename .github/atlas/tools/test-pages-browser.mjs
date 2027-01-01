@@ -65,6 +65,12 @@ try {
  await page.screenshot({path:'tmp/pages-qa/details.png'});
  await page.locator('#seer-pet-info-close').click();
  await page.locator('#atlas-clear-query').click();
+ await page.locator('#seer-lookup-id').fill('4982');
+ await page.waitForFunction(()=>document.querySelectorAll('#seer-lookup-results .seer-lookup-result').length===1);
+ await page.locator('#seer-lookup-results .seer-lookup-result').click();
+ await page.waitForFunction(()=>[...document.querySelectorAll('.matchup-row')].filter(r=>r.offsetWidth && r.querySelector('.matchup-tile')).length===2);
+ await page.locator('#seer-pet-info-close').click();
+ await page.locator('#atlas-clear-query').click();
  await page.locator('#seer-lookup-id').fill('4942');
  await page.waitForFunction(()=>document.querySelectorAll('#seer-lookup-results .seer-lookup-result').length===1);
  await page.locator('#seer-lookup-results .seer-lookup-result').click();

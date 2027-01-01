@@ -72,6 +72,30 @@ patch('js/local-data.js',s=>s.includes("import {unpack}")?s:"import {unpack} fro
  .replace("catalog/'+key+'.json'","catalog/'+key+'.json.bin'")
  .replace('const bundle = await response.json()','const bundle = await unpack(response)')
  .replace(/(chunks\.set\(key,[\s\S]*?)return response\.json\(\);/,'$1return unpack(response);'));
+// Keep matchup rows in sync with new combinations, preserving manual single-type rules.
+const chartFile='js/seer-type-data.js';
+const chartText=read(chartFile,'utf8');
+const start=chartText.indexOf('{',chartText.indexOf('export const SEER_TYPE_DATA'));
+assert(start>=0);
+const chart=JSON.parse(chartText.slice(start).trim().replace(/;$/,''));
+const byId=new Map(chart.combinations.map(row=>[row.id,row]));
+const elements=JSON.parse(read('data/offline/element_type_combination.json','utf8'));
+let added=0;
+for(const row of elements){
+ if(byId.has(row.id))continue;
+ const parts=[row.primary,row.secondary].map(part=>byId.get(part?.id));
+ assert(row.is_double && parts.every(p=>p && !p.isDouble && chart.singleRelations[p.name]),'缺少單屬性克制規則 '+row.id);
+ const types=parts.map(p=>p.name);
+ const item={id:row.id,name:types.join(' '),isDouble:true,primary:types[0],secondary:types[1],types};
+ chart.combinations.push(item);
+ byId.set(item.id,item);
+ added++;
+}
+if(added){
+ chart.combinations.sort((a,b)=>a.id-b.id);
+ write(chartFile,chartText.slice(0,start)+JSON.stringify(chart,null,2)+';\n');
+ console.log('新增克制組合',added);
+}
 const out=root;
 const built=await build({absWorkingDir:out,entryPoints:['js/atlas-main.js'],outdir:resolve(out,'js/runtime'),entryNames:'app-[hash]',chunkNames:'chunk-[hash]',bundle:true,splitting:true,format:'esm',target:'es2022',minify:true,metafile:true,plugins:[{name:'preserve-resource-bases',setup(api){api.onLoad({filter:/\.(js|mjs)$/},async args=>{let contents=read(args.path,'utf8');const logical=relative(out,args.path).split('\\').join('/');contents=contents.replaceAll('import.meta.url',`new URL(${JSON.stringify('./'+logical)},document.baseURI).href`);return {contents,loader:'js'};});}}]});
 const entry=Object.keys(built.metafile.outputs).find(name=>built.metafile.outputs[name].entryPoint==='js/atlas-main.js');assert.match(entry,/^js\/runtime\/app-[\w-]+\.js$/);
