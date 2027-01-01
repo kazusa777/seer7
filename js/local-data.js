@@ -5,7 +5,7 @@ const base = new URL('../data/offline/', import.meta.url);
 const cache = new Map();
 const indexes = new WeakMap();
 const chunks = new Map();
-let manifestPromise=Promise.resolve({"version":1,"signature":"pet:18431821:1798174214047.0164|skill:27018871:1798276303048.7397|soulmark:2894527:1798174214314.958","resources":{"pet":{"count":4967,"index":"pet.index.json","chunkSize":100},"skill":{"count":27516,"index":"skill.index.json","chunkSize":100},"soulmark":{"count":2178,"index":"soulmark.index.json","chunkSize":100},"mintmark":{"count":3845,"index":"mintmark.index.json","chunkSize":100}},"petDetails":"details"});
+let manifestPromise=Promise.resolve({"version":1,"signature":"pet:18444772:1798776584002.993|skill:27058614:1798776584290.9988|soulmark:2901019:1798776584447.0022","resources":{"pet":{"count":4970,"index":"pet.index.json","chunkSize":100},"skill":{"count":27543,"index":"skill.index.json","chunkSize":100},"soulmark":{"count":2181,"index":"soulmark.index.json","chunkSize":100},"mintmark":{"count":3846,"index":"mintmark.index.json","chunkSize":100}},"petDetails":"details"});
 const detailBundles = new Map();
 const bundledRecords = new Map();
 async function petBundle(id, info) {
