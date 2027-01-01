@@ -1,6 +1,8 @@
 # seer7 賽爾號圖鑑
 
-[部署、更新流程與維護指南](README-MAINTENANCE.md) · [開啟圖鑑](https://kazusa777.github.io/seer7/) · [鑽石換算工具](https://kazusa777.github.io/seer7/diamond.html)
+## [開啟圖鑑](https://kazusa777.github.io/seer7/) · [鑽石換算工具](https://kazusa777.github.io/seer7/diamond.html)
+
+[部署、更新流程與維護指南](README-MAINTENANCE.md) · 
 
 查詢賽爾號精靈、皮膚、刻印與異常狀態，或在巔峰圖鑑整理對戰陣容、體系和對位。支援繁簡切換、深淺色模式與手機瀏覽。
 
