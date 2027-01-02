@@ -10,7 +10,14 @@
  let mode='peak';
  try{mode=localStorage.getItem('seer7.lastCatalog')||mode}catch{}
  if(params.get('catalog')==='peak'||params.get('preview')==='peak')mode='peak';
- document.documentElement.dataset.initialCatalog=mode;
+/* atlas-route */
+ 
+ document.addEventListener('DOMContentLoaded',()=>{
+   const restore=()=>{if(document.body.dataset.catalog==='peak') document.title='賽爾號圖鑑｜精靈、皮膚、刻印與巔峰圖鑑 seer7'};
+   new MutationObserver(restore).observe(document.body,{attributes:true,attributeFilter:['data-catalog']});
+   restore();
+ });
+ /* end-route */ document.documentElement.dataset.initialCatalog=mode;
  if(mode!=='peak')return;
  window.seerPeakCore=import('./assets/peak/packed.js').then(m=>m.preloadCore());window.seerPeakCore.catch(()=>{});
  for(const file of ['defaults.json','panel.html','peak.css']){
@@ -22,10 +29,18 @@
 })();
 </script>
 <title>賽爾號圖鑑｜精靈、皮膚、刻印與巔峰圖鑑 seer7</title>
-<meta name="description" content="在 seer7 賽爾號圖鑑查詢精靈技能、皮膚、刻印能力與異常狀態，查看巔峰對戰體系與陣容搭配，支援台服進度篩選。"/>
-<link rel="canonical" href="https://kazusa777.github.io/seer7/"/>
+<meta name="description" content="查詢賽爾號精靈、皮膚、刻印與抗性。巔峰圖鑑可比較台服與陸服的出戰限制，查看魂印、屬性克制、體系與陣容搭配。"/>
+<link rel="canonical" href="https://kazusa777.github.io/seer7/"/><!-- atlas-meta -->
+<meta property="og:site_name" content="賽爾號圖鑑 seer7"/>
+<meta property="og:title" content="賽爾號圖鑑｜精靈、皮膚、刻印與巔峰圖鑑 seer7"/>
+<meta property="og:description" content="查詢賽爾號精靈、皮膚、刻印與抗性。巔峰圖鑑可比較台服與陸服的出戰限制，查看魂印、屬性克制、體系與陣容搭配。"/>
+<meta property="og:url" content="https://kazusa777.github.io/seer7/"/>
+<meta property="og:type" content="website"/>
+<meta property="og:image" content="https://kazusa777.github.io/seer7/assets/site/apple-touch-icon.png"/>
+<link rel="icon" sizes="180x180" type="image/png" href="./assets/site/apple-touch-icon.png"/>
+<!-- end-meta -->
 <meta name="google-site-verification" content="nkioiv7Pd3jtEjd5YfAJz_cQQu6_qBp3iY-6KFd4OWI" />
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"seer7 賽爾號圖鑑","inLanguage":"zh-Hant","url":"https://kazusa777.github.io/seer7/"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"賽爾號圖鑑｜精靈、皮膚、刻印與巔峰圖鑑 seer7","url":"https://kazusa777.github.io/seer7/","description":"查詢賽爾號精靈、皮膚、刻印與抗性。巔峰圖鑑可比較台服與陸服的出戰限制，查看魂印、屬性克制、體系與陣容搭配。","inLanguage":"zh-Hant","isPartOf":{"@type":"WebSite","name":"賽爾號圖鑑 seer7","alternateName":"seer7","url":"https://kazusa777.github.io/seer7/"}}</script>
 <link rel="icon" type="image/svg+xml" href="./assets/site/favicon.svg?v=69735e6edc">
 <link href="./assets/site/apple-touch-icon.png?v=20261217" rel="apple-touch-icon" sizes="180x180"/>
 
@@ -343,7 +358,7 @@ for(const tab of document.querySelectorAll('#encyclopedia-sub-tabs .main-tab')){
 <div id="abnormal-encyclopedia-content"></div>
 </section>
 
-<section id="atlas-peak" aria-label="巔峰圖鑑" role="tabpanel" hidden></section></main>
+<section id="atlas-peak" aria-label="巔峰圖鑑" role="tabpanel" hidden></section></main><!-- atlas-guide --><details style="margin:12px 16px;line-height:1.8"><summary style="cursor:pointer">賽爾號圖鑑查詢指南與快速連結</summary><h1 style="font-size:1.1rem">賽爾號巔峰圖鑑</h1><p>查詢賽爾號精靈、皮膚、刻印與抗性。巔峰圖鑑可比較台服與陸服的出戰限制，查看魂印、屬性克制、體系與陣容搭配。</p><nav aria-label="圖鑑直達網址"><a href="./?catalog=peak">巔峰圖鑑</a>　<a href="./pets.html">精靈圖鑑</a>　<a href="./skins.html">皮膚圖鑑</a>　<a href="./marks.html">刻印圖鑑</a>　<a href="./resistance.html">抗性圖鑑</a>　<a href="./diamond.html">鑽石換算</a></nav></details><!-- end-guide -->
 <div class="admin-confirm-modal seer-pet-info-modal" hidden="" id="seer-pet-info-modal" role="presentation">
 <section aria-labelledby="seer-pet-info-title" aria-modal="true" class="admin-confirm-dialog seer-pet-info-dialog" role="dialog">
 <div class="atlas-profile"><div class="atlas-pet-art"><img alt="" class="seer-pet-info-avatar" hidden="" id="seer-pet-info-avatar"/></div><div id="atlas-stats"></div></div>
